@@ -5033,7 +5033,8 @@ actions:
                                         taskNamePattern: Microsoft Compatibility Appraiser*
                             -
                                 name: Disable telemetry collector and sender process (`CompatTelRunner.exe`)
-                                recommend: strict # Blocks and renames a Windows system file, which Windows Update also uses to assess upgrades
+                                # Not recommended: Windows Update uses its results to decide whether to offer feature updates,
+                                # including the move off a version that has reached end of servicing.
                                 docs: |-
                                     This script disables `CompatTelRunner.exe`, associated with the Microsoft Compatibility Appraiser [1] [2]
                                     This process runs at least daily [2] from Windows 7 onwards [3] [4].
@@ -5047,6 +5048,11 @@ actions:
 
                                     The `CompatTelRunner.exe` is located in the directory: `%SYSTEMROOT%\System32\CompatTelRunner.exe` [1].
                                     This script specifically targets and disables it at this location.
+
+                                    > **Caution:** Windows Update relies on the compatibility results this process produces before it offers a feature update [3] [4].
+                                    > With it blocked, Windows Update stops offering new Windows versions, including the automatic move when your version reaches
+                                    > end of servicing. Monthly security updates then stop arriving once that version's support ends, and you have to install the next
+                                    > version yourself (for example with an enablement package).
 
                                     [1]: https://web.archive.org/web/20230928142052/https://learn.microsoft.com/en-us/mem/configmgr/desktop-analytics/monitor-connection-health "Monitor connection health - Configuration Manager | Microsoft Learn"
                                     [2]: https://web.archive.org/web/20230929124611/https://learn.microsoft.com/en-us/troubleshoot/mem/configmgr/update-management/high-network-bandwidth-usage "High network bandwidth usage - Configuration Manager | Microsoft Learn"
@@ -5777,12 +5783,15 @@ actions:
                                         taskNamePattern: Device User
                             -
                                 name: Disable device and configuration data collection tool
-                                recommend: standard
+                                # Not recommended: its data is used to determine update applicability [3].
                                 docs: |-
                                     This script prevents the execution of `devicecensus.exe`, also known as the "device and configuration data collection tool" [1].
                                     This tool is located at `%SYSTEMROOT%\System32\DeviceCensus.exe` [1] [2] and is responsible for gathering data used for compatibility updates [3].
                                     Disabling this tool helps keeping the device's data private and preventing its usage for diagnostic collections or determining update
                                     applicability [1] [2] [3].
+
+                                    > **Caution:** Because Windows Update uses this data to decide which updates apply to the device [3], blocking it can stop Windows Update
+                                    > from offering new Windows versions, including the move off a version that has reached end of servicing.
 
                                     [1]: https://web.archive.org/web/20231017234102/https://learn.microsoft.com/en-us/mem/configmgr/desktop-analytics/monitor-connection-health#census-data-collection "Monitor connection health - Configuration Manager | Microsoft Learn"
                                     [2]: https://web.archive.org/web/20231017234628/https://strontic.github.io/xcyclopedia/library/DeviceCensus.exe-594993E23161BB37E365D8784DE020EA.html "DeviceCensus.exe | Device Census | STRONTIC | strontic.github.io"

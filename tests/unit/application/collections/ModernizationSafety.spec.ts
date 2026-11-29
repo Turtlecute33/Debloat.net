@@ -129,6 +129,32 @@ describe('modernized collection safety boundaries', () => {
     }
   });
 
+  describe('keeps Windows upgrade eligibility checks out of presets', () => {
+    // Windows Update offers a feature update only after the Compatibility Appraiser has assessed the
+    // device. Blocking it does not look like "disable updates", but it is: when the installed version
+    // reaches end of servicing, Windows Update never moves the device on, and monthly security
+    // updates silently stop.
+    const upgradeEligibilityScripts = [
+      'Disable daily compatibility data collection ("Microsoft Compatibility Appraiser" task)',
+      'Disable telemetry collector and sender process (`CompatTelRunner.exe`)',
+      'Disable device and configuration data collection tool',
+    ];
+
+    for (const scriptName of upgradeEligibilityScripts) {
+      it(`"${scriptName}"`, () => {
+        const scripts = getCategories(OperatingSystem.Windows)
+          .flatMap((category) => category.scripts)
+          .filter((script) => script.name === scriptName);
+
+        expect(scripts.length).to.equal(1);
+        expect(scripts[0].level).to.equal(undefined, formatAssertionMessage([
+          `"${scriptName}" stops Windows Update from offering feature updates, including end-of-servicing upgrades.`,
+          'Keep this update trade-off opt-in.',
+        ]));
+      });
+    }
+  });
+
   it('does not recommend removing the apps that sign-in and biometrics depend on', () => {
     // Uninstalling these leaves the user unable to authenticate, which is not a trade-off a
     // preset gets to make for them.
