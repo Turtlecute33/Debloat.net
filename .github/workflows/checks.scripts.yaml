@@ -135,6 +135,10 @@ jobs:
           # that as "package was not found". Retrying turns such an answer into a real result.
           for attempt in 1 2 3; do
             if install_vscode; then
+              if [ "$RUNNER_OS" = Windows ]; then
+                # Chocolatey changes PATH only for new shells. The next step would not find `code`.
+                echo 'C:\Program Files\Microsoft VS Code\bin' >> "$GITHUB_PATH"
+              fi
               exit 0
             fi
             echo "Attempt $attempt failed to install VSCode, retrying in 30 seconds."

@@ -3,6 +3,9 @@ Description:
   This script configures project-level VSCode settings in '.vscode/settings.json' for
   development and installs recommended extensions from '.vscode/extensions.json'.
 
+  It exits with 1 when no extension could be installed, for example because the VSCode CLI is
+  missing. A failure of single extensions is only a warning, because the marketplace can cause it.
+
 Usage:
   python3 ./scripts/configure_vscode.py
 """
@@ -24,7 +27,8 @@ def main() -> None:
     ensure_vscode_directory_exists()
     ensure_setting_file_exists()
     add_or_update_settings()
-    install_recommended_extensions()
+    if not install_recommended_extensions():
+        sys.exit(1)
 
 def ensure_vscode_directory_exists() -> None:
     vscode_directory_path = os.path.dirname(VSCODE_SETTINGS_JSON_FILE)
@@ -73,12 +77,12 @@ def configure_setting_key(configuration_key: str, desired_value: Any) -> None:
     except json.JSONDecodeError:
         print_error(f"Failed to update JSON for key {configuration_key}.")
 
-def install_recommended_extensions() -> None:
+def install_recommended_extensions() -> bool:
     if not os.path.isfile(VSCODE_EXTENSIONS_JSON_FILE):
         print_error(
             f"The extensions.json file does not exist in the path: {VSCODE_EXTENSIONS_JSON_FILE}."
         )
-        return
+        return False
     with open(VSCODE_EXTENSIONS_JSON_FILE, 'r', encoding='utf-8') as file:
         json_content: str = remove_json_comments(file.read())
     try:
@@ -86,14 +90,15 @@ def install_recommended_extensions() -> None:
         extensions: list[str] = data.get("recommendations", [])
         if not extensions:
             print_skip(f"No recommendations found in the {VSCODE_EXTENSIONS_JSON_FILE} file.")
-            return
+            return True
         vscode_cli_path = locate_vscode_cli()
         if vscode_cli_path is None:
             print_error('Visual Studio Code CLI (`code`) tool not found.')
-            return
-        install_vscode_extensions(vscode_cli_path, extensions)
+            return False
+        return install_vscode_extensions(vscode_cli_path, extensions)
     except json.JSONDecodeError:
         print_error(f"Invalid JSON in {VSCODE_EXTENSIONS_JSON_FILE}")
+        return False
 
 def locate_vscode_cli() -> Optional[str]:
     vscode_alias = which('code') # More reliable than using `code`, especially on Windows.
@@ -115,7 +120,7 @@ def remove_json_comments(json_like: str) -> str:
         lambda m: '' if m.group(1) else m.group(0), json_like, flags=re.MULTILINE,
     )
 
-def install_vscode_extensions(vscode_cli_path: str, extensions: list[str]) -> None:
+def install_vscode_extensions(vscode_cli_path: str, extensions: list[str]) -> bool:
     successful_installations = 0
     for ext in extensions:
         try:
@@ -147,6 +152,7 @@ def install_vscode_extensions(vscode_cli_path: str, extensions: list[str]) -> No
             ]))
     total_extensions = len(extensions)
     print_installation_results(successful_installations, total_extensions)
+    return successful_installations > 0
 
 def print_subprocess_output(result: subprocess.CompletedProcess[str]) -> None:
     output = '\n'.join([text.strip() for text in [result.stdout, result.stderr] if text])
