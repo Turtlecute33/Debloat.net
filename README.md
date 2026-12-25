@@ -41,8 +41,8 @@
 
 1. **Choose your system and a preset.** Start from *Standard*, which keeps apps and
    services working, or *Strict* for more privacy. Then add or remove single tweaks.
-2. **Read before you run.** Each tweak explains what it changes and what it may break, with
-   links to vendor documentation. The script updates live as you choose.
+2. **Read before you run.** Most tweaks explain what they change and what they may break, with
+   links to their sources. The script updates live as you choose.
 3. **Run it yourself.** Copy or download the script (`.bat` on Windows, `.sh` on macOS and
    Linux) and run it. It asks for administrator rights when it needs them.
 4. **Keep the file.** Open it on the site later to get your selection back and see what changed.
@@ -52,7 +52,7 @@ choices are not sent anywhere.
 
 ## What you can change
 
-About 1,300 tweaks across three systems, each with documentation and sources.
+About 1,300 tweaks across three systems, most with documentation and sources.
 
 **Windows 11 and Windows 10**: 920+ tweaks
 
@@ -93,11 +93,12 @@ About 1,300 tweaks across three systems, each with documentation and sources.
 
 - **Nothing hidden.** Every command is on screen before you download it. The script is plain
   text you can read, edit, and share.
-- **Explained.** Plain-language notes and source links for every tweak.
+- **Explained.** Plain-language notes and source links for most tweaks; the exact commands for all
+  of them.
 - **Reversible.** Most tweaks have a revert option that restores the default.
 - **Safe presets.** Tweaks that weaken security, such as turning off Defender or automatic
-  updates, are left out of the Standard and Strict presets and grouped under *Privacy over
-  security*. Only *All* selects them.
+  updates, are left out of the Standard and Strict presets. Most of them are grouped under
+  *Privacy over security*. Only *All* selects them.
 - **Private.** No account, cookies, or ads. The only request beyond the site itself is a
   cookie-free page view to a self-hosted Umami instance. It sends the page address without its
   query string, the page title, the referring site, the screen size, and the browser language.
@@ -114,9 +115,10 @@ debloat.net is an actively maintained fork of
 Revamped. The original project is no longer maintained. Compared with it, this fork:
 
 - runs only on the web, so there is nothing to install or update;
-- adds current Windows controls such as Recall, Click to Do, and Copilot;
+- adds Windows controls such as Click to Do, removal of the consumer Copilot app, and the AI
+  features of Paint, Notepad, and Office;
 - removes outdated tweaks, retired tools such as `wmic`, and advice that traded away security;
-- applies per-user changes to your own home folder when a macOS or Linux script runs with `sudo`;
+- looks up your real home folder when a macOS or Linux script runs with `sudo`;
 - is covered by regression tests for the script catalog and its safety rules.
 
 It is independent and not affiliated with the original maintainer.
@@ -127,10 +129,10 @@ It is independent and not affiliated with the original maintainer.
 <summary><strong>Is it safe to run these scripts?</strong></summary>
 <br>
 
-The scripts change system settings, so read the notes of each tweak, start with the *Standard*
-preset, and keep a backup or restore point. A setting that suits one computer can break a
-feature someone else needs. No script can guarantee privacy, security, or anonymity: the final
-decision is yours.
+The scripts change system settings, so read the notes and the commands of the tweaks you choose,
+start with the *Standard* preset, and keep a backup or restore point. A setting that suits one
+computer can break a feature someone else needs. No script can guarantee privacy, security, or
+anonymity: the final decision is yours.
 
 </details>
 
