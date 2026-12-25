@@ -712,6 +712,28 @@ describe('compiled collection regressions', () => {
         ], script.name);
       }
     });
+
+    it('withdraws the request to allow apps from anywhere while Gatekeeper is still enabled', () => {
+      /*
+        Since macOS 13 the status stays "enabled" until the "Anywhere" option is chosen in System
+        Settings. Revert stopped there, so the stored value and the offered option stayed.
+      */
+      const script = getScript(OperatingSystem.macOS, 'Allow apps from anywhere (weakens Gatekeeper)');
+      const revert = script.code.revert ?? '';
+
+      expectInOrder(revert, [
+        'stored_status="$(sudo defaults read \'/var/db/SystemPolicy-prefs\' \'enabled\' 2>/dev/null)"',
+        '[ "$gatekeeper_status" = \'enabled\' ] && [ "$stored_status" != \'no\' ] && ! is_anywhere_option_shown; then',
+        'No action needed, Gatekeeper is already enabled',
+        'else',
+        'sudo spctl --master-enable',
+        "sudo defaults write '/var/db/SystemPolicy-prefs' 'enabled' -string 'yes'",
+        // The command can be refused, so the message depends on the status after it.
+        'if [ "$(read_gatekeeper_status)" = \'enabled\' ]; then',
+        'Reverted, Gatekeeper is enabled',
+        'if is_anywhere_option_shown; then',
+      ], script.name);
+    });
   });
 
   describe('Linux', () => {

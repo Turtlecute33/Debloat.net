@@ -4685,15 +4685,35 @@ actions:
                                 >&2 echo "Unknown gatekeeper status: $gatekeeper_status"
                             fi
                         revertCode: |-
-                            gatekeeper_status="$(spctl --status | awk '/assessments/ {print $2}')"
-                            if [ "$gatekeeper_status" = "disabled" ]; then
-                                sudo spctl --master-enable
-                                sudo defaults write '/var/db/SystemPolicy-prefs' 'enabled' -string 'yes'
-                                echo "Enabled Gatekeeper"
-                            elif [ "$gatekeeper_status" = "enabled" ]; then
+                            # Since macOS 13 the status stays `enabled` until someone chooses the "Anywhere" option in System
+                            # Settings, so also look for the request itself: the stored value and whether the option is shown.
+                            # Any other answer to `--disable-status`, such as an error on older versions, counts as not shown.
+                            read_gatekeeper_status() { spctl --status | awk '/assessments/ {print $2}'; }
+                            is_anywhere_option_shown() {
+                                anywhere_option_status="$(spctl --disable-status 2>&1)"
+                                [[ "$anywhere_option_status" == *available* && "$anywhere_option_status" != *'not available'* ]]
+                            }
+                            gatekeeper_status="$(read_gatekeeper_status)"
+                            stored_status="$(sudo defaults read '/var/db/SystemPolicy-prefs' 'enabled' 2>/dev/null)"
+                            if [ "$gatekeeper_status" != 'enabled' ] && [ "$gatekeeper_status" != 'disabled' ]; then
+                                >&2 echo "Unknown Gatekeeper status: $gatekeeper_status"
+                            elif [ "$gatekeeper_status" = 'enabled' ] && [ "$stored_status" != 'no' ] && ! is_anywhere_option_shown; then
                                 echo "No action needed, Gatekeeper is already enabled"
                             else
-                                >&2 echo "Unknown Gatekeeper status: $gatekeeper_status"
+                                sudo spctl --master-enable
+                                if [ "$gatekeeper_status" = 'disabled' ] || [ "$stored_status" = 'no' ]; then
+                                    sudo defaults write '/var/db/SystemPolicy-prefs' 'enabled' -string 'yes'
+                                fi
+                                # macOS 15 can refuse `--master-enable`, so read the status back.
+                                if [ "$(read_gatekeeper_status)" = 'enabled' ]; then
+                                    echo "Reverted, Gatekeeper is enabled"
+                                else
+                                    >&2 echo 'macOS did not turn Gatekeeper on again. In System Settings > Privacy & Security, choose'
+                                    >&2 echo 'an option other than "Anywhere".'
+                                fi
+                                if is_anywhere_option_shown; then
+                                    >&2 echo 'System Settings > Privacy & Security still offers the "Anywhere" option. Do not choose it.'
+                                fi
                             fi
             -
                 name: Disable library validation entitlement (library signature validation)
