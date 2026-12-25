@@ -4066,6 +4066,9 @@ actions:
 
                             The script records whether the guest account was on. Reverting turns it on again only if this script turned it off.
 
+                            > **Note:** Versions before 0.19.0 did not record this. If you ran this script with one of them, reverting changes
+                            > nothing. To turn the guest account on again, use the **Guest User** settings in System Settings > Users & Groups.
+
                             This script does not modify `/Library/Preferences/com.apple.loginwindow!Hide500Users` because this setting would
                             affect both guest accounts and other system accounts [10] [11].
 
@@ -4116,6 +4119,9 @@ actions:
 
                             The script first checks whether guest access is on, and does nothing if it is not [1]. It records that it was
                             on, and reverting turns it back on only if this script turned it off.
+
+                            > **Note:** Versions before 0.19.0 did not record this. If you ran this script with one of them, reverting changes
+                            > nothing. To turn guest access on again, use the **Guest User** settings in System Settings > Users & Groups.
 
                             macOS allows users to share entire systems or specific folders with others on a network [3].
                             This script impacts only SMB sharing [4], meaning that it has no impact on other file sharing alternatives.
