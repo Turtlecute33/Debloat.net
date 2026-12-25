@@ -722,6 +722,8 @@ describe('compiled collection regressions', () => {
       const revert = script.code.revert ?? '';
 
       expectInOrder(revert, [
+        // The usage text of versions without `--disable-status` contains "available" as well.
+        '== *\'assessment system is \'*available*',
         'stored_status="$(sudo defaults read \'/var/db/SystemPolicy-prefs\' \'enabled\' 2>/dev/null)"',
         '[ "$gatekeeper_status" = \'enabled\' ] && [ "$stored_status" != \'no\' ] && ! is_anywhere_option_shown; then',
         'No action needed, Gatekeeper is already enabled',
