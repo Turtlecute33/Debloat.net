@@ -624,6 +624,45 @@ describe('compiled collection regressions', () => {
         }
       }
     });
+
+    it('restores the defaults that Windows has', () => {
+      /*
+        Read on Windows 11 25H2 before any script ran. Microsoft documents the same values, except
+        for `CallLegacyWCMPolicies`, which it does not document.
+      */
+      const expectations = [
+        {
+          script: 'Disable legacy WCM policy calls',
+          value: "Internet Settings' /v 'CallLegacyWCMPolicies'",
+          data: '0',
+        },
+        {
+          script: 'Maximize feature update duration (disables resuming updates from settings)',
+          value: "ConfigureDeadlineForFeatureUpdates' /v 'value'",
+          data: '2',
+        },
+        {
+          script: 'Maximize quality update duration (disables resuming updates from settings)',
+          value: "ConfigureDeadlineForQualityUpdates' /v 'value'",
+          data: '1',
+        },
+        {
+          script: 'Enable camera on/off OSD notifications',
+          value: "Capture' /v 'NoPhysicalCameraLED'",
+          data: '0',
+        },
+      ];
+
+      for (const expectation of expectations) {
+        const restore = (getScript(OperatingSystem.Windows, expectation.script).code.revert ?? '')
+          .split('\n')
+          .find((line) => line.includes(expectation.value));
+
+        expect(restore, expectation.script).to.not.equal(undefined);
+        expect(restore, expectation.script).to.include(`$revertData =  '${expectation.data}';`);
+        expect(restore, expectation.script).to.include('reg add');
+      }
+    });
   });
 
   describe('macOS', () => {

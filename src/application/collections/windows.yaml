@@ -14305,7 +14305,8 @@ actions:
                     In the same build, the Windows DNS client library (`dnsapi.dll`) is the only file in `System32` that mentions it.
                     A community hardening script sets it next to settings of Internet Explorer, without saying what it does [1].
 
-                    If you do not run this script, the value does not exist.
+                    Windows 11 25H2, Windows 11 26H2 and Windows Server 2025 already set this value to `0`, so this script changes nothing there.
+                    Reverting this script sets the value to `0` too.
 
                     [1]: https://github.com/aghorler/Windows-10-Hardening/blob/master/all.bat "Windows-10-Hardening/all.bat | aghorler/Windows-10-Hardening | GitHub | github.com"
                 call:
@@ -14315,7 +14316,7 @@ actions:
                         valueName: CallLegacyWCMPolicies
                         dataType: REG_DWORD
                         data: "0"
-                        deleteOnRevert: 'true' # Missing by default since Windows 10 Pro (≥ 21H1) and Windows 11 Pro (≥ 22H2)
+                        dataOnRevert: "0" # Default value: `0` on Windows 11 (≥ 25H2) | `0` on Windows Server 2025
             -
                 name: Disable WinGet telemetry
                 recommend: standard
@@ -32431,7 +32432,7 @@ actions:
                                             valueName: value
                                             dataType: REG_DWORD
                                             data: '30'
-                                            dataOnRevert: '7' # Default value: `7` on Windows 10 Pro (≥ 22H2) | `7` on Windows 11 Pro (≥ 23H2)
+                                            dataOnRevert: '2' # Default value: `2` as documented by Microsoft | `2` on Windows 11 (≥ 25H2) | `2` on Windows Server 2025
                             -
                                 name: Maximize quality update duration (disables resuming updates from settings)
                                 docs: |- # refactor-with-variables: • Security Update Postpone Caution
@@ -32492,7 +32493,8 @@ actions:
                                         Determines the deferral period for quality updates for Windows 10 1607 and later [3].
                                     - `HKLM\SOFTWARE\Microsoft\PolicyManager\default\Update\ConfigureDeadlineForQualityUpdates!value`:
                                         Sets the deadline for automatic installation of quality updates for Windows 10 1903 and later, up to 30 days [4].
-                                        By default, this key is set to `7` [4], indicating seven days deadline before updates are enforced.
+                                        By default, this key is set to `1` [7], indicating a deadline of one day before updates are enforced.
+                                        Older Microsoft documentation says `7` [4], and Windows Server 2025 still has this value.
 
                                     [1]: https://web.archive.org/web/20231214091439/https://learn.microsoft.com/en-us/windows/deployment/windows-autopatch/operate/windows-autopatch-groups-windows-quality-update-overview "Windows quality updates overview with Autopatch groups experience - Windows Deployment | Microsoft Learn | learn.microsoft.com"
                                     [2]: https://web.archive.org/web/20231214085615/https://learn.microsoft.com/en-us/windows/deployment/update/waas-manage-updates-wufb "Windows Update for Business - Windows Deployment | Microsoft Learn | learn.microsoft.com"
@@ -32500,6 +32502,7 @@ actions:
                                     [4]: https://web.archive.org/web/20230708165017/https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-update "Update Policy CSP - Windows Client Management | Microsoft Learn | learn.microsoft.com"
                                     [5]: https://archive.ph/2023.12.14-092501/https://github.com/MicrosoftDocs/IntuneDocs/blob/main/intune/protect/windows-update-settings.md "IntuneDocs/intune/protect/windows-update-settings.md at main · MicrosoftDocs/IntuneDocs | github.com"
                                     [6]: https://web.archive.org/web/20231111173058/https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/rds-vdi-recommendations-2004#re-enable-windows-update "Optimizing Windows 10, Build 2004, for a Virtual Desktop role | Microsoft Learn | learn.microsoft.com"
+                                    [7]: https://web.archive.org/web/20261209223726/https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-update#configuredeadlineforqualityupdates "Update Policy CSP | Microsoft Learn | learn.microsoft.com"
                                 call:
                                     # Note: Policy state keys (HKLM\SOFTWARE\Microsoft\WindowsUpdate\UpdatePolicy) are not needed to be modified,
                                     # but just modified for extra robustness.
@@ -32612,7 +32615,7 @@ actions:
                                             valueName: value
                                             dataType: REG_DWORD
                                             data: '30' # Set to lower of conflicting Microsoft docs stating maximum 30 and 35 to ensure validity
-                                            dataOnRevert: '7' # Default value: `7` on Windows 10 Pro (≥ 22H2) | `7` on Windows 11 Pro (≥ 23H2)
+                                            dataOnRevert: '1' # Default value: `1` as documented by Microsoft (`7` in older documentation) | `1` on Windows 11 (≥ 25H2) | `7` on Windows Server 2025
                             -
                                 name: Maximize update duration on older Windows versions
                                 docs: |- # refactor-with-variables: • Security Update Postpone Caution
@@ -33041,7 +33044,7 @@ actions:
                         valueName: NoPhysicalCameraLED
                         dataType: REG_DWORD
                         data: '1'
-                        deleteOnRevert: 'true' # Missing by default since Windows 10 Pro (≥ 22H2) and Windows 11 Pro (≥ 23H2)
+                        dataOnRevert: '0' # Default value: `0` as documented by Microsoft | `0` on Windows 11 (≥ 25H2) | `0` on Windows Server 2025
             -
                 category: Remove folders from This PC in File Explorer
                 docs: |- # refactor-with-variables: Same • Quick Access Productivity
