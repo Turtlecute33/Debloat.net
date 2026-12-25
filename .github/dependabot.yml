@@ -1,0 +1,27 @@
+# Opens monthly pull requests for dependency updates. Dependabot itself waits a few days before it
+# proposes a new release.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      npm-minor-and-patch:
+        update-types: [ minor, patch ]
+    ignore:
+      # Major versions are updated by hand. Some are blocked, see "//devDependencies" in package.json.
+      - dependency-name: '*'
+        update-types: [ 'version-update:semver-major' ]
+
+  # Also moves the commit SHAs that the deploy workflow pins, with their version comments.
+  - package-ecosystem: github-actions
+    directories:
+      - / # Covers `.github/workflows`
+      - /.github/actions/*
+    schedule:
+      interval: monthly
+    groups:
+      actions-minor-and-patch:
+        update-types: [ minor, patch ]

@@ -1,6 +1,7 @@
 # Checks that the links in the script documentation and in the Markdown files are still alive.
-# Weekly and on demand only, never per push: the result depends on hundreds of third-party sites
-# being reachable from GitHub's runners, so on a push it failed for reasons unrelated to the commit.
+# Weekly and on demand only, never per push: the result depends on hundreds of third-party sites.
+# It fails only for pages that are gone (`404`, `410`, or a domain that no longer exists). Sites that
+# refuse the check or are down at that moment are listed in the summary of the run.
 name: checks.external-urls
 
 on:
@@ -12,48 +13,25 @@ permissions:
   contents: read # No job writes to the repository
 
 jobs:
-  script-documentation:
+  external-urls:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
       CYPRESS_INSTALL_BINARY: '0'
     steps:
       -
         name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       -
         name: Setup node
         uses: ./.github/actions/setup-node
       -
         name: Install dependencies
         uses: ./.github/actions/npm-install-dependencies
-      -
-        name: Enforce IPv4 Connectivity # Used due to GitHub runners' lack of IPv6 support, preventing request timeouts.
-        uses: ./.github/actions/force-ipv4
       -
         name: Test
         run: npm run check:external-urls
         env:
+          NODE_OPTIONS: --dns-result-order=ipv4first # GitHub's runners have no IPv6 connection
           RANDOMIZED_URL_CHECK_LIMIT: '3000'
-
-  markdown:
-    runs-on: ubuntu-latest
-    env:
-      PUPPETEER_SKIP_DOWNLOAD: 'true'
-      CYPRESS_INSTALL_BINARY: '0'
-    steps:
-      -
-        name: Checkout
-        uses: actions/checkout@v6
-      -
-        name: Setup node
-        uses: ./.github/actions/setup-node
-      -
-        name: Install dependencies
-        uses: ./.github/actions/npm-install-dependencies
-      -
-        name: Enforce IPv4 Connectivity # Used due to GitHub runners' lack of IPv6 support, preventing request timeouts.
-        uses: ./.github/actions/force-ipv4
-      -
-        name: Check Markdown links
-        run: npm run lint:md:external-urls

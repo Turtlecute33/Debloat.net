@@ -1,12 +1,15 @@
+import { appendFileSync } from 'node:fs';
 import { test, expect } from 'vitest';
 import { formatAssertionMessage } from '@tests/shared/FormatAssertionMessage';
-import { shuffle } from '@/application/Common/Shuffle';
+import { shuffle } from '@tests/shared/Shuffle';
 import { indentText } from '@/application/Common/Text/IndentText';
 import { loadApplicationComposite } from '@/application/Application/Loader/CompositeApplicationLoader';
 import { type UrlStatus, formatUrlStatus } from './StatusChecker/UrlStatus';
 import { getUrlStatusesInParallel, type BatchRequestOptions } from './StatusChecker/BatchStatusChecker';
 import { TestExecutionDetailsLogger } from './TestExecutionDetailsLogger';
 import { extractDocumentationUrls } from './DocumentationUrlExtractor';
+import { extractMarkdownFileUrls } from './MarkdownUrlExtractor';
+import { getUrlLiveness, UrlLiveness } from './UrlLiveness';
 
 const Logger = new TestExecutionDetailsLogger();
 
@@ -17,6 +20,8 @@ function main() {
   let urls = extractDocumentationUrls({
     logger: Logger,
     urlExclusionPatterns: [
+      // The address of a server that a reader of the docs starts on their own computer.
+      /^https?:\/\/localhost(?=[:/?#]|$)/,
       // Drops HEAD/GET requests via fetch/curl, responding to Postman/Chromium.
       // Matches both domains the same archive serves under.
       /^https:\/\/archive\.(ph|today)/,
@@ -26,10 +31,10 @@ function main() {
         They also outnumber every other URL by an order of magnitude, and same-domain requests
         are serialized, which alone pushed the check past the CI job time limit.
       */
-      /^https:\/\/web\.archive\.org/,
+      /^https:\/\/web\.archive\.org(?=[/?#]|$)/,
       // Serves a Cloudflare interactive challenge (`cf-mitigated: challenge`) to any
       // non-browser client, which no user agent or TLS impersonation can pass.
-      /^https:\/\/www\.thewindowsclub\.com/,
+      /^https:\/\/www\.thewindowsclub\.com(?=[/?#]|$)/,
       // Answers `403` to GitHub runners: the block tracks the datacenter address rather
       // than the request, so `forceHttpGetForUrlPatterns` cannot work around it. Every
       // cited answer responds `200` from a residential connection, over both HEAD and
@@ -47,6 +52,7 @@ function main() {
       /^https:\/\/gitlab\.gnome\.org(?=[/?#]|$)/,
     ],
     application: app,
+    markdownUrls: extractMarkdownFileUrls(),
   });
   urls = filterUrlsToEnvironmentCheckLimit(urls);
   Logger.logLabeledInformation('URLs submitted for testing', urls.length.toString());
@@ -54,6 +60,9 @@ function main() {
     domainOptions: {
       sameDomainParallelize: false, // be nice to our third-party servers
       sameDomainDelayInMs: 5 /* sec */ * 1000,
+      // A normal run takes 13 minutes. This limit and the last retries together stay below the time
+      // limit of the CI job, so that a slow site cannot hide the results of the others.
+      timeLimitInMs: 30 /* min */ * 60 * 1000,
     },
     requestOptions: {
       retryExponentialBaseInMs: 3 /* sec */ * 1000,
@@ -62,8 +71,8 @@ function main() {
       randomizeTlsFingerprint: true,
       forceHttpGetForUrlPatterns: [
         // Reject HEAD with `403` but serve `200` for GET.
-        /^https:\/\/apps\.microsoft\.com/,
-        /^https:\/\/thehackernews\.com/,
+        /^https:\/\/apps\.microsoft\.com(?=[/?#]|$)/,
+        /^https:\/\/thehackernews\.com(?=[/?#]|$)/,
       ],
     },
     followOptions: {
@@ -72,50 +81,49 @@ function main() {
     },
   };
   Logger.logLabeledInformation('HTTP request options', JSON.stringify(requestOptions, null, 2));
-  const testTimeoutInMs = urls.length * 60 /* seconds */ * 1000;
+  const testTimeoutInMs = 40 /* min */ * 60 * 1000;
   Logger.logLabeledInformation('Scheduled test duration', convertMillisecondsToHumanReadableFormat(testTimeoutInMs));
   Logger.logTestSectionEndDelimiter();
-  test(`all URLs (${urls.length}) should be alive`, {
+  test(`no URL (${urls.length}) should be dead`, {
     timeout: testTimeoutInMs,
   }, async () => {
     // act
     const results = await getUrlStatusesInParallel(urls, requestOptions);
     // assert
-    const refusedUrls = results.filter((r) => r.code !== undefined && isRefusedByServer(r.code));
-    if (refusedUrls.length > 0) {
-      Logger.logLabeledInformation(
-        `Unverified, the server refused the check (${refusedUrls.length})`,
-        createReportForDeadUrlStatuses(refusedUrls),
-      );
-    }
-    const deadUrls = results.filter((r) => r.code === undefined
-      || (!isOkStatusCode(r.code) && !isRefusedByServer(r.code)));
+    const withLiveness = (liveness: UrlLiveness) => results
+      .filter((status) => getUrlLiveness(status) === liveness);
+    reportUnverifiedUrls(withLiveness(UrlLiveness.Unverified));
+    const deadUrls = withLiveness(UrlLiveness.Dead);
     expect(deadUrls).to.have.lengthOf(
       0,
-      formatAssertionMessage([createReportForDeadUrlStatuses(deadUrls)]),
+      formatAssertionMessage([createReportForUrlStatuses(deadUrls)]),
     );
   });
 }
 
-function isOkStatusCode(statusCode: number): boolean {
-  return statusCode >= 200 && statusCode < 300;
-}
-
 /*
-  Codes a server sends when it refuses an automated client from a datacenter address, not when the
-  page is gone. Every failure of this check with one of them was a page that loads in a browser:
-  BleepingComputer, Windows Latest, The Hacker News and Microsoft Answers (`403`), GNOME's GitLab
-  (`406`), KDE's GitLab (`501`), archive.org book pages (`401`), rate limits (`429`). Each site's
-  bot filter picked a different run to block, so the check failed on most pushes for pages that
-  were fine. A removed page answers `404` or `410`, a dead host fails to resolve or connect, and
-  those still fail the check; refusals are listed in the log for a human to look at.
+  Lists the links nobody could check, on the page of the workflow run too, so that a site that stays
+  unreachable for weeks gets noticed without failing the check for its bad day.
 */
-function isRefusedByServer(statusCode: number): boolean {
-  return [401, 403, 406, 429, 501].includes(statusCode);
+function reportUnverifiedUrls(statuses: readonly UrlStatus[]): void {
+  if (statuses.length === 0) {
+    return;
+  }
+  const title = `Unverified, the site refused the check or was unavailable (${statuses.length})`;
+  Logger.logLabeledInformation(title, createReportForUrlStatuses(statuses));
+  const { GITHUB_STEP_SUMMARY } = process.env;
+  if (GITHUB_STEP_SUMMARY) {
+    appendFileSync(GITHUB_STEP_SUMMARY, [
+      `### ${title}`,
+      '',
+      ...statuses.map((s) => `- ${s.code ?? s.errorCode ?? 'no response'}: <${s.url}>`),
+      '',
+    ].join('\n'));
+  }
 }
 
-function createReportForDeadUrlStatuses(deadUrlStatuses: readonly UrlStatus[]): string {
-  return `\n${deadUrlStatuses.map((status) => indentText(formatUrlStatus(status))).join('\n---\n')}\n`;
+function createReportForUrlStatuses(statuses: readonly UrlStatus[]): string {
+  return `\n${statuses.map((status) => indentText(formatUrlStatus(status))).join('\n---\n')}\n`;
 }
 
 function filterUrlsToEnvironmentCheckLimit(originalUrls: string[]): string[] {

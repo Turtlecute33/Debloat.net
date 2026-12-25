@@ -1,0 +1,28 @@
+inputs:
+  arguments:
+    description: Arguments for `npm audit`.
+    required: true
+runs:
+  using: composite
+  steps:
+    # npm answers a failed request to the registry with the same exit code as an advisory, and does not
+    # try that request again.
+    -
+      name: Run `npm audit`, again if the registry does not answer
+      shell: bash
+      env:
+        AUDIT_ARGUMENTS: ${{ inputs.arguments }}
+      run: |-
+        for attempt in 1 2 3; do
+          if output="$(npm audit $AUDIT_ARGUMENTS 2>&1)"; then
+            echo "$output"
+            exit 0
+          fi
+          echo "$output"
+          if ! grep --quiet 'audit endpoint returned an error' <<< "$output"; then
+            exit 1
+          fi
+          echo "Attempt $attempt: the registry did not answer."
+          sleep 30
+        done
+        exit 1

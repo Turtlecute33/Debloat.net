@@ -56,6 +56,9 @@ const statuses = await getUrlStatusesInParallel([ 'https://privacy.sexy', /* ...
     - 💡 This helps to avoid `429 Too Many Requests` and be nice to websites
   - **`sameDomainDelayInMs`** (*number*), default: `3000` (3 seconds)
     - Sets the delay between requests to the same domain.
+  - **`timeLimitInMs`** (*number*), default: `Infinity`
+    - Stops sending requests after this time. URLs that are left get an error instead of a status code.
+    - Applies only when `sameDomainParallelize` is `false`.
 - `requestOptions` (*object*): See [request options](#request-options).
 - `followOptions` (*object*): See [follow options](#follow-options).
 

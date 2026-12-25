@@ -4,6 +4,7 @@ import type { TestExecutionDetailsLogger } from './TestExecutionDetailsLogger';
 interface UrlExtractionContext {
   readonly logger: TestExecutionDetailsLogger;
   readonly application: Application;
+  readonly markdownUrls: readonly string[];
   readonly urlExclusionPatterns: readonly RegExp[];
 }
 
@@ -15,7 +16,12 @@ export function extractDocumentationUrls(
     'Extracted URLs from application',
     urlsInApplication.length.toString(),
   );
-  const uniqueUrls = filterDuplicateUrls(urlsInApplication);
+  context.logger.logLabeledInformation(
+    'Extracted URLs from Markdown files',
+    context.markdownUrls.length.toString(),
+  );
+  const uniqueUrls = filterDuplicateUrls([...urlsInApplication, ...context.markdownUrls]
+    .map(removeFragment));
   context.logger.logLabeledInformation(
     'Unique URLs after deduplication',
     `${uniqueUrls.length} (duplicates removed)`,
@@ -42,7 +48,12 @@ function extractUrlsFromApplication(application: Application): string[] {
     // Get all docs
     .flatMap((documentable) => documentable.docs)
     // Parse all URLs
-    .flatMap((docString) => extractUrlsExcludingCodeBlocks(docString));
+    .flatMap((docString) => extractUrlsExcludingInlineCode(docString));
+}
+
+/** A fragment is never sent to the server, so URLs that differ only there are the same request. */
+function removeFragment(url: string): string {
+  return url.split('#')[0];
 }
 
 function filterDuplicateUrls(urls: readonly string[]): string[] {
@@ -56,7 +67,7 @@ function filterUrlsExcludingPatterns(
   return urls.filter((url) => !patterns.some((pattern) => pattern.test(url)));
 }
 
-function extractUrlsExcludingCodeBlocks(textWithInlineCode: string): string[] {
+export function extractUrlsExcludingInlineCode(textWithInlineCode: string): string[] {
   /*
     Matches URLs:
     - Excludes inline code blocks as they may contain URLs not intended for user interaction

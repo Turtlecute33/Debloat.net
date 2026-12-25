@@ -20,18 +20,20 @@ permissions:
 
 jobs:
   test-and-build:
+    if: github.event_name != 'push' # The Docker files do not change this result, see `docker` below
     strategy:
       matrix:
         os: [ macos, windows ] # Ubuntu runs in `ci` on every push
       fail-fast: false # Still interested to see results from the other OS
     runs-on: ${{ matrix.os }}-latest
+    timeout-minutes: 30
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
       CYPRESS_INSTALL_BINARY: '0'
     steps:
       -
         name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       -
         name: Setup node
         uses: ./.github/actions/setup-node
@@ -60,19 +62,17 @@ jobs:
 
   docker:
     runs-on: ubuntu-latest # macOS runners need nested virtualization for Docker; Windows cannot run Linux containers
+    timeout-minutes: 15
     steps:
       -
         name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       -
         name: Build Docker image
         run: docker build -t debloat-net:latest .
       -
         name: Run Docker image on port 8080
         run: docker run -d -p 8080:80 --rm --name debloat.net debloat-net:latest
-      -
-        name: Enforce IPv4 Connectivity # Used due to GitHub runners' lack of IPv6 support, preventing request timeouts.
-        uses: ./.github/actions/force-ipv4
       -
         name: Check server is up and returns HTTP 200
         run: >-

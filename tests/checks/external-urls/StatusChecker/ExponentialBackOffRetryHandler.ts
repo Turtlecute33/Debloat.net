@@ -1,4 +1,4 @@
-import { sleep } from '@/infrastructure/Threading/AsyncSleep';
+import { sleep } from '@tests/shared/AsyncSleep';
 import { indentText } from '@/application/Common/Text/IndentText';
 import { type UrlStatus, formatUrlStatus } from './UrlStatus';
 

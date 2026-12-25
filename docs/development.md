@@ -27,7 +27,8 @@ See [ci-cd.md](./ci-cd.md) for more information.
   - `npm run test:cy:open`: Run tests interactively using the development server with hot-reloading.
   - `npm run test:cy:run`: Run tests on the production build in a headless mode.
 - Run checks:
-  - `npm run check:external-urls`: Test whether external URLs used in applications are alive.
+  - `npm run check:external-urls`: Test whether the links in the script documentation and in the Markdown files are alive.
+  - `npm run check:windows-scripts:generate`: Write every Windows script as batch files for the [Windows script check](./tests.md#windows-script-check). It does not run them.
 
 📖 Read more about testing in [tests](./tests.md).
 
@@ -37,9 +38,9 @@ See [ci-cd.md](./ci-cd.md) for more information.
 - Markdown: `npm run lint:md`
 - Markdown consistency `npm run lint:md:consistency`
 - Markdown relative URLs: `npm run lint:md:relative-urls`
-- Markdown external URLs: `npm run lint:md:external-urls`
 - JavaScript/TypeScript: `npm run lint:eslint`
 - Yaml: `npm run lint:yaml`
+- Python: `npm run lint:pylint`
 
 ### Running
 
@@ -48,7 +49,7 @@ See [ci-cd.md](./ci-cd.md) for more information.
 - Run in local server: `npm run dev`
   - 💡 Meant for local development with features such as hot-reloading.
 - Preview production build: `npm run preview`
-  - Start a local web server that serves the built solution from `./dist`.
+  - Start a local web server that serves the built solution from `./dist-web`.
   - 💡 Run `npm run build` before `npm run preview`.
 
 **Docker:**
@@ -60,7 +61,14 @@ See [ci-cd.md](./ci-cd.md) for more information.
 ### Building
 
 - Build web application: `npm run build`
+- Generate the static catalog pages, `sitemap.xml` and `llms.txt`: `npm run generate:pages`
+  - 💡 Run after `npm run build`, which empties the output directory.
+- Prerender the home page for search engines: `npm run prerender`
+  - 💡 Run after `npm run build`. It needs Chrome, see the [script](../scripts/prerender.mjs).
 - (Re)create icons (see [documentation](../img/README.md)): `npm run icons:build`
+- (Re)create the image shown in link previews: `npm run generate:og-image`
+- (Re)create the README screenshots (see [documentation](../img/README.md)): `npm run generate:readme-images`
+  - 💡 Run `npm run build` first.
 
 ### Scripts
 

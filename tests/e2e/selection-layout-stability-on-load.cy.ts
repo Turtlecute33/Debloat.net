@@ -13,37 +13,23 @@ describe('script selection layout stability', () => {
     afterEach(() => {
       testCleanup.forEach((c) => c.stop());
       testCleanup.length = 0;
+      setCpuThrottling(1);
     });
     ViewportTestScenarios.forEach(({ name, width, height }) => {
       it(`ensures layout stability on ${name}`, () => {
         // arrange
         const dimensions = new DimensionsStorage();
         cy.viewport(width, height);
+        setCpuThrottling(4); // Slow enough to show brief flashes or shifts
         // act
         cy.window().then((win) => {
-          findElementFast(win, '.explorer', (selectionExplorer) => {
-            testCleanup.push(
-              new SizeMonitor().start(
-                selectionExplorer,
-                () => dimensions.add(captureDimensions(selectionExplorer)),
-              ),
-            );
-          });
-          testCleanup.push(
-            new ContinuousRunner()
-              .start(() => {
-                /*
-                  As Cypress does not inherently support CPU throttling, this workaround is used to
-                  intentionally slow down Cypress's execution. It allows capturing sudden layout
-                  issues, such as brief flashes or shifts.
-                */
-                cy.window().then(() => {
-                  cy.log('Throttling');
-                  // eslint-disable-next-line cypress/no-unnecessary-waiting
-                  cy.wait(50, { log: false });
-                });
-              }, 100),
-          );
+          // Queried each time, so that a replaced element is measured too
+          testCleanup.push(new ContinuousRunner().start(() => {
+            const selectionExplorer = win.document.querySelector('.explorer');
+            if (selectionExplorer) {
+              dimensions.add(captureDimensions(selectionExplorer));
+            }
+          }, 5 /* Often enough to catch a brief flash */));
         });
         cy.visit('/');
         for (const assertNextCheckpoint of Object.values(checkpoints)) {
@@ -51,55 +37,47 @@ describe('script selection layout stability', () => {
         }
 
         // assert
-        const widthToleranceInPx = 0;
-        const widthsInPx = dimensions.getUniqueWidths();
-        expect(isWithinTolerance(widthsInPx, widthToleranceInPx))
-          .to.equal(true, formatAssertionMessage([
-            `Unique width values over time: ${[...widthsInPx].join(', ')}`,
-            `Height changes are more than ${widthToleranceInPx}px tolerance`,
-            `Captured metrics: ${dimensions.toString()}`,
-          ]));
+        const settleTimeInMs = 1000; // Shifts can also happen right after the page has loaded
+        // eslint-disable-next-line cypress/no-unnecessary-waiting
+        cy.wait(settleTimeInMs).then(() => {
+          // Queued like the commands above. Outside of a command it would run before the page load.
+          expect(dimensions.count).to.be.greaterThan(0, 'The script selection was never measured');
 
-        // Tolerance allows for minor layout shifts (e.g. for icon or font loading) without
-        // false test failures, while still catching a reflow of the whole selection area.
-        const heightToleranceInPx = 100;
-        const heightsInPx = dimensions.getUniqueHeights();
-        expect(isWithinTolerance(heightsInPx, heightToleranceInPx))
-          .to.equal(true, formatAssertionMessage([
-            `Unique height values over time: ${[...heightsInPx].join(', ')}`,
-            `Height changes are more than ${heightToleranceInPx}px tolerance`,
-            `Captured metrics: ${dimensions.toString()}`,
-          ]));
+          const widthToleranceInPx = 0;
+          const widthsInPx = dimensions.getUniqueWidths();
+          expect(isWithinTolerance(widthsInPx, widthToleranceInPx))
+            .to.equal(true, formatAssertionMessage([
+              `Unique width values over time: ${[...widthsInPx].join(', ')}`,
+              `Width changes are more than ${widthToleranceInPx}px tolerance`,
+              `Captured metrics: ${dimensions.toString()}`,
+            ]));
+
+          // Tolerance allows for minor layout shifts (e.g. for icon or font loading) without
+          // false test failures, while still catching a reflow of the whole selection area.
+          const heightToleranceInPx = 100;
+          const heightsInPx = dimensions.getUniqueHeights();
+          expect(isWithinTolerance(heightsInPx, heightToleranceInPx))
+            .to.equal(true, formatAssertionMessage([
+              `Unique height values over time: ${[...heightsInPx].join(', ')}`,
+              `Height changes are more than ${heightToleranceInPx}px tolerance`,
+              `Captured metrics: ${dimensions.toString()}`,
+            ]));
+        });
       });
     });
   });
 });
 
 /*
-  It finds a DOM element as quickly as possible.
-  It's crucial for detecting early layout shifts during page load,
-  which may be missed by standard Cypress commands such as `cy.get`, `cy.document`.
+  Slows the page down through the browser's debugging protocol, because Cypress has no command for
+  it. Do not slow it down by queueing Cypress commands from a timer: they run in the middle of the
+  test's own commands, and Cypress then failed at random with "Maximum call stack size exceeded".
 */
-function findElementFast(
-  win: Cypress.AUTWindow,
-  query: string,
-  handler: (element: Element) => void,
-  timeoutInMs = 10000,
-): void {
-  const endTime = Date.now() + timeoutInMs;
-  const finder = new ContinuousRunner();
-  finder.start(() => {
-    const element = win.document.querySelector(query);
-    if (element) {
-      handler(element);
-      finder.stop();
-      return;
-    }
-    if (Date.now() >= endTime) {
-      finder.stop();
-      throw new Error(`Timed out. Failed to find element. Query: ${query}. Timeout: ${timeoutInMs}ms`);
-    }
-  }, 1 /* As aggressive as possible */);
+function setCpuThrottling(rate: number): void {
+  cy.wrap(Cypress.automation('remote:debugger:protocol', {
+    command: 'Emulation.setCPUThrottlingRate',
+    params: { rate },
+  }), { log: false });
 }
 
 class DimensionsStorage {
@@ -113,10 +91,11 @@ class DimensionsStorage {
         return;
       }
     }
-    cy.window().then(() => {
-      cy.log(`Captured: ${JSON.stringify(newDimension)}`);
-    });
     this.dimensions.push(newDimension);
+  }
+
+  public get count(): number {
+    return this.dimensions.length;
   }
 
   public getUniqueWidths(): readonly number[] {
@@ -198,30 +177,5 @@ class ContinuousRunner implements Stoppable {
 
   private get isStopped() {
     return this.timer === undefined;
-  }
-}
-
-class SizeMonitor implements Stoppable {
-  private observer: ResizeObserver | undefined;
-
-  public start(element: Element, sizeChangedCallback: () => void): this {
-    this.stop();
-    this.observer = new ResizeObserver(() => {
-      if (this.isStopped) {
-        return;
-      }
-      sizeChangedCallback();
-    });
-    this.observer.observe(element);
-    return this;
-  }
-
-  public stop() {
-    this.observer?.disconnect();
-    this.observer = undefined;
-  }
-
-  private get isStopped() {
-    return this.observer === undefined;
   }
 }

@@ -19,13 +19,14 @@ permissions:
 jobs:
   generate:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
       CYPRESS_INSTALL_BINARY: '0'
     steps:
       -
         name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       -
         name: Setup node
         uses: ./.github/actions/setup-node
@@ -57,7 +58,7 @@ jobs:
     steps:
       -
         name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       -
         name: Download script files
         uses: actions/download-artifact@v8
@@ -67,6 +68,8 @@ jobs:
       -
         name: Run scripts
         shell: powershell # Windows PowerShell 5.1, which the scripts themselves use
+        env:
+          ONLY: ${{ inputs.only }} # Not inside `run`, where the input would become part of the code
         run: >-
           ./tests/checks/windows-scripts/run.ps1
           -InputDirectory dist-windows-scripts
@@ -74,7 +77,7 @@ jobs:
           -ShardIndex ${{ matrix.shard }}
           -ShardCount 10
           -TimeoutSeconds 600
-          -Only '${{ inputs.only }}'
+          -Only $env:ONLY
       -
         name: Upload results
         if: ${{ !cancelled() }} # Keep what was recorded before a failure

@@ -18,13 +18,24 @@ permissions:
 jobs:
   npm-audit:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       -
         name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       -
         name: Setup node
         uses: ./.github/actions/setup-node
+        with:
+          cache: '' # Nothing is installed here
       -
         name: NPM audit
-        run:  npm audit --omit=dev
+        uses: ./.github/actions/npm-audit
+        with:
+          arguments: --omit=dev
+      -
+        name: NPM audit of build tools # Only high and critical: they run on build machines, not on the site
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/npm-audit
+        with:
+          arguments: --audit-level=high

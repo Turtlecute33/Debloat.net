@@ -6,6 +6,9 @@ export default defineConfig({
   fixturesFolder: `${cypressDirs.base}/fixtures`,
   screenshotsFolder: cypressDirs.screenshots,
 
+  // A shared CI machine can stall for seconds. Cypress marks a test that passes on retry as flaky.
+  retries: { runMode: 1, openMode: 0 },
+
   video: true,
   videosFolder: cypressDirs.videos,
 

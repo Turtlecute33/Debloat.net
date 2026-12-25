@@ -41,44 +41,76 @@ function fetchUrlStatusWithRetry(
   requestOptions: Required<RequestOptions>,
   followOptions?: Partial<FollowOptions>,
 ): Promise<UrlStatus> {
-  const fetchOptions = getFetchOptions(url, requestOptions);
   return retryWithExponentialBackOff(async () => {
-    console.log(`🚀 Initiating request for URL: ${url}`);
-    console.log(indentText([
-      `HTTP method: ${fetchOptions.method}`,
-      `Request options: ${JSON.stringify(requestOptions)}`,
-    ].join('\n')));
-    let result: UrlStatus;
-    try {
-      const response = await fetchFollow(
-        url,
-        requestOptions.requestTimeoutInMs,
-        fetchOptions,
-        followOptions,
-      );
-      result = { url, code: response.status };
-    } catch (err) {
-      result = {
-        url,
-        error: [
-          'Error:', indentText(JSON.stringify(err, null, '\t') || err.toString()),
-          'Fetch options:', indentText(JSON.stringify(fetchOptions, null, '\t')),
-          'Request options:', indentText(JSON.stringify(requestOptions, null, '\t')),
-          'TLS:', indentText(getTlsContextInfo()),
-        ].join('\n'),
-      };
+    const method = getHttpMethod(url, requestOptions);
+    const status = await fetchUrlStatus(url, method, requestOptions, followOptions);
+    if (method === 'HEAD' && isUnreliableForHead(status.code)) {
+      return fetchUrlStatus(url, 'GET', requestOptions, followOptions);
     }
-    return result;
+    return status;
   }, requestOptions.retryExponentialBaseInMs);
 }
 
-function getFetchOptions(url: string, options: Required<RequestOptions>): RequestInit {
+/*
+  Some servers do not implement HEAD and answer as if the page did not exist, so a page only counts
+  as missing once the request a browser sends gets the same answer.
+*/
+function isUnreliableForHead(statusCode: number | undefined): boolean {
+  return statusCode !== undefined && [404, 405, 410].includes(statusCode);
+}
+
+async function fetchUrlStatus(
+  url: string,
+  method: HttpMethod,
+  requestOptions: Required<RequestOptions>,
+  followOptions?: Partial<FollowOptions>,
+): Promise<UrlStatus> {
+  const fetchOptions = getFetchOptions(url, method, requestOptions);
+  console.log(`🚀 Initiating request for URL: ${url}`);
+  console.log(indentText([
+    `HTTP method: ${fetchOptions.method}`,
+    `Request options: ${JSON.stringify(requestOptions)}`,
+  ].join('\n')));
+  try {
+    const response = await fetchFollow(
+      url,
+      requestOptions.requestTimeoutInMs,
+      fetchOptions,
+      followOptions,
+    );
+    await response.body?.cancel(); // Only the status matters, so do not download the page
+    return { url, code: response.status };
+  } catch (err) {
+    return {
+      url,
+      errorCode: getErrorCode(err),
+      error: [
+        'Error:', indentText(String(err)),
+        'Fetch options:', indentText(JSON.stringify(fetchOptions, null, '\t')),
+        'Request options:', indentText(JSON.stringify(requestOptions, null, '\t')),
+        'TLS:', indentText(getTlsContextInfo()),
+      ].join('\n'),
+    };
+  }
+}
+
+/** `fetch` rejects with a generic `TypeError` and keeps the network error in `cause`. */
+function getErrorCode(error: unknown): string | undefined {
+  const { cause } = error as { readonly cause?: { readonly code?: unknown } };
+  return typeof cause?.code === 'string' ? cause.code : undefined;
+}
+
+function getFetchOptions(
+  url: string,
+  method: HttpMethod,
+  options: Required<RequestOptions>,
+): RequestInit {
   const additionalHeaders = options.additionalHeadersUrlIgnore
     .some((ignorePattern) => url.startsWith(ignorePattern))
     ? {}
     : options.additionalHeaders;
   return {
-    method: getHttpMethod(url, options),
+    method,
     headers: {
       ...getDefaultHeaders(url),
       ...additionalHeaders,
@@ -87,7 +119,9 @@ function getFetchOptions(url: string, options: Required<RequestOptions>): Reques
   };
 }
 
-function getHttpMethod(url: string, options: Required<RequestOptions>): 'HEAD' | 'GET' {
+type HttpMethod = 'HEAD' | 'GET';
+
+function getHttpMethod(url: string, options: Required<RequestOptions>): HttpMethod {
   if (options.forceHttpGetForUrlPatterns.some((pattern) => url.match(pattern))) {
     return 'GET';
   }
