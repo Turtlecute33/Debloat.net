@@ -30,7 +30,4 @@ export interface SaveFileError {
   readonly message: string;
 }
 
-export type SaveFileErrorType =
-  | 'FileCreationError'
-  | 'FileReadbackVerificationError'
-  | 'DialogDisplayError';
+export type SaveFileErrorType = 'FileCreationError';

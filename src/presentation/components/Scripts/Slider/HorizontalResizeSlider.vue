@@ -1,18 +1,26 @@
 <template>
-  <div class="slider">
+  <div ref="sliderElement" class="slider">
     <div ref="firstElement" class="first">
       <slot name="first" />
     </div>
-    <SliderHandle class="handle" @resized="onResize($event)" />
-    <div class="second">
+    <SliderHandle
+      class="handle"
+      :pane-name="firstName"
+      :pane-width="firstWidth"
+      :min-pane-width="firstWidthRange.min"
+      :max-pane-width="firstWidthRange.max"
+      @resized="onResize($event)"
+    />
+    <div ref="secondElement" class="second">
       <slot name="second" />
     </div>
   </div>
 </template>
 
 <script lang="ts">
-import { defineComponent, shallowRef } from 'vue';
+import { defineComponent, ref, shallowRef } from 'vue';
 import { useAnimationFrameLimiter } from '@/presentation/components/Shared/Hooks/Resize/UseAnimationFrameLimiter';
+import { useResizeObserver } from '@/presentation/components/Shared/Hooks/Resize/UseResizeObserver';
 import SliderHandle from './SliderHandle.vue';
 
 export default defineComponent({
@@ -20,6 +28,11 @@ export default defineComponent({
     SliderHandle,
   },
   props: {
+    /** Accessible name of the resize handle, which has to match the name of the first pane. */
+    firstName: {
+      type: String,
+      required: true,
+    },
     firstMinWidth: {
       type: String,
       required: true,
@@ -33,8 +46,12 @@ export default defineComponent({
       required: true,
     },
   },
-  setup() {
+  setup(props) {
+    const sliderElement = shallowRef<HTMLElement>();
     const firstElement = shallowRef<HTMLElement>();
+    const secondElement = shallowRef<HTMLElement>();
+    const firstWidth = ref(0);
+    const firstWidthRange = ref({ min: 0, max: 0 });
     const { resetNextFrame } = useAnimationFrameLimiter();
     let pendingDisplacementX = 0;
 
@@ -48,15 +65,46 @@ export default defineComponent({
         const leftWidth = element.offsetWidth + pendingDisplacementX;
         element.style.width = `${leftWidth}px`;
         pendingDisplacementX = 0;
+        measureFirstWidth();
       });
     }
 
+    // The limits are relative to the slider, so they change with the window.
+    useResizeObserver({
+      observedElementRef: sliderElement,
+      observeCallback: measureFirstWidth,
+      throttleInMs: 200,
+    });
+
+    function measureFirstWidth(): void {
+      if (!sliderElement.value || !firstElement.value || !secondElement.value) {
+        return;
+      }
+      const sliderWidth = sliderElement.value.offsetWidth;
+      const sharedWidth = firstElement.value.offsetWidth + secondElement.value.offsetWidth;
+      firstWidth.value = firstElement.value.offsetWidth;
+      firstWidthRange.value = {
+        min: Math.round(toPixels(props.firstMinWidth, sliderWidth)),
+        max: Math.round(sharedWidth - toPixels(props.secondMinWidth, sliderWidth)),
+      };
+    }
+
     return {
+      sliderElement,
       firstElement,
+      secondElement,
+      firstWidth,
+      firstWidthRange,
       onResize,
     };
   },
 });
+
+/** Supports what the panes use as minimum width: a percentage of the slider, or pixels. */
+function toPixels(cssWidth: string, sliderWidth: number): number {
+  const width = parseFloat(cssWidth);
+  return cssWidth.endsWith('%') ? (width / 100) * sliderWidth : width;
+}
 </script>
 
 <style lang="scss" scoped>

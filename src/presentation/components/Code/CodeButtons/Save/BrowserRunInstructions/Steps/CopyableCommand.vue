@@ -10,9 +10,10 @@
           @click="copyCode"
         />
         <template #tooltip>
-          Copy
+          {{ isCopied ? 'Copied' : 'Copy' }}
         </template>
       </TooltipWrapper>
+      <CopyStatus :is-copied="isCopied" />
     </span>
   </code>
 </template>
@@ -22,14 +23,19 @@ import { defineComponent, shallowRef } from 'vue';
 import TooltipWrapper from '@/presentation/components/Shared/Tooltip/TooltipWrapper.vue';
 import { injectKey } from '@/presentation/injectionSymbols';
 import FlatButton from '@/presentation/components/Shared/FlatButton.vue';
+import CopyStatus from '../../../CopyStatus.vue';
+import { useCopyFeedback } from '../../../UseCopyFeedback';
 
 export default defineComponent({
   components: {
     TooltipWrapper,
     FlatButton,
+    CopyStatus,
   },
   setup() {
-    const { copyText } = injectKey((keys) => keys.useClipboard);
+    const clipboard = injectKey((keys) => keys.useClipboard);
+    const { dialog } = injectKey((keys) => keys.useDialog);
+    const { isCopied, copyWithFeedback } = useCopyFeedback(clipboard, dialog);
 
     const copyableTextHolderRef = shallowRef<HTMLElement | undefined>();
 
@@ -42,10 +48,11 @@ export default defineComponent({
       if (!code) {
         throw new Error('Code element does not contain any text.');
       }
-      await copyText(code);
+      await copyWithFeedback(code);
     }
 
     return {
+      isCopied,
       copyCode,
       copyableTextHolder: copyableTextHolderRef,
     };

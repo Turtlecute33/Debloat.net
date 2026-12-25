@@ -3,6 +3,9 @@ import type { ICodeBuilder } from './ICodeBuilder';
 
 const TotalFunctionSeparatorChars = 58;
 
+/** Starts the line that a generated script prints before it runs the code of one script. */
+export const PrintedNamePrefix = '--- ';
+
 export abstract class CodeBuilder implements ICodeBuilder {
   private readonly lines = new Array<string>();
 
@@ -39,7 +42,7 @@ export abstract class CodeBuilder implements ICodeBuilder {
     if (!code) { throw new Error('code cannot be empty or null'); }
     return this
       .appendCommentLineWithHyphensAround(name)
-      .appendLine(this.writeStandardOut(`--- ${name}`))
+      .appendLine(this.writeStandardOut(`${PrintedNamePrefix}${name}`))
       .appendLine(code)
       .appendTrailingHyphensCommentLine();
   }

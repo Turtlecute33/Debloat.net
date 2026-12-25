@@ -27,7 +27,7 @@ Presentation layer uses a singleton (same instance of) [`ApplicationContext.ts`]
 
 Application data is collection files using YAML. You can refer to [collection-files.md](./collection-files.md) to read more about the scheme and structure of application data files. You can also check the source code [collection yaml files](./../src/application/collections/) to directly see the application data using that scheme.
 
-Application layer [loads](#loading-parsing-and-compiling) application data into [`Application`](./../src/domain/Application/Application.ts)). Once parsed, application layer provides the necessary functionality to presentation layer based on the application data. You can read more about how presentation layer consumes the application data in [presentation.md | Application Data](./presentation.md#application-data).
+Application layer [loads](#loading-parsing-and-compiling) application data into [`Application`](./../src/domain/Application/Application.ts). Once parsed, application layer provides the necessary functionality to presentation layer based on the application data. You can read more about how presentation layer consumes the application data in [presentation.md | Application Data](./presentation.md#application-data).
 
 Application layer enables [data-driven programming](https://en.wikipedia.org/wiki/Data-driven_programming) by leveraging the data to the rest of the source code. It makes it easy for community to contribute on the project by using a declarative language used in collection files.
 
@@ -57,3 +57,64 @@ This happens through following abstractions:
       - The steps to extend the templating syntax:
         1. Add a new parser under [SyntaxParsers](./../src/application/Application/Loader/Collections/Compiler/Executable/Script/Compiler/Expressions/SyntaxParsers) where you can look at other parsers to understand more.
         2. Register your in [CompositeExpressionParser](./../src/application/Application/Loader/Collections/Compiler/Executable/Script/Compiler/Expressions/Parser/CompositeExpressionParser.ts).
+
+## Opening a saved script
+
+Users can open a script that they saved earlier to get its selection back and to see what changed since then.
+The script file itself is the save format: every selected script is printed under its name, and the header has the version and the date.
+
+The code is in [`Selection/Restore/`](./../src/application/Context/State/Selection/Restore/):
+
+1. `SavedScriptParser.ts` reads the names, the revert states, the version and the date from the text. It uses the same constants and escape functions as the [code generation](./../src/application/Context/State/Code/Generation/), so a change there needs a look at the parser.
+2. `SavedScriptCatalogDetector.ts` finds the operating system. macOS and Linux files look the same, so the catalog that knows the most names wins.
+3. `RestorePlanner.ts` compares the names with the current catalog and the [catalog changes](#catalog-changes). The result is a plan that the user sees and confirms.
+4. `RestorePlanApplier.ts` replaces the selection.
+
+Rules for this code:
+
+- The file is read in memory, up to 50 MB. Nothing is uploaded or stored.
+- Text from the file is never executed, rendered as HTML or copied into a generated script. Only names that lead to a script in the current catalog can be selected.
+- A file without a known name changes nothing.
+- New scripts are never selected on their own. A script that was saved to be reverted is never applied.
+
+### Catalog changes
+
+Saved scripts contain names, so a renamed script would be lost without a record of its old name.
+[`collections/changes/`](./../src/application/collections/changes/) has this record for every operating system, starting with v0.14.0.
+
+Add an entry when you add, rename or remove a script, or change its `recommend` value:
+
+```yaml
+  - date: 2026-11-18
+    renamed:
+      - from: Old name
+        to: New name
+    removed:
+      - name: Name of the removed script
+        reason: The setting does not exist anymore.
+    added:
+      - name: Name of the new script
+        recommend: strict # Leave this out if the script is in no preset
+    leftPresets: # `recommend` was removed
+      - name: Name of the script
+        reason: It breaks printing on some computers.
+    levelChanged:
+      - name: Name of the script
+        from: standard # standard, strict or none
+        to: strict # standard or strict
+        reason: It turns off location in all apps. # Needed if `from` is standard
+```
+
+- `date` is the UTC day on which the change is published. Files saved on that day or before it get the change. Each day is used once, and the oldest day comes first.
+- The order inside a day is: `renamed`, `removed`, `added`, `leftPresets`, `levelChanged`. Use the new name of a renamed script in the other lists.
+- Keep old entries as they are. If a script is renamed twice, add a second entry.
+- Use `renamed` only if the script still does the same thing. Otherwise use `removed` and `added`.
+- If a script was merged into another one, use `renamed` with the name of that script in `to`.
+- `reason` is shown to users. Write one or two short sentences.
+
+[`CatalogChanges.spec.ts`](./../tests/integration/application/collections/CatalogChanges.spec.ts) replays the entries from v0.14.0 and compares the names and presets with the collection files.
+If an entry is missing, the test prints it in the format above. Run it with:
+
+```bash
+npx vitest run --dir tests/integration/application/collections
+```

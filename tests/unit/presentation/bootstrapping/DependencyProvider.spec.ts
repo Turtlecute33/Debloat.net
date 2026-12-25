@@ -25,6 +25,7 @@ describe('DependencyProvider', () => {
       useLogger: createTransientTests(),
       useDialog: createTransientTests(),
       useAutoUnsubscribedEventListener: createTransientTests(),
+      useSavedScriptRestore: createTransientTests(),
     };
     Object.entries(testCases).forEach(([key, runTests]) => {
       const injectionKey = key as InjectionKeyType;

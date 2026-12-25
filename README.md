@@ -45,6 +45,7 @@
    links to vendor documentation. The script updates live as you choose.
 3. **Run it yourself.** Copy or download the script (`.bat` on Windows, `.sh` on macOS and
    Linux) and run it. It asks for administrator rights when it needs them.
+4. **Keep the file.** Open it on the site later to get your selection back and see what changed.
 
 The website never runs anything on your computer. Scripts are built in your browser, and your
 choices are not sent anywhere.
@@ -56,22 +57,23 @@ About 1,300 tweaks across three systems, each with documentation and sources.
 **Windows 11 and Windows 10**: 920+ tweaks
 
 - Turn off telemetry, diagnostic data, the advertising ID, and activity tracking
-- Disable Recall, Click to Do, Copilot in Edge, and generative AI in Paint; request removal of
-  the Microsoft Copilot app
-- Remove bloatware: preinstalled apps, Xbox, OneDrive, Edge, Widgets, and the new Outlook
+- Disable Recall, Click to Do, and the AI features in Notepad, Paint, Edge, Chrome, Firefox, and
+  Office; remove the Copilot app
+- Remove bloatware: preinstalled apps such as Teams and Clipchamp, Xbox, OneDrive, Edge, Widgets,
+  and the new Outlook
 - Block tracking hosts and clear activity history, caches, and logs
 - Harden network protocols, UAC, AutoRun, and Microsoft Defender settings
 
-**macOS**: 190+ tweaks
+**macOS**: 200+ tweaks
 
 - Limit Apple data collection, Siri, and personalized ads
 - Configure Safari, Firefox, and Brave for privacy
 - Tighten the firewall, guest access, sharing, and the login window
 - Clear logs, caches, and terminal and app history
 
-**Linux**: 170+ tweaks
+**Linux**: 190+ tweaks
 
-- Turn off telemetry in Ubuntu, Debian, Arch Linux, Zorin OS, GNOME, and KDE
+- Turn off telemetry in Ubuntu, Debian, Fedora, Arch Linux, Zorin OS, Flatpak, GNOME, and KDE
 - Configure Firefox, Chrome, Brave, and Thunderbird
 - Harden the kernel, enable a firewall, and use a private Wi-Fi MAC address per network
 - Clear history, caches, and package manager data
@@ -97,8 +99,8 @@ About 1,300 tweaks across three systems, each with documentation and sources.
   updates, are left out of the Standard and Strict presets and grouped under *Privacy over
   security*. Only *All* selects them.
 - **Private.** No account, cookies, or ads. The only request beyond the site itself is a
-  cookie-free page view to a self-hosted Umami instance. It sends the page address and title,
-  the referring site, the screen size, and the browser language.
+  cookie-free page view to a self-hosted Umami instance. It sends the page address without its
+  query string, the page title, the referring site, the screen size, and the browser language.
 - **Maintained.** Updated for current releases of Windows 11, macOS, and Linux.
 
 ## FAQ
@@ -138,7 +140,26 @@ decision is yours.
 
 Open [debloat.net](https://debloat.net), select **Windows**, and apply the **Standard** preset.
 Add what you want from *Remove bloatware*, review the script, then download it and run it.
-It asks for administrator rights.
+It asks for administrator rights. The
+[Windows 11 guide](https://debloat.net/debloat-windows-11/) explains each step, what can break,
+and how to undo it.
+
+</details>
+
+<details>
+<summary><strong>Does it work with Administrator protection on Windows 11?</strong></summary>
+<br>
+
+Only partly.
+[Administrator protection](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/administrator-protection/)
+is off by default. When it is on, the script runs in a separate, hidden administrator account.
+Changes to the whole computer still work, but per-user settings, app removals, and cleanups of
+user folders act on that other account. The same happens when you enter the password of a
+different administrator. The script shows a warning before it continues.
+
+To change your own settings, open **Windows Security** > **Account protection**, turn off
+Administrator protection, and restart. Run the script, then turn Administrator protection on
+again and restart.
 
 </details>
 

@@ -10,6 +10,7 @@
     -->
     <HorizontalResizeSlider
       class="horizontal-slider"
+      first-name="Privacy tweaks"
       first-initial-width="66%"
       first-min-width="48%"
       second-min-width="24%"
@@ -147,7 +148,7 @@ export default defineComponent({
 }
 
 .code-panel__actions {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
 }
 
 /*

@@ -2,15 +2,11 @@ export const IconNames = [
   'magnifying-glass',
   'copy',
   'circle-info',
-  'tag',
-  'github',
-  'face-smile',
   'xmark',
   'left-right',
   'file-arrow-down',
-  'lightbulb',
+  'folder-open',
   'square-check',
-  'triangle-exclamation',
   'logo',
 ] as const;
 

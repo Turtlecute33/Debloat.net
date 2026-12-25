@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BatchBuilder } from '@/application/Context/State/Code/Generation/Languages/BatchBuilder';
+import { BatchBuilder, escapeForEcho, unescapeFromEcho } from '@/application/Context/State/Code/Generation/Languages/BatchBuilder';
 
 describe('BatchBuilder', () => {
   class BatchBuilderRevealer extends BatchBuilder {
@@ -89,6 +89,32 @@ describe('BatchBuilder', () => {
         expect(test.expected).to.equal(actual);
       });
     }
+  });
+  describe('unescapeFromEcho', () => {
+    const testTexts: readonly string[] = [
+      'plain text',
+      'a & b',
+      'a < b > c | d ^ e',
+      '^& && ^^ ^',
+      '90% and 100%% off',
+      'Use "100%" of it',
+      'Remove "Movies & TV" app & "a ^ b" > c',
+      'unclosed "quote & more',
+    ];
+    testTexts.forEach((text) => {
+      it(`reads back: ${text}`, () => {
+        // act
+        const actual = unescapeFromEcho(escapeForEcho(text));
+        // assert
+        expect(actual).to.equal(text);
+      });
+    });
+    it('keeps a lone escape character at the end', () => {
+      // act
+      const actual = unescapeFromEcho('edited %^');
+      // assert
+      expect(actual).to.equal('edited %^');
+    });
   });
   describe('getNewLineTerminator', () => {
     it('returns expected', () => {

@@ -1,16 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import { VueWrapper, shallowMount } from '@vue/test-utils';
+import { nextTick } from 'vue';
 import CopyableCommand from '@/presentation/components/Code/CodeButtons/Save/BrowserRunInstructions/Steps/CopyableCommand.vue';
 import { expectThrowsAsync } from '@tests/shared/Assertions/ExpectThrowsAsync';
 import { InjectionKeys } from '@/presentation/injectionSymbols';
 import type { Clipboard } from '@/presentation/components/Shared/Hooks/Clipboard/Clipboard';
 import { UseClipboardStub } from '@tests/unit/shared/Stubs/UseClipboardStub';
+import { DialogStub } from '@tests/unit/shared/Stubs/DialogStub';
 import { ClipboardStub } from '@tests/unit/shared/Stubs/ClipboardStub';
 import { expectExists } from '@tests/shared/Assertions/ExpectExists';
 import FlatButton from '@/presentation/components/Shared/FlatButton.vue';
 import type { ComponentPublicInstance } from 'vue';
 
 const DOM_SELECTOR_CODE_SLOT = 'code > span:nth-of-type(2)';
+const DOM_SELECTOR_TOOLTIP = '.tooltip';
+const DOM_SELECTOR_STATUS = '[role="status"]';
 const COMPONENT_TOOLTIP_WRAPPER_NAME = 'TooltipWrapper';
 
 describe('CopyableCommand.vue', () => {
@@ -58,6 +62,33 @@ describe('CopyableCommand.vue', () => {
       const [actualCode] = call.args;
       expect(actualCode).to.equal(expectedCode);
     });
+    it('shows and announces that the command was copied', async () => {
+      // arrange
+      const wrapper = mountComponent();
+      setSlotContainerElement(wrapper, createElementWithTextContent('code'));
+      // act
+      await wrapper.vm.copyCode();
+      await nextTick();
+      // assert
+      expect(wrapper.find(DOM_SELECTOR_TOOLTIP).text()).to.equal('Copied');
+      expect(wrapper.find(DOM_SELECTOR_STATUS).text()).to.equal('Copied');
+    });
+    it('shows an error when copying fails', async () => {
+      // arrange
+      const dialog = new DialogStub();
+      const wrapper = mountComponent({
+        clipboard: { copyText: () => Promise.reject(new Error('injected refusal')) },
+        dialog,
+      });
+      setSlotContainerElement(wrapper, createElementWithTextContent('code'));
+      // act
+      await wrapper.vm.copyCode();
+      await nextTick();
+      // assert
+      expect(dialog.callHistory.map((call) => call.methodName)).to.deep.equal(['showError']);
+      expect(wrapper.find(DOM_SELECTOR_TOOLTIP).text()).to.equal('Copy');
+      expect(wrapper.find(DOM_SELECTOR_STATUS).text()).to.equal('');
+    });
     it('throws an error when referenced element is undefined during copy', async () => {
       // arrange
       const expectedError = 'Code element could not be found.';
@@ -86,6 +117,7 @@ describe('CopyableCommand.vue', () => {
 function mountComponent(options?: {
   readonly clipboard?: Clipboard,
   readonly slotContent?: string,
+  readonly dialog?: DialogStub,
 }) {
   return shallowMount(CopyableCommand, {
     global: {
@@ -97,12 +129,14 @@ function mountComponent(options?: {
             }
             return new UseClipboardStub().get();
           },
+        [InjectionKeys.useDialog.key]: () => ({ dialog: options?.dialog ?? new DialogStub() }),
       },
       stubs: {
         [COMPONENT_TOOLTIP_WRAPPER_NAME]: {
           name: COMPONENT_TOOLTIP_WRAPPER_NAME,
-          template: '<slot />',
+          template: '<slot /><span class="tooltip"><slot name="tooltip" /></span>',
         },
+        CopyStatus: false,
       },
     },
     slots: {

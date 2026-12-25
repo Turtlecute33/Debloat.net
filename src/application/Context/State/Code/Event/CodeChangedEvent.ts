@@ -46,7 +46,7 @@ export class CodeChangedEvent implements ICodeChangedEvent {
   private getPositionById(scriptId: ExecutableId): ICodePosition {
     /*
       Built on first use: highlighting asks for one position per added script, so scanning
-      `scripts` on each call made selecting all 893 Windows scripts quadratic.
+      `scripts` on each call made selecting all Windows scripts quadratic.
     */
     this.positionsById ??= new Map(
       [...this.scripts.entries()].map(([script, position]) => [script.executableId, position]),

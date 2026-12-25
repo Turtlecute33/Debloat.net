@@ -2,7 +2,7 @@ import {
   describe, it, expect, beforeEach,
 } from 'vitest';
 import { AsyncLazy } from '@/infrastructure/Threading/AsyncLazy';
-import { sleep } from '@/infrastructure/Threading/AsyncSleep';
+import { sleep } from '@tests/shared/AsyncSleep';
 
 describe('AsyncLazy', () => {
   it('returns value from lambda', async () => {

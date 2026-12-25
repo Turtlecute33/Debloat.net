@@ -35,6 +35,7 @@ import {
 } from 'vue';
 import { injectKey } from '@/presentation/injectionSymbols';
 import type { ExecutableId } from '@/domain/Executables/Identifiable';
+import { RecommendationLevel } from '@/domain/Executables/Script/RecommendationLevel';
 import CategoryRail from './CategoryRail.vue';
 import ScriptListPanel from './ScriptListPanel.vue';
 import { createCategoryOutline, type CategoryOutlineItem } from './Model/CategoryOutline';
@@ -51,7 +52,7 @@ export default defineComponent({
     /**
      * The open category, bound with `v-model` so that it can outlive this component: the scripts
      * view unmounts the explorer while search results are shown, and a value held only in here
-     * reset to the first category whenever a search was closed. Kept locally when not bound.
+     * reset to the default category whenever a search was closed. Kept locally when not bound.
      */
     activeCategoryId: {
       type: String as PropType<ExecutableId>,
@@ -76,11 +77,24 @@ export default defineComponent({
     const openCategoryId = useModel(props, 'activeCategoryId');
 
     /*
-      Falling back to the first category covers both the initial render and switching to
-      an operating system whose collection does not have the previously opened category.
+      The first category that holds a tweak of the Standard preset. The first category of all is
+      "Privacy cleanup", which mostly deletes data and is in no preset, so it is a poor place to
+      start. The order of the rail and of the generated script does not change.
+    */
+    const defaultCategoryId = computed<ExecutableId | undefined>(
+      () => currentState.value.collection.actions.find(
+        (category) => category.getAllScriptsRecursively()
+          .some((script) => script.level === RecommendationLevel.Standard),
+      )?.executableId,
+    );
+
+    /*
+      The fallback covers both the initial render and switching to an operating system whose
+      collection does not have the previously opened category.
     */
     const activeItem = computed<CategoryOutlineItem | undefined>(
       () => outlineItems.value.find((item) => item.categoryId === openCategoryId.value)
+        ?? outlineItems.value.find((item) => item.categoryId === defaultCategoryId.value)
         ?? outlineItems.value[0],
     );
 

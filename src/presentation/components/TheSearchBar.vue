@@ -34,6 +34,7 @@ import {
 import { injectKey } from '@/presentation/injectionSymbols';
 import AppIcon from '@/presentation/components/Shared/Icon/AppIcon.vue';
 import { batchedDebounce } from '@/application/Common/Timing/BatchedDebounce';
+import { readRequestedSearch } from '@/application/Context/RequestedOperatingSystem';
 import type { ReadonlyFilterContext } from '@/application/Context/State/Filter/FilterContext';
 import type { FilterResult } from '@/application/Context/State/Filter/Result/FilterResult';
 import type { IEventSubscription } from '@/infrastructure/Events/IEventSource';
@@ -119,6 +120,16 @@ export default defineComponent({
         subscribeToFilterChanges(newState.filter),
       ]);
     }, { immediate: true });
+
+    /*
+      A link such as `/?os=windows&search=recall` opens the page with a search. Assigned after the
+      block above, which runs at once and resets the query to the filter of the state, so a value
+      set earlier would be lost. The watcher then applies it like typed text.
+    */
+    const requestedSearch = readRequestedSearch();
+    if (requestedSearch) {
+      searchQuery.value = requestedSearch;
+    }
 
     function updateFromInitialFilter(filter?: FilterResult) {
       searchQuery.value = filter?.query;

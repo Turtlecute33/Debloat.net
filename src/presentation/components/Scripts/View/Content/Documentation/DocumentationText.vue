@@ -47,7 +47,7 @@ function formatAsMarkdownListItem(content: string): string {
   const lines = splitTextIntoLines(content);
   return `- ${lines[0]}${lines.slice(1)
     .map((line) => `\n  ${line}`)
-    .join()}`;
+    .join('')}`;
 }
 </script>
 

@@ -36,12 +36,6 @@ export default defineComponent({
     TooltipWrapper,
     AppIcon,
   },
-  props: {
-    hasLeftMargin: {
-      type: Boolean,
-      default: false,
-    },
-  },
   setup() {
     return {
       tooltipId: useId(),

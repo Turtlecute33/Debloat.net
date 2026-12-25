@@ -8,6 +8,9 @@ import type { IUserScript } from './IUserScript';
 import type { ICodeBuilder } from './ICodeBuilder';
 import type { ICodeBuilderFactory } from './ICodeBuilderFactory';
 
+/** Ends the name of a script that is written to revert its change. */
+export const RevertedNameSuffix = ' (revert)';
+
 export class UserScriptGenerator implements IUserScriptGenerator {
   constructor(private readonly codeBuilderFactory: ICodeBuilderFactory = new CodeBuilderFactory()) {
 
@@ -65,7 +68,7 @@ function appendSelection(
 
 function appendCode(selection: SelectedScript, builder: ICodeBuilder): ICodeBuilder {
   const { script } = selection;
-  const name = selection.revert ? `${script.name} (revert)` : script.name;
+  const name = selection.revert ? `${script.name}${RevertedNameSuffix}` : script.name;
   const scriptCode = getSelectedCode(selection);
   return builder
     .appendLine()

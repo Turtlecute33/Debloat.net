@@ -8,10 +8,10 @@ import type { Bootstrapper } from '../Bootstrapper';
 
 /*
   The per-slice budget is what makes the warm-up an improvement rather than a relocation:
-  compiling the 893 Windows scripts in one pass is a single ~610 ms task on desktop and 2-3 s on
-  mobile, which lands squarely in Lighthouse's TBT window and costs more than deferring the
-  compilation gained. Yielding every 25 ms keeps each task short enough that an input event never
-  waits long for it.
+  compiling all Windows scripts (about 900 when measured) in one pass is a single ~610 ms task on
+  desktop and 2-3 s on mobile, which lands squarely in Lighthouse's TBT window and costs more than
+  deferring the compilation gained. Yielding every 25 ms keeps each task short enough that an input
+  event never waits long for it.
 */
 const MaxSliceDurationInMs = 25;
 

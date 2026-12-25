@@ -57,7 +57,7 @@ export const parseScript: ScriptParser = (
   Compilation is deferred to the first read of `Script.code` (see `ScriptFactory.ts`), so it no
   longer runs inside the `try` above and needs its own contextual wrapping to keep reporting which
   script failed. The message is built inside the `catch` rather than captured here, because the
-  factory is created for all 1,163 scripts at load time and only a failing one ever needs it.
+  factory is created for every script at load time and only a failing one ever needs it.
 */
 function createCodeFactory(
   script: ScriptData,

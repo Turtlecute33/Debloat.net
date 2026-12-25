@@ -104,8 +104,8 @@ function getOptionalDevToolkitComponent(): Component | undefined {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   /*
-    Bounded to the viewport, so no single row can widen the page: the footer's one-line text and
-    the pickers in the bar ellipsize or compact inside it instead of pushing the layout sideways.
+    Bounded to the viewport, so no single row can widen the page: the footer's text wraps and the
+    pickers in the bar compact inside it instead of pushing the layout sideways.
   */
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;

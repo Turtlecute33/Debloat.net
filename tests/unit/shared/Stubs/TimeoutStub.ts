@@ -9,5 +9,7 @@ export function createMockTimeout(timerId: number): ReturnType<typeof setTimeout
     refresh: throwErrorForNodeOperation,
     ref: throwErrorForNodeOperation,
     unref: throwErrorForNodeOperation,
+    close: throwErrorForNodeOperation,
+    _onTimeout: throwErrorForNodeOperation,
   };
 }

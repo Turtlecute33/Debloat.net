@@ -286,8 +286,9 @@ describe('ScriptParser', () => {
       });
       it('defers compilation until the code is read', () => {
         /*
-          Compiling all 1,163 scripts of the three collections costs 649 ms before the first paint,
-          so `parseScript` must hand over an unevaluated factory rather than a compiled result.
+          Compiling every script of the three collections (about 1,200 when measured) costs 649 ms
+          before the first paint, so `parseScript` must hand over an unevaluated factory rather than
+          a compiled result.
         */
         // arrange
         let isCompiled = false;

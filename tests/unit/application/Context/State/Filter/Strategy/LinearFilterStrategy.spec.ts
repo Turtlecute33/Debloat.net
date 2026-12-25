@@ -154,6 +154,73 @@ describe('LinearFilterStrategy', () => {
         expectScriptMatches(result, expectedMatches);
       });
     });
+    describe('words in another order', () => {
+      it('ignores spaces around the query', () => {
+        // arrange
+        // In the code, because only the phrase search looks there
+        const matchingScript = new ScriptStub('matching').withName('Sync').withCode('stop onedrive');
+        const strategy = new FilterStrategyTestBuilder()
+          .withFilter(' stop onedrive ')
+          .withCollection(createCollectionOf(matchingScript));
+        // act
+        const result = strategy.applyFilter();
+        // assert
+        expectScriptMatches(result, [matchingScript]);
+      });
+      it('returns only phrase matches when there are any', () => {
+        // arrange
+        const phraseMatch = new ScriptStub('phrase').withName('Remove OneDrive');
+        const wordMatch = new ScriptStub('words').withName('OneDrive: remove files');
+        const strategy = new FilterStrategyTestBuilder()
+          .withFilter('remove onedrive')
+          .withCollection(createCollectionOf(phraseMatch, wordMatch));
+        // act
+        const result = strategy.applyFilter();
+        // assert
+        expectScriptMatches(result, [phraseMatch]);
+      });
+      it('returns scripts with every word in the name', () => {
+        // arrange
+        const nameMatch = new ScriptStub('name').withName('Remove OneDrive');
+        const strategy = new FilterStrategyTestBuilder()
+          .withFilter('onedrive  remove')
+          .withCollection(createCollectionOf(
+            nameMatch,
+            new ScriptStub('one-word').withName('Remove Edge'),
+            new ScriptStub('docs').withName('Stop sync').withDocs(['Remove the OneDrive client']),
+          ));
+        // act
+        const result = strategy.applyFilter();
+        // assert
+        expectScriptMatches(result, [nameMatch]);
+      });
+      it('returns scripts with every word in the name or documentation when no name matches', () => {
+        // arrange
+        const docsMatch = new ScriptStub('docs').withName('Stop sync').withDocs(['OneDrive client']);
+        const strategy = new FilterStrategyTestBuilder()
+          .withFilter('onedrive stop')
+          .withCollection(createCollectionOf(
+            docsMatch,
+            new ScriptStub('one-word').withName('Stop Edge'),
+          ));
+        // act
+        const result = strategy.applyFilter();
+        // assert
+        expectScriptMatches(result, [docsMatch]);
+      });
+      it('does not look up single words in the code', () => {
+        // arrange
+        const strategy = new FilterStrategyTestBuilder()
+          .withFilter('onedrive stop')
+          .withCollection(createCollectionOf(
+            new ScriptStub('code').withName('Sync').withCode('stop onedrive'),
+          ));
+        // act
+        const result = strategy.applyFilter();
+        // assert
+        expect(result.hasAnyMatches()).to.equal(false);
+      });
+    });
     describe('categoryMatches', () => {
       it('returns empty when there are no matches', () => {
         // arrange
@@ -222,6 +289,11 @@ describe('LinearFilterStrategy', () => {
     });
   });
 });
+
+function createCollectionOf(...scripts: readonly ScriptStub[]): CategoryCollection {
+  return new CategoryCollectionStub()
+    .withAction(new CategoryStub('parent').withScripts(...scripts));
+}
 
 function createMatchingScript(
   matchingFilter: string,

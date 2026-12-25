@@ -21,9 +21,9 @@ export const createScript: ScriptFactory = (parameters) => {
 
 /*
   Compiling the shell code of every script up-front costs 649 ms (desktop) and produces ~12.9 M
-  characters for the 1,163 scripts of the three collections, all of it before the first paint,
-  while only 85 of those scripts are on screen then. `code` is therefore handed to the factory as
-  an unevaluated thunk and run at most once, on first read.
+  characters for the three collections (about 1,200 scripts when measured), all of it before the
+  first paint, while only 85 of those scripts are on screen then. `code` is therefore handed to the
+  factory as an unevaluated thunk and run at most once, on first read.
 
   Memoizing inside a getter is safe under Vue because collection state is held in `shallowRef` and
   handed out through `shallowReadonly` (see `UseCollectionState.ts`), so a `Script` is never

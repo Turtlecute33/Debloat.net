@@ -317,6 +317,7 @@ function getDefaultCode(language: ScriptLanguage, project: ProjectDetails): stri
       Slogans should be punchy and memorable, not punctuated like full sentences.
     */
     .appendLine()
+    .appendCommentLine('Builds one script that removes bloat and turns off telemetry.')
     .appendCommentLine('Choose tweaks on the left and the script builds here as you go.')
     .appendCommentLine('Read every line, then copy or download it to run.')
     .toString();

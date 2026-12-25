@@ -33,11 +33,12 @@ export interface GradualRendering {
  * Renders a long list in slices instead of all at once.
  *
  * Mounting every row in one go froze the page: a one-letter search matches almost every script
- * (893 rows, ~26,000 elements), which was two long tasks totalling 2.5 s with the CPU throttled 4x,
- * with no frame painted and no keystroke handled in between. Rendering the first screenful at once
- * and the rest a slice per frame keeps the page responsive while the list fills in. The whole list
- * still ends up in the DOM (in about a second on a desktop, a few seconds on a slow phone), so
- * in-page search, keyboard navigation and assistive technologies get every row once it is done.
+ * (about 900 rows, ~26,000 elements when measured), which was two long tasks totalling 2.5 s with
+ * the CPU throttled 4x, with no frame painted and no keystroke handled in between. Rendering the
+ * first screenful at once and the rest a slice per frame keeps the page responsive while the list
+ * fills in. The whole list still ends up in the DOM (in about a second on a desktop, a few seconds
+ * on a slow phone), so in-page search, keyboard navigation and assistive technologies get every row
+ * once it is done.
  *
  * Starts over whenever `restartOn` changes, such as a new search query: the new list's first rows
  * matter more than finishing the old one.

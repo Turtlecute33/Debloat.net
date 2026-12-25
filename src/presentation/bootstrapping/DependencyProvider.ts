@@ -15,6 +15,7 @@ import { useLogger } from '@/presentation/components/Shared/Hooks/Log/UseLogger'
 import { CurrentEnvironment } from '@/infrastructure/RuntimeEnvironment/RuntimeEnvironmentFactory';
 import { useDialog } from '@/presentation/components/Shared/Hooks/Dialog/UseDialog';
 import { useAutoUnsubscribedEventListener } from '@/presentation/components/Shared/Hooks/UseAutoUnsubscribedEventListener';
+import { useSavedScriptRestore } from '@/presentation/components/Shared/Hooks/UseSavedScriptRestore';
 
 export function provideDependencies(
   context: IApplicationContext,
@@ -71,6 +72,13 @@ export function provideDependencies(
     useAutoUnsubscribedEventListener: (di) => di.provide(
       InjectionKeys.useAutoUnsubscribedEventListener,
       useAutoUnsubscribedEventListener,
+    ),
+    useSavedScriptRestore: (di) => di.provide(
+      InjectionKeys.useSavedScriptRestore,
+      () => {
+        const state = di.injectKey((keys) => keys.useCollectionState);
+        return useSavedScriptRestore(state, context.app);
+      },
     ),
   };
   registerAll(Object.values(resolvers), api);

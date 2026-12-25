@@ -9,7 +9,7 @@ import { expectExists } from '@tests/shared/Assertions/ExpectExists';
 describe('ScriptErrorDialog', () => {
   it('creates a download-specific error dialog', async () => {
     const details: ScriptErrorDetails = {
-      errorType: 'DialogDisplayError',
+      errorType: 'FileCreationError',
       errorMessage: 'test error message',
     };
 

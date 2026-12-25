@@ -8,8 +8,12 @@
       <InfoTooltipInline>Engage with icons like this for extra wisdom!</InfoTooltipInline>
       icon for more detail about a step.
     </p>
-    <p>
+    <div>
       <PlatformInstructionSteps :filename="filename" />
+    </div>
+    <p>
+      Keep the file. You can open it on debloat.net later to get this selection back and see what
+      changed.
     </p>
   </section>
 </template>

@@ -28,6 +28,10 @@
         rel="noopener noreferrer"
         :aria-label="`Version ${version}, release notes`"
       >v{{ version }}</a>
+      <!-- What the site does, for a visitor who sees only a list. Also outside the <h1>. -->
+      <p class="brand__tagline">
+        Debloat Windows, macOS and Linux
+      </p>
     </div>
     <TheScriptsMenu class="topbar__menu" />
     <TheSearchBar class="topbar__search" />
@@ -78,15 +82,17 @@ export default defineComponent({
 }
 
 .topbar__brand {
-  display: flex;
+  display: grid;
   flex: 0 0 auto;
+  grid-template-columns: auto auto 1fr;
   align-items: center;
-  gap: 11px;
+  gap: 5px 11px;
 }
 
 /* The mark on a flat accent tile: one colour, no gloss, no glow. */
 .topbar__logo {
   display: grid;
+  grid-row: span 2;
   place-items: center;
   width: 34px;
   height: 34px;
@@ -107,9 +113,19 @@ export default defineComponent({
   white-space: nowrap;
 }
 
+/* Under the name and the version together, so it widens the bar as little as possible. */
+.brand__tagline {
+  grid-column: 2 / -1;
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
 /* Quieter than the name: reference information, not branding. */
 .topbar__version {
-  flex: 0 0 auto;
+  justify-self: start;
   margin-left: -5px;
   padding: 3px 6px;
   border-radius: 999px;
@@ -166,6 +182,17 @@ export default defineComponent({
   .topbar__search {
     flex-basis: 240px;
     min-width: 160px;
+  }
+}
+
+/* The narrowest one-row layout has no space to spare, so the tagline gives way there. */
+@media screen and (min-width: $media-vertical-view-breakpoint + 1) and (max-width: 1100px) {
+  .brand__tagline {
+    display: none;
+  }
+
+  .topbar__logo {
+    grid-row: auto;
   }
 }
 

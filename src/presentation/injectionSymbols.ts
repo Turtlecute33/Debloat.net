@@ -9,6 +9,7 @@ import type { useUserSelectionState } from '@/presentation/components/Shared/Hoo
 import type { useLogger } from '@/presentation/components/Shared/Hooks/Log/UseLogger';
 import type { useDialog } from '@/presentation/components/Shared/Hooks/Dialog/UseDialog';
 import type { useAutoUnsubscribedEventListener } from '@/presentation/components/Shared/Hooks/UseAutoUnsubscribedEventListener';
+import type { useSavedScriptRestore } from '@/presentation/components/Shared/Hooks/UseSavedScriptRestore';
 
 export const InjectionKeys = {
   useCollectionState: defineTransientKey<ReturnType<typeof useCollectionState>>('useCollectionState'),
@@ -21,6 +22,7 @@ export const InjectionKeys = {
   useLogger: defineTransientKey<ReturnType<typeof useLogger>>('useLogger'),
   useDialog: defineTransientKey<ReturnType<typeof useDialog>>('useDialog'),
   useAutoUnsubscribedEventListener: defineTransientKey<ReturnType<typeof useAutoUnsubscribedEventListener>>('useAutoUnsubscribedEventListener'),
+  useSavedScriptRestore: defineTransientKey<ReturnType<typeof useSavedScriptRestore>>('useSavedScriptRestore'),
 };
 
 export interface InjectionKeyWithLifetime<T> {

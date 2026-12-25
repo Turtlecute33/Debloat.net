@@ -1,9 +1,15 @@
 <template>
-  <button
+  <!-- Window splitter: https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/ -->
+  <div
     ref="handleElementRef"
     class="handle"
-    type="button"
-    aria-label="Resize panels"
+    role="separator"
+    tabindex="0"
+    aria-orientation="vertical"
+    :aria-label="paneName"
+    :aria-valuenow="paneWidth"
+    :aria-valuemin="minPaneWidth"
+    :aria-valuemax="maxPaneWidth"
     @keydown="onKeydown"
   >
     <div class="line" />
@@ -12,11 +18,11 @@
       icon="left-right"
     />
     <div class="line" />
-  </button>
+  </div>
 </template>
 
 <script lang="ts">
-import { defineComponent, shallowRef, watch } from 'vue';
+import { defineComponent, shallowRef } from 'vue';
 import AppIcon from '@/presentation/components/Shared/Icon/AppIcon.vue';
 import { useDragHandler } from './UseDragHandler';
 import { useGlobalCursor } from './UseGlobalCursor';
@@ -25,23 +31,41 @@ export default defineComponent({
   components: {
     AppIcon,
   },
+  props: {
+    /** Name of the pane that the handle resizes, the one on its left. */
+    paneName: {
+      type: String,
+      required: true,
+    },
+    /** Widths are in pixels. */
+    paneWidth: {
+      type: Number,
+      required: true,
+    },
+    minPaneWidth: {
+      type: Number,
+      required: true,
+    },
+    maxPaneWidth: {
+      type: Number,
+      required: true,
+    },
+  },
   emits: {
     /* eslint-disable @typescript-eslint/no-unused-vars */
     resized: (displacementX: number) => true,
     /* eslint-enable @typescript-eslint/no-unused-vars */
   },
-  setup(_, { emit }) {
+  setup(props, { emit }) {
     const cursorCssValue = 'ew-resize';
 
     const handleElementRef = shallowRef<HTMLElement | undefined>();
 
-    const { displacementX, isDragging } = useDragHandler(handleElementRef);
+    const { isDragging } = useDragHandler(handleElementRef, (displacementX) => {
+      emit('resized', displacementX);
+    });
 
     useGlobalCursor(isDragging, cursorCssValue);
-
-    watch(displacementX, (value) => {
-      emit('resized', value);
-    });
 
     const keyboardStepPx = 32;
 
@@ -49,6 +73,8 @@ export default defineComponent({
       const step = {
         ArrowLeft: -keyboardStepPx,
         ArrowRight: keyboardStepPx,
+        Home: props.minPaneWidth - props.paneWidth,
+        End: props.maxPaneWidth - props.paneWidth,
       }[event.key];
       if (step === undefined) {
         return;
@@ -80,8 +106,6 @@ $cursor         : v-bind(cursorCssValue);
 .handle {
   position: relative;
   cursor: $cursor;
-
-  @include reset-button;
 
   display: flex;
   flex: 0 0 auto;

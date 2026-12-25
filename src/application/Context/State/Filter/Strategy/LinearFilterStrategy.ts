@@ -13,19 +13,48 @@ export class LinearFilterStrategy implements FilterStrategy {
       Locale-independent on both sides: under a Turkish locale `toLocaleLowerCase` turns "I" into a
       dotless "ı", so a query such as "IPv6" would never match text lowered with `toLowerCase`.
     */
-    const filterLowercase = filter.toLowerCase();
+    const filterLowercase = filter.trim().toLowerCase();
     const filteredScripts = collection.getAllScripts().filter(
       (script) => matchesScript(script, filterLowercase),
     );
     const filteredCategories = collection.getAllCategories().filter(
       (category) => matchesCategory(category, filterLowercase),
     );
-    return new AppliedFilterResult(
+    const phraseResult = new AppliedFilterResult(
       filteredScripts,
       filteredCategories,
       filter,
     );
+    if (phraseResult.hasAnyMatches()) {
+      return phraseResult;
+    }
+    return new AppliedFilterResult(
+      findScriptsWithEveryWord(collection.getAllScripts(), filterLowercase),
+      [],
+      filter,
+    );
   }
+}
+
+/*
+  Finds "Remove OneDrive" for "onedrive remove". Single words such as "disable" are in the
+  documentation of many unrelated scripts, so names come first, and code is not searched at all.
+*/
+function findScriptsWithEveryWord(
+  scripts: readonly Script[],
+  filterLowercase: string,
+): readonly Script[] {
+  const words = filterLowercase.split(/\s+/);
+  const scriptsMatchedByName = scripts.filter(
+    (script) => words.every((word) => matchName(script.name, word)),
+  );
+  if (scriptsMatchedByName.length > 0) {
+    return scriptsMatchedByName;
+  }
+  return scripts.filter((script) => words.every((word) => matchesAny(
+    () => matchName(script.name, word),
+    () => matchDocumentation(script, word),
+  )));
 }
 
 function matchesCategory(

@@ -10,6 +10,7 @@ import { CategoryCollectionStateStub } from '@tests/unit/shared/Stubs/CategoryCo
 import { CategoryCollectionStub } from '@tests/unit/shared/Stubs/CategoryCollectionStub';
 import { CategoryStub } from '@tests/unit/shared/Stubs/CategoryStub';
 import { ScriptStub } from '@tests/unit/shared/Stubs/ScriptStub';
+import { RecommendationLevel } from '@/domain/Executables/Script/RecommendationLevel';
 import { UserSelectionStub } from '@tests/unit/shared/Stubs/UserSelectionStub';
 
 const FIRST_CATEGORY_ID = 'first-category';
@@ -35,6 +36,28 @@ describe('TheSelectionExplorer.vue', () => {
   it('opens the first category when the given one is not in the collection', () => {
     // act
     const wrapper = mountComponent({ activeCategoryId: 'category-of-another-collection' });
+
+    // assert
+    expect(getOpenCategoryId(wrapper)).to.equal(FIRST_CATEGORY_ID);
+  });
+
+  it('opens the first category with a script of the Standard preset when it is given none', () => {
+    // act
+    const wrapper = mountComponent(undefined, {
+      first: undefined,
+      second: RecommendationLevel.Standard,
+    });
+
+    // assert
+    expect(getOpenCategoryId(wrapper)).to.equal(SECOND_CATEGORY_ID);
+  });
+
+  it('opens the first category when no script is in the Standard preset', () => {
+    // act
+    const wrapper = mountComponent(undefined, {
+      first: undefined,
+      second: RecommendationLevel.Strict,
+    });
 
     // assert
     expect(getOpenCategoryId(wrapper)).to.equal(FIRST_CATEGORY_ID);
@@ -68,10 +91,18 @@ function getOpenCategoryId(wrapper: ReturnType<typeof mountComponent>): string |
   return wrapper.findComponent(CategoryRail).props('activeCategoryId');
 }
 
-function mountComponent(props?: { readonly activeCategoryId: string | undefined }) {
+function mountComponent(
+  props?: { readonly activeCategoryId: string | undefined },
+  levels: {
+    readonly first: RecommendationLevel | undefined,
+    readonly second: RecommendationLevel | undefined,
+  } = { first: RecommendationLevel.Standard, second: RecommendationLevel.Standard },
+) {
   const collection = new CategoryCollectionStub().withActions(
-    new CategoryStub(FIRST_CATEGORY_ID).withScript(new ScriptStub('first-script')),
-    new CategoryStub(SECOND_CATEGORY_ID).withScript(new ScriptStub('second-script')),
+    new CategoryStub(FIRST_CATEGORY_ID)
+      .withScript(new ScriptStub('first-script').withLevel(levels.first)),
+    new CategoryStub(SECOND_CATEGORY_ID)
+      .withScript(new ScriptStub('second-script').withLevel(levels.second)),
   );
   const collectionState = new UseCollectionStateStub()
     .withState(new CategoryCollectionStateStub().withCollection(collection));

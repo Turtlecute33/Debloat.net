@@ -75,7 +75,7 @@ describe('LoggingDialogDecorator', () => {
         const expectedLogMessagePart = 'Error encountered';
         const loggerStub = new LoggerStub();
         const dialog = new DialogStub();
-        dialog.saveFile = () => Promise.resolve({ success: false, error: { message: 'error', type: 'DialogDisplayError' } });
+        dialog.saveFile = () => Promise.resolve({ success: false, error: { message: 'error', type: 'FileCreationError' } });
         const context = new LoggingDialogDecoratorTestSetup()
           .withLogger(loggerStub);
 

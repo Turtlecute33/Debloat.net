@@ -10,6 +10,7 @@
  * Same content rule as the catalog pages (see pages.mjs): names, structure and this fork's
  * recommendation tiers only, never the upstream documentation prose.
  */
+import { GUIDES } from './guides.mjs';
 import { SITE_NAME, SITE_ORIGIN } from './layout.mjs';
 import { countScripts, flattenCategory } from './pages.mjs';
 
@@ -20,7 +21,7 @@ const TIER_LEGEND = 'Each tweak carries one recommendation tier: **Recommended**
   + '(in neither preset; it is documented, not advised, usually because it trades away a security '
   + 'protection).';
 
-export function renderLlmsTxt(collections, pages) {
+export function renderLlmsTxt(collections, pages, guides = GUIDES) {
   const total = sumScripts(collections);
   const collectionPages = collections.map((collection) => ({
     collection,
@@ -42,7 +43,8 @@ export function renderLlmsTxt(collections, pages) {
 - Data handling: there is no backend and no account. Scripts are built in the browser and the
   selection never leaves the device. No cookies, no advertising or third-party trackers; the only
   request beyond the site itself is a cookie-free page view to a self-hosted analytics server, which
-  sends the page address and title, the referring site, the screen size and the browser language.
+  sends the page address without its query string, the page title, the referring site, the screen
+  size and the browser language.
 - Name: the site goes by its address, debloat.net; it is also called privacy.sexy
   Revamped, and was at privacy.turtlecute.org until November 2026. It is not privacy.sexy, the
   upstream site.
@@ -58,7 +60,7 @@ ${collectionPages.map(({ collection, page }) => `- [${page.title}](${SITE_ORIGIN
     + `${collection.recommendationCounts.strict} strict, `
     + `${collection.recommendationCounts.none} opt-in only. ${page.description}`).join('\n')}
 
-## Comparisons
+${renderGuideSection(guides.map((guide) => findPage(pages, guide.path)))}## Comparisons
 
 - [${alternatives.title}](${SITE_ORIGIN}${alternatives.path}): ${alternatives.description}
 
@@ -67,6 +69,17 @@ ${collectionPages.map(({ collection, page }) => `- [${page.title}](${SITE_ORIGIN
 - [Full tweak index](${SITE_ORIGIN}/llms-full.txt): every tweak name on every system, grouped by category, with its recommendation tier.
 - [Source code](${REPOSITORY_URL}): the script collections are YAML files under \`src/application/collections\`.
 - [Changelog](${REPOSITORY_URL}/blob/master/CHANGELOG.md)
+`;
+}
+
+function renderGuideSection(guidePages) {
+  if (guidePages.length === 0) {
+    return '';
+  }
+  return `## Guides
+
+${guidePages.map((page) => `- [${page.title}](${SITE_ORIGIN}${page.path}): ${page.description}`).join('\n')}
+
 `;
 }
 

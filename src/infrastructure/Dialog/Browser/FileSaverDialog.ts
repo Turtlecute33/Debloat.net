@@ -4,12 +4,9 @@ import type { BrowserSaveFileDialog } from './BrowserSaveFileDialog';
 
 export type SaveAsFunction = (data: Blob, filename?: string) => void;
 
-export type WindowOpenFunction = (url: string, target: string, features: string) => void;
-
 export class FileSaverDialog implements BrowserSaveFileDialog {
   constructor(
     private readonly fileSaverSaveAs: SaveAsFunction = fileSaver.saveAs,
-    private readonly windowOpen: WindowOpenFunction = window.open.bind(window),
   ) { }
 
   public saveFile(
@@ -17,20 +14,25 @@ export class FileSaverDialog implements BrowserSaveFileDialog {
     defaultFilename: string,
     fileType: FileType,
   ): SaveFileOutcome {
-    const mimeType = MimeTypes[fileType];
-    this.saveBlob(fileContents, mimeType, defaultFilename);
-    return {
-      success: true, // Exceptions are handled internally
-    };
-  }
-
-  private saveBlob(file: BlobPart, mimeType: string, defaultFilename: string): void {
     try {
-      const blob = new Blob([file], { type: mimeType });
+      const blob = new Blob([fileContents], { type: MimeTypes[fileType] });
       this.fileSaverSaveAs(blob, defaultFilename);
-    } catch (e) {
-      this.windowOpen(`data:${mimeType},${encodeURIComponent(file.toString())}`, '_blank', '');
+    } catch (error) {
+      return {
+        success: false,
+        error: {
+          type: 'FileCreationError',
+          message: error.message,
+        },
+      };
     }
+    /*
+      Means only that the download was started. The browser finishes it later and reports nothing
+      back, so a download that it blocks or a full disk cannot be detected here.
+    */
+    return {
+      success: true,
+    };
   }
 }
 

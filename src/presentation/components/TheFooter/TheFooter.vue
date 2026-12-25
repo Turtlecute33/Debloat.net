@@ -8,6 +8,7 @@
       the old hero when the header became a slim tool bar; it is still visible body text.
     -->
     <p class="footer__lede">
+      Free, open-source script builder.
       <strong>{{ slogan }}.</strong>
       Independently maintained fork of privacy.sexy, not affiliated with the original.
     </p>
@@ -33,8 +34,13 @@
 import { defineComponent, computed } from 'vue';
 import { injectKey } from '@/presentation/injectionSymbols';
 
-/* Paths are relative to the deploy base, matching what `generate-catalog-pages` writes. */
+/*
+  Paths are relative to the deploy base, matching what `generate-catalog-pages` writes. Its spec
+  (tests/unit/scripts/generate-catalog-pages) fails on a path that is not generated, and when the
+  Windows 11 guide exists without a link to it here.
+*/
 const CATALOG_PAGES: readonly { readonly path: string, readonly label: string }[] = [
+  { path: 'debloat-windows-11/', label: 'Windows 11 guide' },
   { path: 'windows/', label: 'Windows scripts' },
   { path: 'macos/', label: 'macOS scripts' },
   { path: 'linux/', label: 'Linux scripts' },
@@ -85,11 +91,11 @@ export default defineComponent({
   line-height: 1.45;
 
   &__lede {
+    // Wraps when it has to: "not affiliated with the original" at its end must stay readable.
+    // Below this width the links wrap instead, which keeps both at two lines.
+    flex: 1 0 380px;
     min-width: 0;
     margin: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 
     strong {
       color: var(--text-secondary);
@@ -99,7 +105,7 @@ export default defineComponent({
 
   &__links {
     display: flex;
-    flex: 0 0 auto;
+    flex: 0 1 auto;
     flex-wrap: wrap;
     align-items: center;
     gap: 2px;
@@ -157,7 +163,7 @@ export default defineComponent({
     padding: 4px 6px 20px;
 
     &__lede {
-      white-space: normal;
+      flex: none;
     }
 
     &__links {

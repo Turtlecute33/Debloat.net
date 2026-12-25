@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ShellBuilder } from '@/application/Context/State/Code/Generation/Languages/ShellBuilder';
+import { ShellBuilder, escapeForEcho, unescapeFromEcho } from '@/application/Context/State/Code/Generation/Languages/ShellBuilder';
 
 describe('ShellBuilder', () => {
   class ShellBuilderRevealer extends ShellBuilder {
@@ -54,6 +54,22 @@ describe('ShellBuilder', () => {
         expect(test.expected).to.equal(actual);
       });
     }
+  });
+  describe('unescapeFromEcho', () => {
+    const testTexts: readonly string[] = [
+      'plain text',
+      'I\'m what you\'re',
+      '\'quoted\'',
+      '100% of "a & b" \\ $HOME',
+    ];
+    testTexts.forEach((text) => {
+      it(`reads back: ${text}`, () => {
+        // act
+        const actual = unescapeFromEcho(escapeForEcho(text));
+        // assert
+        expect(actual).to.equal(text);
+      });
+    });
   });
   describe('getNewLineTerminator', () => {
     it('returns expected', () => {

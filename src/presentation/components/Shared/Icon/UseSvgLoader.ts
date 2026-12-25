@@ -49,8 +49,8 @@ async function loadSvg(name: IconName, loaders: FileLoaders): Promise<string> {
 }
 
 /*
-  Bundled into the code that uses them (`eager`) rather than fetched one by one. All 14 icons come
-  to about 3 KB gzipped, yet as separate chunks they were 14 requests that started only once the
+  Bundled into the code that uses them (`eager`) rather than fetched one by one. Together they come
+  to less than 3 KB gzipped, yet as separate chunks they were 14 requests that started only once the
   app had mounted, the tail of Lighthouse's "Network dependency tree". Mounting also replaces the
   prerendered snapshot, icons included, so every icon on the page blinked out until its chunk
   arrived.

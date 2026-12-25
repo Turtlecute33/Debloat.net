@@ -30,7 +30,7 @@
           recommendation="Recommended for most users who wish to improve privacy with best-practices without affecting stability."
           :includes="[
             'Keeps apps and system services working; side effects are noted in the tweak docs.',
-            'Clears non-essential OS and app telemetry data and caches.',
+            'Turns off optional diagnostic data, ads, suggestions and app telemetry.',
             'Keeps essential security services enabled.',
           ]"
         />
@@ -51,7 +51,7 @@
           recommendation="Recommended for advanced users who prioritize privacy over non-essential functionality."
           :includes="[
             'Disables optional OS and app services that could leak data.',
-            'Clears non-essential caches, histories, temporary files while retaining browser bookmarks.',
+            'Leaves out every &quot;Privacy cleanup&quot; tweak.',
             'Keeps vital security services and critical application functionality.',
           ]"
           :considerations="[

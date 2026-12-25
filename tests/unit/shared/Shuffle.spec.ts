@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { shuffle } from '@/application/Common/Shuffle';
+import { shuffle } from '@tests/shared/Shuffle';
 import { expectArrayEquals } from '@tests/shared/Assertions/ExpectArrayEquals';
 
 describe('Shuffle', () => {

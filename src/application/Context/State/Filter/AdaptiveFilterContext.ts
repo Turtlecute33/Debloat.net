@@ -23,6 +23,10 @@ export class AdaptiveFilterContext implements FilterContext {
     if (!filter) {
       throw new Error('Filter must be defined and not empty. Use clearFilter() to remove the filter');
     }
+    if (!filter.trim()) { // Spaces alone would match every script
+      this.clearFilter();
+      return;
+    }
     const result = this.filterStrategy.applyFilter(filter, this.collection);
     this.currentFilter = result;
     this.filterChanged.notify(FilterChange.forApply(this.currentFilter));

@@ -64,7 +64,7 @@ async function clickByText(page, text) {
 }
 
 /*
- * The screenshot stops where the footer starts. Its one line of small text is unreadable at README
+ * The screenshot stops where the footer starts. Its small text is unreadable at README
  * size, and the gap the footer leaves below the panels matches the one above the top bar.
  */
 async function getClipAboveFooter(page) {

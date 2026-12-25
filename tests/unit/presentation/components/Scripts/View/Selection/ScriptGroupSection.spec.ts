@@ -3,6 +3,7 @@ import { shallowMount } from '@vue/test-utils';
 import ScriptGroupSection from '@/presentation/components/Scripts/View/Selection/ScriptGroupSection.vue';
 import ScriptRow from '@/presentation/components/Scripts/View/Selection/ScriptRow.vue';
 import SelectionCheckbox from '@/presentation/components/Scripts/View/Selection/SelectionCheckbox.vue';
+import MarkdownText from '@/presentation/components/Scripts/View/Content/Markdown/MarkdownText.vue';
 import ToggleSwitch from '@/presentation/components/Scripts/View/Content/ToggleSwitch.vue';
 import { InjectionKeys } from '@/presentation/injectionSymbols';
 import { UserSelectionStub } from '@tests/unit/shared/Stubs/UserSelectionStub';
@@ -82,6 +83,32 @@ describe('ScriptGroupSection.vue', () => {
     // assert
     const toggleSwitch = wrapper.findComponent(ToggleSwitch);
     expect(toggleSwitch.props('subjectName')).to.equal(expectedSubjectName);
+  });
+
+  it('names the group checkbox after the group in plain text', () => {
+    // arrange
+    const group = createGroup(2, { name: 'Disable `pkgstats` **reports**' });
+    const expectedLabel = 'Select every script in Disable pkgstats reports';
+
+    // act
+    const wrapper = mountComponent({ group });
+
+    // assert
+    const checkbox = wrapper.findComponent(SelectionCheckbox);
+    expect(checkbox.props('accessibleLabel')).to.equal(expectedLabel);
+  });
+
+  it('renders the markdown of the group name', () => {
+    // arrange
+    const groupName = 'Disable `pkgstats` reports';
+    const group = createGroup(2, { name: groupName });
+
+    // act
+    const wrapper = mountComponent({ group });
+
+    // assert
+    const title = wrapper.findComponent(MarkdownText);
+    expect(title.props('text')).to.equal(groupName);
   });
 });
 

@@ -120,6 +120,15 @@
           <li>Select <strong>Run anyway</strong>.</li>
         </ol>
       </InfoTooltipInline>
+      <p>
+        If <strong>Smart App Control</strong> is on, Windows blocks <code>.bat</code> files
+        downloaded from the internet and offers no exception for a single file. See
+        <a
+          href="https://support.microsoft.com/windows/smart-app-control-faq-285ea03d-fa88-4d56-882e-6698afdb7003"
+          target="_blank"
+          rel="noopener noreferrer"
+        >Microsoft's Smart App Control FAQ</a>.
+      </p>
     </InstructionStep>
     <InstructionStep>
       If administrative permissions are requested, grant them.
@@ -132,6 +141,11 @@
         </p>
         <p>
           Click <strong>Yes</strong> to authorize and run the script.
+        </p>
+        <p>
+          If <strong>Administrator protection</strong> is on, or if you enter the password of a
+          different administrator, settings of your own account do not change. The script warns
+          you before it continues.
         </p>
       </InfoTooltipInline>
     </InstructionStep>

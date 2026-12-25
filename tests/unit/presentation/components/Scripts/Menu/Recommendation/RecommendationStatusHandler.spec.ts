@@ -182,6 +182,16 @@ describe('RecommendationStatusHandler', () => {
       selection: scenario.all,
       expected: RecommendationStatusType.All,
     }, {
+      name: 'when all standard scripts are selected and another script is reverted',
+      selection: [...scenario.allStandard, asReverted(scenario.allUnrecommended[0])],
+      expected: RecommendationStatusType.Custom,
+    }, {
+      name: 'when all standard and strict scripts are selected and another script is reverted',
+      selection: [
+        ...scenario.allStandard, ...scenario.allStrict, asReverted(scenario.allUnrecommended[0]),
+      ],
+      expected: RecommendationStatusType.Custom,
+    }, {
       name: 'when all scripts are selected but one is reverted',
       selection: [...scenario.all.slice(1), asReverted(scenario.all[0])],
       expected: RecommendationStatusType.Custom,

@@ -79,18 +79,7 @@ function toScript(node) {
     name: node.name,
     docs: normalizeDocs(node.docs),
     recommendation: RECOMMENDATION_LEVELS[node.recommend ?? 'none'] ?? RECOMMENDATION_LEVELS.none,
-    isReversible: Boolean(node.revertCode) || hasCall(node),
   };
-}
-
-/*
- * `revertCode` only appears on scripts that inline their own code. A script that delegates through
- * `call:` inherits whatever revert its shared function defines, and resolving that would mean
- * walking the `functions:` block, so treat delegated scripts as reversible, which is what the
- * shared functions in all three collections actually implement.
- */
-function hasCall(node) {
-  return node.call !== undefined;
 }
 
 function isCategory(node) {
@@ -104,7 +93,7 @@ function normalizeDocs(docs) {
   return Array.isArray(docs) ? docs : [docs];
 }
 
-function collectScripts(category) {
+export function collectScripts(category) {
   return [
     ...category.scripts,
     ...category.subCategories.flatMap((subCategory) => collectScripts(subCategory)),

@@ -7,7 +7,7 @@
       <SelectionCheckbox
         :input-id="checkboxId"
         :checked="isSelected"
-        :accessible-label="`Select ${script.name}`"
+        :accessible-label="`Select ${plainScriptName}`"
         @change="isSelected = $event"
       />
       <MarkdownText
@@ -42,6 +42,7 @@ import { injectKey } from '@/presentation/injectionSymbols';
 import MarkdownText from '@/presentation/components/Scripts/View/Content/Markdown/MarkdownText.vue';
 import DocumentationTooltip from '@/presentation/components/Scripts/View/Content/Documentation/DocumentationTooltip.vue';
 import RevertToggle from '@/presentation/components/Scripts/View/Content/RevertToggle.vue';
+import { removeMarkdownFormatting } from '@/presentation/components/Scripts/View/Content/Markdown/RemoveMarkdownFormatting';
 import { type NodeMetadata, NodeType } from '@/presentation/components/Scripts/View/Content/NodeMetadata';
 import SelectionCheckbox from './SelectionCheckbox.vue';
 import type { ScriptGroupItem } from './Model/ScriptGroup';
@@ -85,6 +86,8 @@ export default defineComponent({
       },
     });
 
+    const plainScriptName = computed<string>(() => removeMarkdownFormatting(props.script.name));
+
     const revertNode = computed<NodeMetadata>(() => ({
       executableId: props.script.scriptId,
       text: props.script.name,
@@ -97,6 +100,7 @@ export default defineComponent({
     return {
       checkboxId: useId(),
       isSelected,
+      plainScriptName,
       revertNode,
     };
   },

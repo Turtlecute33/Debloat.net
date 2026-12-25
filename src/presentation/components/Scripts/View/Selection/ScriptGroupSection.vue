@@ -6,10 +6,13 @@
           :input-id="checkboxId"
           :checked="areAllSelected"
           :indeterminate="isAnySelected"
-          :accessible-label="`Select every script in ${group.name}`"
+          :accessible-label="`Select every script in ${plainGroupName}`"
           @change="setSelectionForWholeGroup($event)"
         />
-        <span class="group__name">{{ group.name }}</span>
+        <MarkdownText
+          :text="group.name"
+          class="group__name"
+        />
       </label>
       <DocumentationTooltip
         v-if="group.docs.length > 0"
@@ -52,6 +55,7 @@ import {
   computed, defineComponent, useId, type PropType,
 } from 'vue';
 import { injectKey } from '@/presentation/injectionSymbols';
+import MarkdownText from '@/presentation/components/Scripts/View/Content/Markdown/MarkdownText.vue';
 import DocumentationTooltip from '@/presentation/components/Scripts/View/Content/Documentation/DocumentationTooltip.vue';
 import ToggleSwitch from '@/presentation/components/Scripts/View/Content/ToggleSwitch.vue';
 import { removeMarkdownFormatting } from '@/presentation/components/Scripts/View/Content/Markdown/RemoveMarkdownFormatting';
@@ -64,6 +68,7 @@ import type { ScriptGroup, ScriptGroupItem } from './Model/ScriptGroup';
 export default defineComponent({
   components: {
     SelectionCheckbox,
+    MarkdownText,
     DocumentationTooltip,
     ScriptRow,
     ToggleSwitch,

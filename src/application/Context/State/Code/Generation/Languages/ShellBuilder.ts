@@ -14,7 +14,16 @@ export class ShellBuilder extends CodeBuilder {
   }
 }
 
-function escapeForEcho(text: string) {
+export function escapeForEcho(text: string): string {
   return text
-    .replace(/'/g, '\'\\\'\'');
+    .replace(/'/g, EscapedSingleQuote);
 }
+
+/** Reads back text written by {@link escapeForEcho}. */
+export function unescapeFromEcho(escapedText: string): string {
+  return escapedText
+    .replaceAll(EscapedSingleQuote, '\'');
+}
+
+/* Closes the quoted string, adds a quote character and opens the string again. */
+const EscapedSingleQuote = '\'\\\'\'';

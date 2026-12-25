@@ -11,7 +11,8 @@ export function failTestOnConsoleError() {
 
   beforeEach(() => {
     consoleMethodsToCheck.forEach((methodName) => {
-      vi.spyOn(console, methodName);
+      // `spyOn` returns the old spy with its calls if a failed test skipped the cleanup below
+      vi.spyOn(console, methodName).mockClear();
     });
   });
 

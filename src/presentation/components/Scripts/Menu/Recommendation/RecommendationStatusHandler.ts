@@ -130,9 +130,10 @@ function areAllSelected(
   expectedScripts: ReadonlyArray<Script>,
   selection: ReadonlyArray<SelectedScript>,
 ): boolean {
-  const selectedScriptIds = selection
-    .filter((selected) => !selected.revert)
-    .map((script) => script.id);
+  if (selection.some((selected) => selected.revert)) {
+    return false; // Presets only apply scripts
+  }
+  const selectedScriptIds = selection.map((selected) => selected.id);
   if (expectedScripts.length < selectedScriptIds.length) {
     return false;
   }

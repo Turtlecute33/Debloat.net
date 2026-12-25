@@ -9,9 +9,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1.0">
-  <title>Privacy &amp; Debloat Script Builder: the maintained privacy.sexy fork</title>
+  <title>Windows 11 Debloat &amp; Privacy Script Builder | privacy.sexy fork</title>
   <meta name="description"
-    content="Actively maintained fork of privacy.sexy. Build scripts to debloat, harden, and disable telemetry on Windows, macOS, and Linux. Free and open source." />
+    content="Free, open-source script builder to debloat Windows 11, cut telemetry, turn off Recall, and harden macOS and Linux. Read every command before you run it." />
   <!--
     No `<meta name="keywords">`: Google stopped using it in 2009 and Bing treats it as a spam
     signal. Keywords belong in the visible copy the prerender bakes in.
@@ -24,15 +24,15 @@
   <link rel="canonical" href="https://debloat.net/" />
   <link rel="icon" href="%BASE_URL%favicon.ico" type="image/x-icon">
   <link rel="icon" href="%BASE_URL%icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="%BASE_URL%icon.svg">
+  <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png">
   <link rel="manifest" href="%BASE_URL%site.webmanifest">
 
   <!-- Open Graph (Facebook, LinkedIn, Slack, Discord, iMessage) -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="debloat.net" />
-  <meta property="og:title" content="Privacy &amp; Debloat Script Builder: the maintained privacy.sexy fork" />
+  <meta property="og:title" content="Windows 11 Debloat &amp; Privacy Script Builder | privacy.sexy fork" />
   <meta property="og:description"
-    content="Actively maintained fork of privacy.sexy. Build scripts to debloat, harden, and disable telemetry on Windows, macOS, and Linux. Free and open source." />
+    content="Free, open-source script builder to debloat Windows 11, cut telemetry, turn off Recall, and harden macOS and Linux. Read every command before you run it." />
   <meta property="og:url" content="https://debloat.net/" />
   <meta property="og:image" content="https://debloat.net/og-image.png?v=5" />
   <meta property="og:image:width" content="1200" />
@@ -42,9 +42,9 @@
 
   <!-- Twitter / X -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Privacy &amp; Debloat Script Builder: the maintained privacy.sexy fork" />
+  <meta name="twitter:title" content="Windows 11 Debloat &amp; Privacy Script Builder | privacy.sexy fork" />
   <meta name="twitter:description"
-    content="Actively maintained fork of privacy.sexy. Build scripts to debloat, harden, and disable telemetry on Windows, macOS, and Linux. Free and open source." />
+    content="Free, open-source script builder to debloat Windows 11, cut telemetry, turn off Recall, and harden macOS and Linux. Read every command before you run it." />
   <meta name="twitter:image" content="https://debloat.net/og-image.png?v=5" />
   <meta name="twitter:image:alt" content="Privacy scripts for Windows, macOS and Linux, at debloat.net: the actively maintained fork of privacy.sexy." />
 
@@ -73,6 +73,8 @@
       while dynamically inserted scripts never do. Keeps a slow host off the load path.
       The integrity hash pins the tracker file: update it when that file changes, or the browser
       blocks the tracker.
+      The page address is sent without its query string and hash. The query can hold a search term
+      (see TheSearchBar.vue).
     -->
   <script>
     addEventListener('load', () => {
@@ -82,6 +84,8 @@
       s.integrity = 'sha384-6PHtXKae10+dZuA/fcmjkSTDco+NPBE5fZ4eS/Em2lVIsS6FdDZIgs06MBJLEcSW';
       s.crossOrigin = 'anonymous';
       s.dataset.websiteId = '9b0fe58d-35b1-4222-98f9-d7c0798eff18';
+      s.dataset.excludeSearch = 'true';
+      s.dataset.excludeHash = 'true';
       document.head.appendChild(s);
     }, { once: true });
   </script>
@@ -210,44 +214,6 @@
         "alternateName": "privacy.sexy Revamped",
         "description": "Build privacy and security scripts for Windows, macOS, and Linux.",
         "inLanguage": "en"
-      },
-      {
-        "@type": "FAQPage",
-        "@id": "https://debloat.net/#faq",
-        "mainEntity": [
-          {
-            "@type": "Question",
-            "name": "What is debloat.net?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "debloat.net, also called privacy.sexy Revamped, is a free, open-source tool that builds privacy and security scripts for Windows, macOS, and Linux. It is an actively maintained fork of the original privacy.sexy project. You pick the changes you want, inspect the exact commands, then copy or download a script to run on your computer."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Is privacy.sexy safe to use?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Yes. It is open source and builds every script in your browser, so your selection never leaves your device. The site sets no cookies and loads no advertising or third-party trackers; the only request beyond the page itself is a cookie-free page view to a self-hosted analytics server, which sends the page address and title, the referring site, the screen size and the browser language. Every command is shown to you before anything runs, so you can review exactly what a script does before copying or downloading it."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "How do I debloat Windows 11?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Open debloat.net, select Windows, choose the debloat and privacy options you want (such as removing preinstalled apps and disabling telemetry), review the generated commands, then download and run the script as administrator."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "How is this different from the original privacy.sexy?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "This is an independent revival of the original privacy.sexy, which is no longer maintained. The fork updates the scripts, removes outdated or risky advice, and keeps them working as operating systems change. It is not affiliated with the original maintainer."
-            }
-          }
-        ]
       }
     ]
   }
@@ -258,11 +224,15 @@
   <noscript>
     <style>
       #javascriptDisabled {
+        /* Above the app's fixed backdrop, which otherwise covers the whole notice. */
+        position: relative;
+        z-index: 1;
         background: #eceef1;
+        color: #172033;
         margin: 5rem auto;
         max-width: 800px;
         padding: 3rem;
-        border: 1px solid#333a45;
+        border: 1px solid #333a45;
         font-size: 18px;
         font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', 'Consolas', 'source-code-pro', monospace;
       }
@@ -277,11 +247,19 @@
       selecting and script generation need JavaScript.
     -->
     <div id="javascriptDisabled">
-      <p><strong>JavaScript is disabled</strong></p>
       <p>
-        You can still read the catalog below, but building a script needs JavaScript enabled.
-        debloat.net builds scripts entirely in your browser: it has no backend, your
-        selection never leaves your device, and every command is shown to you before you run it.
+        debloat.net builds scripts that debloat Windows 11 and improve privacy on Windows, macOS and
+        Linux.
+      </p>
+      <p>
+        JavaScript is disabled, and building a script needs it. The script is built entirely in your
+        browser: the site has no backend, your selection never leaves your device, and every command
+        is shown to you before you run it.
+      </p>
+      <p>
+        The full lists of tweaks for <a href="%BASE_URL%windows/">Windows</a>,
+        <a href="%BASE_URL%macos/">macOS</a> and <a href="%BASE_URL%linux/">Linux</a> work without
+        JavaScript.
       </p>
     </div>
   </noscript>
@@ -485,7 +463,6 @@
         ">
       Taking too long? Please let us know.
     </p>
-    </div>
     <script>
       const splashScreenDom = {
         id: 'splash-screen',

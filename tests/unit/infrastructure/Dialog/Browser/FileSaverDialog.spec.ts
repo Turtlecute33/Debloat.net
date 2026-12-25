@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { FileSaverDialog, type SaveAsFunction, type WindowOpenFunction } from '@/infrastructure/Dialog/Browser/FileSaverDialog';
-import { FileType } from '@/presentation/common/Dialog';
+import { FileSaverDialog, type SaveAsFunction } from '@/infrastructure/Dialog/Browser/FileSaverDialog';
+import { FileType, type SaveFileOutcome } from '@/presentation/common/Dialog';
 import { expectExists } from '@tests/shared/Assertions/ExpectExists';
 
 describe('FileSaverDialog', () => {
@@ -51,40 +51,41 @@ describe('FileSaverDialog', () => {
       const actualFileContents = await actualBlob.text();
       expect(actualFileContents).to.equal(expectedFileContents);
     });
-    it('opens new window on save failure', () => {
+    it('reports success when the download starts', () => {
       // arrange
-      const fileContents = 'test file contents';
-      const failingSaveAs: SaveAsFunction = () => {
-        throw new Error('injected fail');
-      };
-      let calledArgs: Parameters<WindowOpenFunction> | undefined;
-      const windowOpenSpy: WindowOpenFunction = (...args) => {
-        calledArgs = args;
-      };
+      const expectedOutcome: SaveFileOutcome = { success: true };
 
       // act
-      new SaveFileTestSetup()
-        .withSaveAs(failingSaveAs)
-        .withFileType(FileType.BatchFile)
-        .withFileContents(fileContents)
-        .withWindowOpen(windowOpenSpy)
+      const actualOutcome = new SaveFileTestSetup()
         .saveFile();
 
       // assert
-      expectExists(calledArgs);
-      const [url, target, features] = calledArgs;
-      const mimeType = 'application/bat';
-      expect(url).to.equal(`data:${mimeType},${encodeURIComponent(fileContents)}`);
-      expect(target).to.equal('_blank');
-      expect(features).to.equal('');
+      expect(actualOutcome).to.deep.equal(expectedOutcome);
+    });
+    it('reports the error when the download cannot start', () => {
+      // arrange
+      const errorMessage = 'injected fail';
+      const expectedOutcome: SaveFileOutcome = {
+        success: false,
+        error: { type: 'FileCreationError', message: errorMessage },
+      };
+      const failingSaveAs: SaveAsFunction = () => {
+        throw new Error(errorMessage);
+      };
+
+      // act
+      const actualOutcome = new SaveFileTestSetup()
+        .withSaveAs(failingSaveAs)
+        .saveFile();
+
+      // assert
+      expect(actualOutcome).to.deep.equal(expectedOutcome);
     });
   });
 });
 
 class SaveFileTestSetup {
   private saveAs: SaveAsFunction = () => {};
-
-  private windowOpen: WindowOpenFunction = () => {};
 
   private fileContents: string = `${SaveFileTestSetup.name} file contents`;
 
@@ -107,15 +108,9 @@ class SaveFileTestSetup {
     return this;
   }
 
-  public withWindowOpen(windowOpen: WindowOpenFunction): this {
-    this.windowOpen = windowOpen;
-    return this;
-  }
-
   public saveFile() {
     const dialog = new FileSaverDialog(
       this.saveAs,
-      this.windowOpen,
     );
     return dialog.saveFile(
       this.fileContents,

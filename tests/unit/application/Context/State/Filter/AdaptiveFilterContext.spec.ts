@@ -103,6 +103,25 @@ describe('AdaptiveFilterContext', () => {
       const [actualQuery] = applyFilterCalls[0].args;
       expect(actualQuery).to.equal(expectedQuery);
     });
+    it('clears the filter when the query has only spaces', () => {
+      // arrange
+      const expectedChange = FilterChangeDetailsStub.forClear();
+      const strategy = new FilterStrategyStub();
+      const context = new ContextBuilder()
+        .withStrategy(strategy)
+        .build();
+      context.applyFilter('non-important');
+      let actualChange: FilterChangeDetails | undefined;
+      context.filterChanged.on((change) => {
+        actualChange = change;
+      });
+      // act
+      context.applyFilter('  ');
+      // assert
+      expect(context.currentFilter).to.equal(undefined);
+      expect(actualChange).to.deep.equal(expectedChange);
+      expect(strategy.callHistory).to.have.lengthOf(1);
+    });
   });
 });
 

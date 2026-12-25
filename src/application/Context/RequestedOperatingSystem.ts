@@ -24,6 +24,10 @@ const OS_SLUGS: ReadonlyMap<string, OperatingSystem> = new Map([
 
 export const QUERY_PARAMETER_NAME = 'os';
 
+export const SEARCH_PARAMETER_NAME = 'search';
+
+const MAX_SEARCH_LENGTH = 100;
+
 export function readRequestedOperatingSystem(
   search: string | undefined = globalThis.location?.search,
 ): OperatingSystem | undefined {
@@ -35,4 +39,19 @@ export function readRequestedOperatingSystem(
     return undefined;
   }
   return OS_SLUGS.get(slug.toLowerCase());
+}
+
+/*
+ * A static page can also link to the tweaks it describes, as in `/?os=windows&search=recall`. The
+ * value only fills the search field: a URL can never select a tweak or a preset, so opening a link
+ * never decides what a script does. Longer than any useful search is cut off.
+ */
+export function readRequestedSearch(
+  search: string | undefined = globalThis.location?.search,
+): string | undefined {
+  if (!search) {
+    return undefined;
+  }
+  const query = new URLSearchParams(search).get(SEARCH_PARAMETER_NAME);
+  return query?.trim().slice(0, MAX_SEARCH_LENGTH) || undefined;
 }

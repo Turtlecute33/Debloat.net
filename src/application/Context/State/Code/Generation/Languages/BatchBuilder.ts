@@ -27,7 +27,7 @@ export class BatchBuilder extends CodeBuilder {
   they are printed as they are, and so is a `^`, so escaping there would print a stray caret
   (`"Movies ^& TV"`). `%` is expanded everywhere, quoted or not.
 */
-function escapeForEcho(text: string): string {
+export function escapeForEcho(text: string): string {
   let isInsideQuotes = false;
   let escaped = '';
   for (const character of escapePercentSigns(text)) {
@@ -39,6 +39,25 @@ function escapeForEcho(text: string): string {
     escaped += character;
   }
   return escaped;
+}
+
+/** Reads back text written by {@link escapeForEcho}. */
+export function unescapeFromEcho(escapedText: string): string {
+  let isInsideQuotes = false;
+  let text = '';
+  for (let i = 0; i < escapedText.length; i++) {
+    let character = escapedText[i];
+    if (character === '"') {
+      isInsideQuotes = !isInsideQuotes;
+    } else if (character === '%' && escapedText[i + 1] === '%') {
+      i++;
+    } else if (character === '^' && !isInsideQuotes && i + 1 < escapedText.length) {
+      i++;
+      character = escapedText[i];
+    }
+    text += character;
+  }
+  return text;
 }
 
 const CmdOperators = new Set(['^', '&', '|', '<', '>']);

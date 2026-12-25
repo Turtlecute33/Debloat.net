@@ -10,16 +10,6 @@ import { expectArrayEquals } from '@tests/shared/Assertions/ExpectArrayEquals';
 
 describe('useDragHandler', () => {
   describe('initially', () => {
-    it('sets displacement X to 0', () => {
-      // arrange
-      const expectedValue = 0;
-
-      // act
-      const { displacementX } = initializeDragHandlerWithMocks();
-
-      // assert
-      expect(displacementX.value).to.equal(expectedValue);
-    });
     it('sets dragging state to false', () => {
       // arrange
       const expectedValue = false;
@@ -77,29 +67,54 @@ describe('useDragHandler', () => {
       // assert
       expect(isDragging.value).to.equal(expectedDragState);
     });
-    it('updates displacement during dragging', () => {
+    it('reports displacement during dragging', () => {
       // arrange
       const initialDragX = 100;
       const finalDragX = 150;
       const expectedDisplacementX = finalDragX - initialDragX;
       const mockElement = document.createElement('div');
       const dragDomModifierMock = createDragDomModifierMock();
+      const displacements = new Array<number>();
 
       // act
-      const { displacementX } = initializeDragHandlerWithMocks({
+      initializeDragHandlerWithMocks({
         draggableElementRef: ref(mockElement),
+        onDragged: (displacementX) => displacements.push(displacementX),
         dragDomModifier: dragDomModifierMock,
       });
       mockElement.dispatchEvent(createMockPointerEvent('pointerdown', { clientX: 100 }));
       dragDomModifierMock.simulateEvent('pointermove', createMockPointerEvent('pointermove', { clientX: finalDragX }));
 
       // assert
-      expect(displacementX.value).to.equal(expectedDisplacementX);
+      expect(displacements).to.deep.equal([expectedDisplacementX]);
+    });
+    it('reports every one of several equal moves', () => {
+      // arrange
+      const initialDragX = 100;
+      const totalMoves = 10;
+      const mockElement = document.createElement('div');
+      const dragDomModifierMock = createDragDomModifierMock();
+      const displacements = new Array<number>();
+
+      // act
+      initializeDragHandlerWithMocks({
+        draggableElementRef: ref(mockElement),
+        onDragged: (displacementX) => displacements.push(displacementX),
+        dragDomModifier: dragDomModifierMock,
+      });
+      mockElement.dispatchEvent(createMockPointerEvent('pointerdown', { clientX: initialDragX }));
+      for (let move = 1; move <= totalMoves; move++) {
+        dragDomModifierMock.simulateEvent('pointermove', createMockPointerEvent('pointermove', { clientX: initialDragX + move }));
+      }
+
+      // assert
+      expect(displacements).to.deep.equal(Array.from({ length: totalMoves }, () => 1));
     });
     it('attaches event listeners', () => {
       // arrange
       const expectedEventNames: ReadonlyArray<keyof HTMLElementEventMap> = [
         'pointerup',
+        'pointercancel',
         'pointermove',
       ];
       const mockElement = document.createElement('div');
@@ -181,10 +196,12 @@ describe('useDragHandler', () => {
         const initialDragX = 100;
         const firstDisplacementX = 10;
         const dragDomModifierMock = createDragDomModifierMock();
+        const displacements = new Array<number>();
 
         // act
-        const { displacementX } = initializeDragHandlerWithMocks({
+        initializeDragHandlerWithMocks({
           draggableElementRef: ref(mockElement),
+          onDragged: (displacementX) => displacements.push(displacementX),
           throttler: throttleStub.func,
           dragDomModifier: dragDomModifierMock,
         });
@@ -194,44 +211,55 @@ describe('useDragHandler', () => {
         throttleStub.executeFirst();
 
         // assert
-        expect(displacementX.value).to.equal(firstDisplacementX);
+        expect(displacements.at(-1)).to.equal(firstDisplacementX);
       });
     });
   });
   describe('on drag end', () => {
-    it('deactivates dragging on drag end', () => {
-      // arrange
-      const expectedDraggingState = false;
-      const mockElement = document.createElement('div');
-      const dragDomModifierMock = createDragDomModifierMock();
+    const endingEventNames: ReadonlyArray<keyof DocumentEventMap> = ['pointerup', 'pointercancel'];
+    endingEventNames.forEach((endingEventName) => {
+      describe(endingEventName, () => {
+        it('deactivates dragging on drag end', () => {
+          // arrange
+          const expectedDraggingState = false;
+          const mockElement = document.createElement('div');
+          const dragDomModifierMock = createDragDomModifierMock();
 
-      // act
-      const { isDragging } = initializeDragHandlerWithMocks({
-        draggableElementRef: ref(mockElement),
-        dragDomModifier: dragDomModifierMock,
+          // act
+          const { isDragging } = initializeDragHandlerWithMocks({
+            draggableElementRef: ref(mockElement),
+            dragDomModifier: dragDomModifierMock,
+          });
+          mockElement.dispatchEvent(createMockPointerEvent('pointerdown', { clientX: 100 }));
+          dragDomModifierMock.simulateEvent(
+            endingEventName,
+            createMockPointerEvent(endingEventName),
+          );
+
+          // assert
+          expect(isDragging.value).to.equal(expectedDraggingState);
+        });
+        it('removes event listeners', () => {
+          // arrange
+          const mockElement = document.createElement('div');
+          const dragDomModifierMock = createDragDomModifierMock();
+
+          // act
+          initializeDragHandlerWithMocks({
+            draggableElementRef: ref(mockElement),
+            dragDomModifier: dragDomModifierMock,
+          });
+          mockElement.dispatchEvent(createMockPointerEvent('pointerdown', { clientX: 100 }));
+          dragDomModifierMock.simulateEvent(
+            endingEventName,
+            createMockPointerEvent(endingEventName),
+          );
+
+          // assert
+          const actualEvents = [...dragDomModifierMock.events];
+          expect(actualEvents).to.have.lengthOf(0);
+        });
       });
-      mockElement.dispatchEvent(createMockPointerEvent('pointerdown', { clientX: 100 }));
-      dragDomModifierMock.simulateEvent('pointerup', createMockPointerEvent('pointerup'));
-
-      // assert
-      expect(isDragging.value).to.equal(expectedDraggingState);
-    });
-    it('removes event listeners', () => {
-      // arrange
-      const mockElement = document.createElement('div');
-      const dragDomModifierMock = createDragDomModifierMock();
-
-      // act
-      initializeDragHandlerWithMocks({
-        draggableElementRef: ref(mockElement),
-        dragDomModifier: dragDomModifierMock,
-      });
-      mockElement.dispatchEvent(createMockPointerEvent('pointerdown', { clientX: 100 }));
-      dragDomModifierMock.simulateEvent('pointerup', createMockPointerEvent('pointerup'));
-
-      // assert
-      const actualEvents = [...dragDomModifierMock.events];
-      expect(actualEvents).to.have.lengthOf(0);
     });
   });
   describe('on teardown', () => {
@@ -260,11 +288,13 @@ describe('useDragHandler', () => {
 function initializeDragHandlerWithMocks(mocks?: {
   readonly dragDomModifier?: DragDomModifier;
   readonly draggableElementRef?: Ref<HTMLElement>;
+  readonly onDragged?: Parameters<typeof useDragHandler>[1];
   readonly throttler?: ThrottleFunction,
   readonly onTeardown?: LifecycleHook,
 }) {
   return useDragHandler(
     mocks?.draggableElementRef ?? ref(document.createElement('div')),
+    mocks?.onDragged ?? (() => {}),
     mocks?.dragDomModifier ?? createDragDomModifierMock(),
     mocks?.throttler ?? new ThrottleStub().withImmediateExecution(true).func,
     mocks?.onTeardown ?? new LifecycleHookStub().getHook(),

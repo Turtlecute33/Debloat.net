@@ -4,19 +4,21 @@
  *  logo file ('img/logo.svg' file).
  *
  *  It handles the creation and update of various icon sizes for different purposes,
- *  including web favicons from a single source
- *  SVG logo file.
+ *  including web favicons, the iOS home screen icon and the web app manifest icons, from a
+ *  single source SVG logo file.
  *
  * Usage:
  *    node ./scripts/logo-update
  *
  * Notes:
- *    ImageMagick must be installed and accessible in the system's PATH
+ *    ImageMagick must be installed and accessible in the system's PATH.
+ *    The PNG icons need Chrome: Puppeteer's own, or the one in PUPPETEER_EXECUTABLE_PATH.
  */
 
 import { resolve, join, dirname } from 'node:path';
 import { stat } from 'node:fs/promises';
 import { URL, fileURLToPath } from 'node:url';
+import { renderPngIcons } from './png-renderer.js'; // eslint-disable-line import/extensions
 import { optimizeSvg } from './svg-optimizer.js'; // eslint-disable-line import/extensions
 import { runCommand } from './run-command.js'; // eslint-disable-line import/extensions
 
@@ -33,6 +35,14 @@ class ImageAssetPaths {
 
   get appLogoSvgFile() {
     return join(this.publicDirectory, 'icon.svg');
+  }
+
+  get touchIconFile() {
+    return join(this.publicDirectory, 'apple-touch-icon.png');
+  }
+
+  getManifestIconFile(size) {
+    return join(this.publicDirectory, `icon-${size}.png`);
   }
 
   toString() {
@@ -54,8 +64,8 @@ async function main() {
   await generateAppLogoSvg(
     paths.sourceImage,
     paths.appLogoSvgFile,
-    convertCommand,
   );
+  await generatePngIcons(paths);
   console.log('🎉 (Re)created icons successfully.');
 }
 
@@ -86,6 +96,21 @@ async function generateAppLogoSvg(sourceImage, targetSvgFile) {
     targetSvgFile,
   );
   console.log(`Created optimized SVG at ${targetSvgFile}`);
+}
+
+async function generatePngIcons(paths) {
+  await ensureFileExists(paths.sourceImage);
+  await ensureParentFolderExists(paths.touchIconFile);
+  await renderPngIcons(paths.sourceImage, [
+    // iOS shows transparent pixels as black and cuts the corners round, so this one gets a
+    // background and a margin.
+    {
+      targetFile: paths.touchIconFile, size: 180, logoSize: 132, background: '#fff',
+    },
+    ...[192, 512].map((size) => ({
+      targetFile: paths.getManifestIconFile(size), size, logoSize: size, background: 'transparent',
+    })),
+  ]);
 }
 
 async function ensureFileExists(filePath) {
