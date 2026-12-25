@@ -14316,7 +14316,7 @@ actions:
                         valueName: CallLegacyWCMPolicies
                         dataType: REG_DWORD
                         data: "0"
-                        dataOnRevert: "0" # Default value: `0` on Windows 11 (≥ 25H2) | `0` on Windows Server 2025
+                        dataOnRevert: "0" # Default value: `0` on Windows 11 (≥ 25H2) | `0` on Windows Server 2025 | Noted earlier, not checked again: 🔍 Missing on Windows 10 Pro (≥ 21H1) and Windows 11 Pro (22H2)
             -
                 name: Disable WinGet telemetry
                 recommend: standard
@@ -32432,7 +32432,7 @@ actions:
                                             valueName: value
                                             dataType: REG_DWORD
                                             data: '30'
-                                            dataOnRevert: '2' # Default value: `2` as documented by Microsoft | `2` on Windows 11 (≥ 25H2) | `2` on Windows Server 2025
+                                            dataOnRevert: '2' # Default value: `2` as documented by Microsoft | `2` on Windows 11 (≥ 25H2) | `2` on Windows Server 2025 | Noted earlier, not checked again: `7` on Windows 10 Pro (≥ 22H2) and Windows 11 Pro (23H2)
                             -
                                 name: Maximize quality update duration (disables resuming updates from settings)
                                 docs: |- # refactor-with-variables: • Security Update Postpone Caution
@@ -32495,6 +32495,7 @@ actions:
                                         Sets the deadline for automatic installation of quality updates for Windows 10 1903 and later, up to 30 days [4].
                                         By default, this key is set to `1` [7], indicating a deadline of one day before updates are enforced.
                                         Older Microsoft documentation says `7` [4], and Windows Server 2025 still has this value.
+                                        Reverting this script sets the key to `1` on every version.
 
                                     [1]: https://web.archive.org/web/20231214091439/https://learn.microsoft.com/en-us/windows/deployment/windows-autopatch/operate/windows-autopatch-groups-windows-quality-update-overview "Windows quality updates overview with Autopatch groups experience - Windows Deployment | Microsoft Learn | learn.microsoft.com"
                                     [2]: https://web.archive.org/web/20231214085615/https://learn.microsoft.com/en-us/windows/deployment/update/waas-manage-updates-wufb "Windows Update for Business - Windows Deployment | Microsoft Learn | learn.microsoft.com"
@@ -32615,7 +32616,7 @@ actions:
                                             valueName: value
                                             dataType: REG_DWORD
                                             data: '30' # Set to lower of conflicting Microsoft docs stating maximum 30 and 35 to ensure validity
-                                            dataOnRevert: '1' # Default value: `1` as documented by Microsoft (`7` in older documentation) | `1` on Windows 11 (≥ 25H2) | `7` on Windows Server 2025
+                                            dataOnRevert: '1' # Default value: `1` as documented by Microsoft (`7` in older documentation) | `1` on Windows 11 (≥ 25H2) | `7` on Windows Server 2025 | Noted earlier, not checked again: `7` on Windows 10 Pro (≥ 22H2) and Windows 11 Pro (23H2)
                             -
                                 name: Maximize update duration on older Windows versions
                                 docs: |- # refactor-with-variables: • Security Update Postpone Caution
@@ -33044,7 +33045,7 @@ actions:
                         valueName: NoPhysicalCameraLED
                         dataType: REG_DWORD
                         data: '1'
-                        dataOnRevert: '0' # Default value: `0` as documented by Microsoft | `0` on Windows 11 (≥ 25H2) | `0` on Windows Server 2025
+                        dataOnRevert: '0' # Default value: `0` as documented by Microsoft | `0` on Windows 11 (≥ 25H2) | `0` on Windows Server 2025 | Noted earlier, not checked again: 🔍 Missing on Windows 10 Pro (≥ 22H2) and Windows 11 Pro (23H2)
             -
                 category: Remove folders from This PC in File Explorer
                 docs: |- # refactor-with-variables: Same • Quick Access Productivity
