@@ -41,6 +41,8 @@ jobs:
   icons-build:
     runs-on: ${{ matrix.os }}-latest
     timeout-minutes: 15
+    env:
+      CYPRESS_INSTALL_BINARY: '0' # Only Puppeteer's browser is needed
     strategy:
       matrix:
         os: ${{ fromJSON(github.event_name == 'push' && '["ubuntu", "windows"]' || '["macos", "ubuntu", "windows"]') }}
@@ -69,6 +71,9 @@ jobs:
   install-deps:
     runs-on: ${{ matrix.os }}-latest
     timeout-minutes: 30
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: 'true' # No browser is needed
+      CYPRESS_INSTALL_BINARY: '0'
     strategy:
       matrix:
         os: ${{ fromJSON(github.event_name == 'push' && '["ubuntu", "windows"]' || '["macos", "ubuntu", "windows"]') }}
