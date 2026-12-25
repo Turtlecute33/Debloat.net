@@ -66,14 +66,15 @@ const OS_COPY = {
         ship without notice, so this collection is smaller and more conservative by design. It
         covers Apple diagnostic and usage data, Siri and its dictation and analytics surfaces,
         Safari configuration, application privacy permissions, log and cache clearing, the
-        application firewall and stealth mode, guest accounts, screen-saver locking, and
-        printer and remote sharing services.
+        application firewall and stealth mode, guest accounts, and printer and remote sharing
+        services.
       </p>
       <div class="note">
         The <b>Opt-in only</b> tag matters more here than anywhere else. Disabling Gatekeeper or
         File Quarantine removes the checks that stop unsigned and downloaded code from running,
-        and those entries exist so the option is documented rather than recommended. Anything
-        needing System Integrity Protection turned off is out of scope entirely.
+        and those entries exist so the option is documented rather than recommended. No preset
+        needs System Integrity Protection turned off; the system-wide part of one opt-in Siri
+        tweak does.
       </div>`,
   },
   linux: {
@@ -441,8 +442,8 @@ export function renderAlternativesPage(collections, guides = []) {
         <b>Recommendations were tightened.</b> A large number of scripts upstream recommended are
         now <b>Opt-in only</b> here, and only two moved the other way, into Standard: disabling sync
         provider notifications on Windows and PowerShell telemetry on Linux. Tweaks that disable
-        antivirus, SmartScreen, code signing, authentication, recovery or updates are documented
-        but never recommended.
+        antivirus, SmartScreen, code signing, recovery or updates are documented but never
+        recommended. Strict does turn off fingerprint and face sign-in; PIN and password still work.
       </li>
       <li>
         <b>Obsolete scripts were removed or fixed.</b> Retired policy paths, tools such as
@@ -450,8 +451,9 @@ export function renderAlternativesPage(collections, guides = []) {
         Windows versions.
       </li>
       <li>
-        <b>Modern Windows AI controls were added:</b> Recall, Click to Do, the Copilot app, and
-        Copilot in Edge.
+        <b>Windows AI controls were extended:</b> Click to Do, removal of the consumer Copilot
+        app, and the AI features of Paint, Notepad, Office, Chrome and Firefox. The Recall tweak
+        now also uses the policy that removes the component.
       </li>
       <li>
         <b>The desktop application was dropped.</b> Upstream shipped an Electron app; this fork

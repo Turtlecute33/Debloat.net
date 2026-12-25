@@ -18,8 +18,8 @@ const REPOSITORY_URL = 'https://github.com/Turtlecute33/Debloat.net';
 
 const TIER_LEGEND = 'Each tweak carries one recommendation tier: **Recommended** (selected by the '
   + 'Standard and Strict presets), **Strict** (added by the Strict preset only) or **Opt-in only** '
-  + '(in neither preset; it is documented, not advised, usually because it trades away a security '
-  + 'protection).';
+  + '(in neither preset, for example because it deletes data, removes an app or component, weakens '
+  + 'security or has no proven effect).';
 
 export function renderLlmsTxt(collections, pages, guides = GUIDES) {
   const total = sumScripts(collections);
