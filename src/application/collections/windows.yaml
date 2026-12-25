@@ -38746,6 +38746,10 @@ actions:
                                     > the next time you open files or URL protocols previously associated with Edge.
                                     > Remember to set up an alternative browser.
                                     >
+                                    > Current Windows 11 refuses to remove the default app for `.pdf` files (tested on Windows 11 25H2). The script
+                                    > then shows an error and Edge stays the default for these files. Choose another app in
+                                    > **Settings** > **Apps** > **Default apps**.
+                                    >
                                     > Reverting this script does not make Edge the default for web links such as `http` and `https`, or for
                                     > `.pdf` files, again, because Windows protects these defaults [2]. To get Edge back, choose it as the
                                     > default browser in **Settings**.
@@ -46433,7 +46437,9 @@ functions:
             To work around this limitation, the script temporarily removes these deny ACLs to allow changes.
 
             However, the .pdf association at `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.pdf\UserChoice` is a special case.
-            This value can be deleted but not re-created on newer Windows versions.
+            On Windows 10 22H2 and Windows 11 22H2 and 23H2, this value can be deleted but not re-created.
+            On Windows 11 25H2, it cannot be deleted either: Windows refuses to remove the deny ACL ("Attempted to perform an
+            unauthorized operation").
             This behavior is likely due to tamper protection introduced in Windows 10 22H2 and Windows 11 22H2 onwards  [2], though official documentation is lacking.
             The following table shows the results for the `.pdf` file association:
 
@@ -46447,6 +46453,8 @@ functions:
             | Windows 10 Pro 22H2 | ❌ | ❌ | ✅ | ❌ | 1 | Administrators | ✅ Yes |
             | Windows 11 Pro 22H2 | ❌ | ❌ | ✅ | ❌ | 1 | Administrators | ✅ Yes |
             | Windows 11 Pro 23H2 | ❌ | ❌ | ✅ | ❌ | 1 | Administrators | ✅ Yes |
+            | Windows 11 Enterprise 25H2 | ❌ | Not tested | ❌ | Not tested | 1 | Administrators | ✅ Yes |
+            | Windows Server 2025 | Not tested | Not tested | ✅ | Not tested | 1 | Administrators | ✅ Yes |
 
             The data in these tables was gathered using this PowerShell script:
 
