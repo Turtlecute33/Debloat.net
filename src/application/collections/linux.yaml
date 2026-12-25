@@ -7230,7 +7230,9 @@ functions:
                   if remaining and not remaining.endswith(('\n', '\r')):
                       remaining += '\n'
                   restored = remaining + ''.join(f'{line}\n' for line in original['lines'])
-                  if original['existed'] or restored:
+                  # An empty user.js does the same as none. Each preference has its own record, so the one that is
+                  # reverted last may not know that privacy.sexy created the file.
+                  if restored or (original['existed'] and filename != 'user.js'):
                       path.write_text(restored)
                   elif path.exists():
                       path.unlink()

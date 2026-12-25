@@ -334,7 +334,7 @@ describe('Linux collection', { timeout: 60_000 /* Python starts slowly on some C
       const applied = profiles.map((name) => readFileSync(getUserJsPath(name), 'utf-8'));
       const changedOtherFolders = otherFolders.filter((name) => existsSync(getUserJsPath(name)));
       revert(scriptName);
-      const reverted = profiles.map((name) => readFileSync(getUserJsPath(name), 'utf-8'));
+      const remaining = profiles.filter((name) => existsSync(getUserJsPath(name)));
 
       for (const userJs of applied) {
         expect(splitTextIntoLines(userJs)).to.deep.equal([
@@ -344,7 +344,8 @@ describe('Linux collection', { timeout: 60_000 /* Python starts slowly on some C
         ]);
       }
       expect(changedOtherFolders).to.deep.equal([]);
-      expect(reverted).to.deep.equal(['', '']);
+      // It sets two preferences, but only the first one recorded that `user.js` was missing.
+      expect(remaining).to.deep.equal([]);
     });
 
     it.skipIf(!python)('finds the profiles of every Thunderbird Flatpak package', () => {

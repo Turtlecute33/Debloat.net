@@ -4979,16 +4979,15 @@ functions:
                         elif [ -s "$profile_file" ] && [ -n "$(run_as_target_user tail -c 1 "$profile_file")" ]; then
                             profile_origin='existing-without-final-newline'
                             profile_prefix=$'\n'
+                        elif [ -n "$(run_as_target_user find "${profile_state_dir%/*}" -name "${profile_file##*/}" \
+                            -exec grep -qx 'created' {} \; -print 2>/dev/null)" ]; then
+                            # privacy.sexy created this file for this or another line, which has its own record.
+                            # Whichever line is reverted last has to know it, to remove the file once it is empty.
+                            profile_origin='created'
                         else
                             profile_origin='existing'
                         fi
-                        profile_recorded_origin=''
-                        if [ -f "$profile_state_file" ]; then
-                            profile_recorded_origin="$(run_as_target_user cat "$profile_state_file")"
-                        fi
-                        if [ "$profile_origin" = 'existing' ] && [ "$profile_recorded_origin" = 'created' ]; then
-                            : # An earlier run created this file, so revert may still remove it once it is empty.
-                        elif ! run_as_target_user install -d -m 700 "$profile_state_dir" \
+                        if ! run_as_target_user install -d -m 700 "$profile_state_dir" \
                             || ! printf '%s\n' "$profile_origin" | run_as_target_user tee "$profile_state_file" > /dev/null; then
                             >&2 echo "[$profile_file] Skipping, could not record the change in \"$profile_state_dir\"."
                             continue
@@ -5991,8 +5990,10 @@ functions:
                             firefox_pref_prefix="$firefox_pref_prefix" awk 'index($0, ENVIRON["firefox_pref_prefix"]) != 1' \
                                 "$firefox_old_content" > "$firefox_new_content"
                             run_as_target_user cat "$firefox_state_dir/$firefox_file_name.lines" >> "$firefox_new_content" 2>/dev/null
-                            if [ "$(run_as_target_user cat "$firefox_state_dir/$firefox_file_name.existed" 2>/dev/null)" = 'false' ] \
-                                && [ ! -s "$firefox_new_content" ]; then
+                            # An empty `user.js` does the same as none. Each preference has its own record, so the one that is
+                            # reverted last may not know that privacy.sexy created the file.
+                            if [ ! -s "$firefox_new_content" ] && { [ "$firefox_file_name" = 'user.js' ] \
+                                || [ "$(run_as_target_user cat "$firefox_state_dir/$firefox_file_name.existed" 2>/dev/null)" = 'false' ]; }; then
                                 run_as_target_user rm -f "$firefox_file" || firefox_restore_failed='true'
                             elif ! run_as_target_user tee "$firefox_file" < "$firefox_new_content" > /dev/null; then
                                 firefox_restore_failed='true'

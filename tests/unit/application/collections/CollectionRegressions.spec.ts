@@ -801,6 +801,36 @@ describe('compiled collection regressions', () => {
         expect(script.code.revert, name).to.include('elif switch_cups_setting 1; then');
       }
     });
+
+    it('remembers for every line that privacy.sexy created the shell profile', () => {
+      // Only the first line was recorded as `created`, so reverting it first left an empty file.
+      const profileScripts = getScripts(OperatingSystem.macOS)
+        .filter((script) => script.code.execute.includes('profile_state_dir='));
+
+      expect(profileScripts.length).to.be.greaterThan(1);
+      for (const script of profileScripts) {
+        expectInOrder(script.code.execute, [
+          'run_as_target_user find "',
+          "-exec grep -qx 'created' {} \\; -print",
+          "profile_origin='created'",
+          "profile_origin='existing'",
+          'printf \'%s\\n\' "$profile_origin" | run_as_target_user tee "$profile_state_file"',
+        ], script.name);
+      }
+    });
+
+    it('removes a Firefox `user.js` that revert leaves empty', () => {
+      const firefoxScripts = getScripts(OperatingSystem.macOS)
+        .filter((script) => script.code.execute.includes('firefox_pref_name='));
+
+      expect(firefoxScripts.length).to.be.greaterThan(1);
+      for (const script of firefoxScripts) {
+        expectInOrder(script.code.revert ?? '', [
+          'if [ ! -s "$firefox_new_content" ] && { [ "$firefox_file_name" = \'user.js\' ]',
+          'run_as_target_user rm -f "$firefox_file"',
+        ], script.name);
+      }
+    });
   });
 
   describe('Linux', () => {
@@ -847,6 +877,25 @@ describe('compiled collection regressions', () => {
         .map((script) => script.name);
 
       expect(offenders).to.deep.equal([]);
+    });
+
+    it('removes a Firefox or Thunderbird `user.js` that revert leaves empty', () => {
+      /*
+        Each preference records on its own whether the file existed, so only the first one knew that
+        privacy.sexy created it. Reverting "Disable Thunderbird telemetry" left an empty `user.js`.
+      */
+      const mozillaScripts = getScripts(OperatingSystem.Linux)
+        .filter((script) => script.code.execute.includes("user_js = profile / 'user.js'"));
+
+      expect(mozillaScripts.length).to.be.greaterThan(1);
+      for (const script of mozillaScripts) {
+        expectInOrder(script.code.revert ?? '', [
+          "if restored or (original['existed'] and filename != 'user.js'):",
+          'path.write_text(restored)',
+          'elif path.exists():',
+          'path.unlink()',
+        ], script.name);
+      }
     });
   });
 
