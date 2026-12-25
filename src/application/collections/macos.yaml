@@ -3148,18 +3148,15 @@ actions:
                     asset_cache_state='/var/db/privacy.sexy-content-cache-state'
                     if [ ! -x "$asset_cache_tool" ]; then
                         echo 'Skipping, AssetCacheManagerUtil is not available on this Mac.'
-                    elif [ -e "$asset_cache_state" ]; then
-                        echo "Original content-caching state is already recorded at \"$asset_cache_state\"."
                     else
                         # AssetCacheManagerUtil reports the state on stderr, not stdout.
                         activation_state="$($asset_cache_tool isActivated 2>&1 | tr '[:upper:]' '[:lower:]')"
                         if [[ "$activation_state" == *deactivated* ]] \
                             || [[ "$activation_state" =~ ^(false|no|0)$ ]]; then
-                            printf 'inactive\n' > "$asset_cache_state"
-                            chmod 0600 "$asset_cache_state"
                             echo 'Skipping, Apple content caching is already inactive.'
                         elif [[ "$activation_state" == *activated* ]] \
                             || [[ "$activation_state" =~ ^(true|yes|1)$ ]]; then
+                            # Replaces an older record, because content caching can be turned on after an earlier run.
                             printf 'active\n' > "$asset_cache_state"
                             chmod 600 "$asset_cache_state"
                             if sudo "$asset_cache_tool" deactivate; then

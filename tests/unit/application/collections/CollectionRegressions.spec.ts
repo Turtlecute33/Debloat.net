@@ -734,6 +734,21 @@ describe('compiled collection regressions', () => {
         'if is_anywhere_option_shown; then',
       ], script.name);
     });
+
+    it('disables content caching that was turned on after an earlier run', () => {
+      // The script stopped as soon as a record existed, and also wrote one when caching was off.
+      const script = getScript(OperatingSystem.macOS, 'Disable Apple content caching');
+      const { execute } = script.code;
+
+      expect(execute).to.not.include('-e "$asset_cache_state"');
+      expect(execute).to.not.include("printf 'inactive");
+      expectInOrder(execute, [
+        '$asset_cache_tool isActivated',
+        'Skipping, Apple content caching is already inactive.',
+        'printf \'active\\n\' > "$asset_cache_state"',
+        'sudo "$asset_cache_tool" deactivate',
+      ], script.name);
+    });
   });
 
   describe('Linux', () => {
