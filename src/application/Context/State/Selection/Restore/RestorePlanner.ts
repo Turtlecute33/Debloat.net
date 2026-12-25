@@ -30,8 +30,8 @@ export interface RestorePlan {
 export interface RestoredScript {
   readonly script: Script;
   readonly isReverted: boolean;
-  /** Set if the script had another name when the file was saved. */
-  readonly previousName?: string;
+  /** Its names in the file: an old one after a rename, several if scripts were merged into it. */
+  readonly savedNames: readonly string[];
 }
 
 export interface UnavailableScript {
@@ -99,7 +99,7 @@ function resolveHeadings(
   headings: readonly SavedScriptHeading[],
   context: NameResolutionContext,
 ): Pick<RestorePlan, 'restored' | 'unavailable' | 'revertUnavailable'> {
-  const restored = new Map<Script, RestoredScript>();
+  const restored = new Map<Script, RestoredScript & { readonly savedNames: string[] }>();
   const revertUnavailable = new Set<Script>();
   const unavailable = new Map<string, UnavailableScript>();
   for (const { name, isReverted } of headings) {
@@ -112,14 +112,14 @@ function resolveHeadings(
       });
     } else if (restored.has(script) || revertUnavailable.has(script)) {
       // Two old scripts can be one script now. The first one in the file decides.
+      const savedNames = restored.get(script)?.savedNames;
+      if (savedNames && !savedNames.includes(name)) {
+        savedNames.push(name);
+      }
     } else if (isReverted && !script.canRevert()) {
       revertUnavailable.add(script);
     } else {
-      restored.set(script, {
-        script,
-        isReverted,
-        previousName: script.name === name ? undefined : name,
-      });
+      restored.set(script, { script, isReverted, savedNames: [name] });
     }
   }
   return {

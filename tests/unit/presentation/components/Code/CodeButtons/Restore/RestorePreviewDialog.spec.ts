@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import RestorePreviewDialog from '@/presentation/components/Code/CodeButtons/Restore/RestorePreviewDialog.vue';
 import RestorePreviewGroup from '@/presentation/components/Code/CodeButtons/Restore/RestorePreviewGroup.vue';
-import type { RestorePlan } from '@/application/Context/State/Selection/Restore/RestorePlanner';
+import type { RestoredScript, RestorePlan } from '@/application/Context/State/Selection/Restore/RestorePlanner';
 import { OperatingSystem } from '@/domain/OperatingSystem';
 import { RecommendationLevel } from '@/domain/Executables/Script/RecommendationLevel';
 import { RestorePlanStub } from '@tests/unit/shared/Stubs/RestorePlanStub';
@@ -19,15 +19,22 @@ describe('RestorePreviewDialog', () => {
         plan: {
           savedDate: new Date('2026-11-10T23:30:00Z'),
           savedVersion: '0.18.0',
-          restored: [{ script, isReverted: false }],
+          restored: [createRestoredScript(script)],
           unavailable: [{ name: 'gone' }],
           revertUnavailable: [new ScriptStub('b')],
         },
         expected: 'Windows script from 10 Nov 2026 (v0.18.0). 1 of 3 tweaks can be restored.',
       },
       'no date and version': {
-        plan: { os: OperatingSystem.macOS, restored: [{ script, isReverted: false }] },
+        plan: { os: OperatingSystem.macOS, restored: [createRestoredScript(script)] },
         expected: 'macOS script. 1 of 1 tweak can be restored.',
+      },
+      'two tweaks that are one now': {
+        plan: {
+          restored: [createRestoredScript(script, [script.name, 'merged'])],
+          unavailable: [{ name: 'gone' }],
+        },
+        expected: 'Windows script. 2 of 3 tweaks can be restored.',
       },
     };
     Object.entries(testScenarios).forEach(([description, { plan, expected }]) => {
@@ -41,7 +48,7 @@ describe('RestorePreviewDialog', () => {
   });
   it('hides empty groups', () => {
     // act
-    const wrapper = mountComponent({ restored: [{ script: new ScriptStub('a'), isReverted: false }] });
+    const wrapper = mountComponent({ restored: [createRestoredScript(new ScriptStub('a'))] });
     // assert
     expect(wrapper.findAllComponents(RestorePreviewGroup)).to.have.lengthOf(0);
   });
@@ -50,7 +57,7 @@ describe('RestorePreviewDialog', () => {
     const script = new ScriptStub('a').withName('Disable `a.exe`');
     // act
     const wrapper = mountComponent({
-      restored: [{ script, isReverted: false, previousName: 'Old name' }],
+      restored: [createRestoredScript(script, ['Old name'])],
       leftPresets: [{ script, reason: 'Left reason.' }],
       movedToStrict: [{ script, reason: 'Strict reason.' }],
       unavailable: [{ name: 'Gone', reason: 'Gone reason.' }],
@@ -70,6 +77,20 @@ describe('RestorePreviewDialog', () => {
       { title: 'Renamed', items: ['Disable a.exeBefore: Old name'] },
       { title: 'New since then', items: ['Disable a.exeStandard'] },
     ]);
+  });
+  it('lists every old name of a script that others were merged into', () => {
+    // arrange
+    const script = new ScriptStub('a').withName('Kept');
+    // act
+    const wrapper = mountComponent({
+      restored: [createRestoredScript(script, ['Merged 1', 'Kept', 'Merged 2'])],
+    });
+    // assert
+    const group = wrapper.getComponent(RestorePreviewGroup);
+    expect(group.props('title')).to.equal('Renamed');
+    expect(group.props('count')).to.equal(2);
+    expect(group.findAll('li').map((item) => item.text()))
+      .to.deep.equal(['KeptBefore: Merged 1', 'KeptBefore: Merged 2']);
   });
   describe('names from the file', () => {
     it('are shown as text, not as HTML or markdown', () => {
@@ -119,7 +140,7 @@ describe('RestorePreviewDialog', () => {
   });
   describe('actions', () => {
     const plan: Partial<RestorePlan> = {
-      restored: [{ script: new ScriptStub('saved'), isReverted: false }],
+      restored: [createRestoredScript(new ScriptStub('saved'))],
       addedSince: [
         new ScriptStub('new 1').withLevel(RecommendationLevel.Strict),
         new ScriptStub('new 2').withLevel(undefined),
@@ -180,6 +201,13 @@ describe('RestorePreviewDialog', () => {
     });
   });
 });
+
+function createRestoredScript(
+  script: ScriptStub,
+  savedNames: readonly string[] = [script.name],
+): RestoredScript {
+  return { script, isReverted: false, savedNames };
+}
 
 function getButton(wrapper: VueWrapper, text: string) {
   const button = wrapper.findAll('button').find((candidate) => candidate.text() === text);

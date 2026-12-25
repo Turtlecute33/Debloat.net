@@ -103,7 +103,7 @@ describe('OpenSavedScriptButton', () => {
 
 function createPlan() {
   return new RestorePlanStub().with({
-    restored: [{ script: new ScriptStub('a'), isReverted: false }],
+    restored: [{ script: new ScriptStub('a'), isReverted: false, savedNames: ['a'] }],
   });
 }
 

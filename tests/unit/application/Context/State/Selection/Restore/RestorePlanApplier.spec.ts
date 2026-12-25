@@ -7,6 +7,7 @@ import { CategoryCollectionStub } from '@tests/unit/shared/Stubs/CategoryCollect
 import { CategoryStub } from '@tests/unit/shared/Stubs/CategoryStub';
 import { RestorePlanStub } from '@tests/unit/shared/Stubs/RestorePlanStub';
 import { ScriptStub } from '@tests/unit/shared/Stubs/ScriptStub';
+import type { RestoredScript } from '@/application/Context/State/Selection/Restore/RestorePlanner';
 
 describe('applyRestorePlan', () => {
   it('replaces the selection with one change, in file order', () => {
@@ -21,7 +22,7 @@ describe('applyRestorePlan', () => {
     const notifications = new Array<readonly SelectedScript[]>();
     selection.changed.on((scripts) => notifications.push([...scripts]));
     const plan = new RestorePlanStub().with({
-      restored: [{ script: c, isReverted: true }, { script: a, isReverted: false }],
+      restored: [createRestoredScript(c, true), createRestoredScript(a, false)],
       addedSince: [d, e],
     });
     // act
@@ -38,10 +39,14 @@ describe('applyRestorePlan', () => {
     const collection = new CategoryCollectionStub()
       .withAction(new CategoryStub('parent').withScripts(a, b));
     const selection = new InMemoryScriptSelection(collection, []);
-    const plan = new RestorePlanStub().with({ restored: [{ script: a, isReverted: false }] });
+    const plan = new RestorePlanStub().with({ restored: [createRestoredScript(a, false)] });
     // act
     applyRestorePlan(plan, ['b'], selection);
     // assert
     expect(selection.selectedScripts.map(({ id }) => id)).to.deep.equal(['a']);
   });
 });
+
+function createRestoredScript(script: ScriptStub, isReverted: boolean): RestoredScript {
+  return { script, isReverted, savedNames: [script.name] };
+}

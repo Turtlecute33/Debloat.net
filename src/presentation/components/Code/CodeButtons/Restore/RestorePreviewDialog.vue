@@ -72,7 +72,7 @@
       >
         <RestorePreviewItem
           v-for="{ script, previousName } of renamed"
-          :key="script.executableId"
+          :key="previousName"
           :name="getPlainName(script)"
           :note="`Before: ${previousName}`"
         />
@@ -185,15 +185,19 @@ export default defineComponent({
       const {
         savedDate, savedVersion, restored, unavailable, revertUnavailable,
       } = props.plan;
-      const total = restored.length + unavailable.length + revertUnavailable.length;
+      // Counts names, because two tweaks in the file can be one tweak now
+      const totalRestored = restored.flatMap(({ savedNames }) => savedNames).length;
+      const total = totalRestored + unavailable.length + revertUnavailable.length;
       const date = savedDate ? ` from ${formatDate(savedDate)}` : '';
       const version = savedVersion ? ` (v${savedVersion})` : '';
       return `${osName.value} script${date}${version}. `
-        + `${restored.length} of ${total} ${total === 1 ? 'tweak' : 'tweaks'} can be restored.`;
+        + `${totalRestored} of ${total} ${total === 1 ? 'tweak' : 'tweaks'} can be restored.`;
     });
 
-    const renamed = computed(() => props.plan.restored.filter(
-      ({ previousName }) => previousName !== undefined,
+    const renamed = computed(() => props.plan.restored.flatMap(
+      ({ script, savedNames }) => savedNames
+        .filter((name) => name !== script.name)
+        .map((previousName) => ({ script, previousName })),
     ));
 
     const shownUnavailable = computed(() => props.plan.unavailable.slice(0, MaxUnavailableItems));

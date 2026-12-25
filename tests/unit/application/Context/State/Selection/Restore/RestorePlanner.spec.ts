@@ -44,7 +44,7 @@ describe('createRestorePlan', () => {
         .to.deep.equal([['c', true], ['a', false]]);
       expect(plan.unavailable).to.have.lengthOf(0);
     });
-    it('follows a chain of renames and remembers the old name', () => {
+    it('follows a chain of renames and remembers the name in the file', () => {
       // act
       const plan = createPlan({
         scripts: [createScript('new')],
@@ -55,14 +55,8 @@ describe('createRestorePlan', () => {
         ],
       });
       // assert
-      expect(plan.restored.map(({ script, previousName }) => [script.name, previousName]))
-        .to.deep.equal([['new', 'old']]);
-    });
-    it('does not report a rename if the name is the same', () => {
-      // act
-      const plan = createPlan({ scripts: [createScript('a')], headings: ['a'] });
-      // assert
-      expect(plan.restored[0].previousName).to.equal(undefined);
+      expect(plan.restored.map(({ script, savedNames }) => [script.name, savedNames]))
+        .to.deep.equal([['new', ['old']]]);
     });
     it('restores two old names of one script once, the first one decides', () => {
       // act
@@ -75,8 +69,19 @@ describe('createRestorePlan', () => {
         }],
       });
       // assert
-      expect(plan.restored.map(({ previousName, isReverted }) => [previousName, isReverted]))
-        .to.deep.equal([['old 2', true]]);
+      expect(plan.restored.map(({ savedNames, isReverted }) => [savedNames, isReverted]))
+        .to.deep.equal([[['old 2', 'old 1'], true]]);
+    });
+    it('remembers the name of a script that was merged into another one of the file', () => {
+      // act
+      const plan = createPlan({
+        scripts: [createScript('kept')],
+        headings: ['kept', 'merged', 'kept', 'merged'],
+        changes: [{ date: DayAfterSave, renamed: [{ from: 'merged', to: 'kept' }] }],
+      });
+      // assert
+      expect(plan.restored.map(({ savedNames }) => savedNames)).to.deep.equal([['kept', 'merged']]);
+      expect(plan.unavailable).to.have.lengthOf(0);
     });
     describe('old name that belongs to another script now', () => {
       const scripts = [createScript('reused'), createScript('moved')];
