@@ -39874,7 +39874,15 @@ actions:
                                 featureName: SearchEngine-Client-Package # Get-WindowsOptionalFeature -FeatureName 'SearchEngine-Client-Package' -Online
             -
                 category: Remove on-demand capabilities and features
-                docs: https://web.archive.org/web/20240314062310/https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/features-on-demand-non-language-fod?view=windows-11#fods-that-are-not-preinstalled-but-may-need-to-be-preinstalled
+                docs: |-
+                    This category removes optional Windows components, which Microsoft calls features on demand or capabilities [1].
+
+                    > **Caution**:
+                    > Reverting these scripts downloads the component from Windows Update. This can take a long time, and it can fail.
+                    > Windows 11 25H2 for Arm did not add back **PowerShell ISE**, **Print Management Console** and
+                    > **Windows Emergency Management Services and Serial Console** (tested).
+
+                    [1]: https://web.archive.org/web/20240314062310/https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/features-on-demand-non-language-fod?view=windows-11#fods-that-are-not-preinstalled-but-may-need-to-be-preinstalled "Available features on demand | Microsoft Learn | learn.microsoft.com"
                 children:
                     -
                         category: Remove preinstalled features on demand
@@ -39887,6 +39895,19 @@ actions:
                                         capabilityName: DirectX.Configuration.Database
                             -
                                 name: Remove "Internet Explorer 11" capability
+                                docs: |-
+                                    This script removes the Internet Explorer 11 feature on demand (`Browser.InternetExplorer`) [1].
+
+                                    **Internet Explorer mode** in Microsoft Edge does not work without this component [2].
+
+                                    > **Caution**:
+                                    > Reverting this script may not work on current Windows. Windows 11 25H2 and Windows Server 2025 refused to add
+                                    > the component back, with the error `0x8000ffff` (tested). A Windows 11 user reports the same error [3].
+                                    > Do not run this script if you need Internet Explorer mode.
+
+                                    [1]: https://web.archive.org/web/20240314062310/https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/features-on-demand-non-language-fod?view=windows-11#internet-explorer "Available features on demand | Microsoft Learn | learn.microsoft.com"
+                                    [2]: https://web.archive.org/web/20261116041613/https://learn.microsoft.com/en-us/previous-versions/troubleshoot/browsers/installation/disable-internet-explorer-windows "Disable and enable Internet Explorer on Windows | Microsoft Learn | learn.microsoft.com"
+                                    [3]: https://web.archive.org/web/20260422004632/https://techcommunity.microsoft.com/discussions/windows11/i-accidently-uninstalled-the-ie-mode-option-and-i-need-to-install-it-back-but-i-/4478605 "I accidently uninstalled the IE Mode Option and I need to install it back but I can't find it | Microsoft Community Hub | techcommunity.microsoft.com"
                                 call:
                                     function: UninstallCapability
                                     parameters:
