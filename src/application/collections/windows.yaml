@@ -39608,6 +39608,9 @@ actions:
                     -
                         name: Disable "Internet Explorer" feature
                         docs: |-
+                            > **Caution**:
+                            > **Internet Explorer mode** in Microsoft Edge does not work while this feature is disabled [1].
+
                             ### Overview of default feature statuses
 
                             | | |
@@ -39617,6 +39620,8 @@ actions:
                             | **Description**  | Finds and displays information and Web sites on the Internet. |
                             | **Default** (Windows 11 ≥ 23H2) | 🟡 Missing |
                             | **Default** (Windows 10 ≥ 22H2) | 🟢 Enabled (or 🟡 Missing based on architecture) |
+
+                            [1]: https://web.archive.org/web/20261116041613/https://learn.microsoft.com/en-us/previous-versions/troubleshoot/browsers/installation/disable-internet-explorer-windows "Disable and enable Internet Explorer on Windows | Microsoft Learn | learn.microsoft.com"
                         call:
                             -
                                 function: DisableWindowsFeature
