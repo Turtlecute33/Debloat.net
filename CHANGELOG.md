@@ -431,11 +431,12 @@ Known limitations:
 
 - Reverting a disabled service, scheduled task or app permission restores the Windows default, not
   the state from before the script ran.
-- While Tamper Protection is on, Windows refuses most of the opt-in "Disable Defender" scripts. They
+- While Tamper Protection is on, Windows refuses many of the opt-in "Disable Defender" scripts. They
   report the refusal.
 - Windows 11 25H2 does not let "Remove Edge user associations" remove Edge as the default app for PDF files.
   The script reports a failure for `.pdf`. Choose another app for PDF files in Settings.
-- Reinstalling a removed Windows capability depends on Windows Update and can take a long time.
+- Reinstalling a removed Windows capability depends on Windows Update. It can take a long time and it
+  can fail. Windows 11 25H2 did not add "Internet Explorer 11" back.
 - Some opt-in scripts that disable Windows Security components rename the files in `System32` only.
   Current Windows 11 builds keep further copies in a versioned `SecurityHealth` folder.
 
