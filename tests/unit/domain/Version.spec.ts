@@ -98,6 +98,25 @@ describe('Version', () => {
       });
     });
   });
+  describe('isAtLeast', () => {
+    const testScenarios: readonly (readonly [string, string, boolean])[] = [
+      ['1.2.3', '1.2.3', true],
+      ['1.2.4', '1.2.3', true],
+      ['1.2.3', '1.2.4', false],
+      ['1.10.0', '1.9.9', true],
+      ['1.9.9', '1.10.0', false],
+      ['2.0.0', '1.9.9', true],
+      ['1.9.9', '2.0.0', false],
+    ];
+    testScenarios.forEach(([version, other, expected]) => {
+      it(`${version} is at least ${other}: ${expected}`, () => {
+        // act
+        const actual = new Version(version).isAtLeast(new Version(other));
+        // assert
+        expect(actual).to.equal(expected);
+      });
+    });
+  });
 });
 
 interface ValidVersionTestData {

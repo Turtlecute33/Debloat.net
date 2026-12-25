@@ -86,6 +86,7 @@ Add an entry when you add, rename or remove a script, or change its `recommend` 
 
 ```yaml
   - date: 2026-11-18
+    version: v0.18.3 # Optional, see below
     renamed:
       - from: Old name
         to: New name
@@ -106,6 +107,7 @@ Add an entry when you add, rename or remove a script, or change its `recommend` 
 ```
 
 - `date` is the UTC day on which the change is published. Files saved on that day or before it get the change. Each day is used once, and the oldest day comes first.
+- `version` is optional. It only decides about files saved on the same day: a file made by this version or a later one already has the change. Add it only if the change is published together with that new version. Otherwise a file from earlier that day would miss the change.
 - The order inside a day is: `renamed`, `removed`, `added`, `leftPresets`, `levelChanged`. Use the new name of a renamed script in the other lists.
 - Keep old entries as they are. If a script is renamed twice, add a second entry.
 - Use `renamed` only if the script still does the same thing. Otherwise use `removed` and `added`.

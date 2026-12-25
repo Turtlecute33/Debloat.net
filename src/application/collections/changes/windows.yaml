@@ -166,6 +166,7 @@ changes:
         reason: It can stop Windows feature updates, and later also security updates.
 
   - date: 2026-12-25
+    version: v0.19.0
     renamed:
       - from: Disable outdated "Windows Defender Security Center" interface
         to: Disable Defender user session agent and outdated "Windows Defender Security Center" interface

@@ -1,4 +1,5 @@
 import type { CatalogChangesData, CatalogChangeSetData, DateData } from '@/application/collections/changes/';
+import { Version } from '@/domain/Version';
 
 /** The memory of script names and presets that the current collection no longer shows. */
 export interface CatalogChanges {
@@ -10,6 +11,8 @@ export interface CatalogChanges {
 
 export interface CatalogChangeSet {
   readonly day: CalendarDay;
+  /** The release that the changes were published with, if it is recorded. */
+  readonly version?: Version;
   readonly added: readonly string[];
   /** New names by old names. */
   readonly renamed: ReadonlyMap<string, string>;
@@ -60,19 +63,25 @@ export function followRenames(
 }
 
 /**
- * A file that was made on the day of a change can come from before or after it, so changes of that
- * day count as later changes.
+ * A file that was made on the day of a change can come from before or after it. Only then the
+ * versions decide, and without them the changes of that day count as later changes. The day comes
+ * first, because changes can also be published without a new version.
  */
 export function getChangesSince(
   day: CalendarDay,
+  version: Version | undefined,
   changes: CatalogChanges,
 ): readonly CatalogChangeSet[] {
-  return changes.changeSets.filter((changeSet) => changeSet.day >= day);
+  return changes.changeSets.filter((changeSet) => (
+    changeSet.day > day
+    || (changeSet.day === day && !(changeSet.version && version?.isAtLeast(changeSet.version)))
+  ));
 }
 
 function parseChangeSet(data: CatalogChangeSetData): CatalogChangeSet {
   return {
     day: parseDay(data.date),
+    version: data.version === undefined ? undefined : parseVersion(data.version),
     added: (data.added ?? []).map((script) => script.name),
     renamed: new Map((data.renamed ?? []).map((script) => [script.from, script.to])),
     removed: new Map((data.removed ?? []).map((script) => [script.name, script.reason])),
@@ -99,4 +108,11 @@ function parseDay(date: DateData): CalendarDay {
     throw new Error(`Invalid date in catalog changes: "${day}".`);
   }
   return day;
+}
+
+function parseVersion(version: string): Version {
+  if (!/^v\d+\.\d+\.\d+$/.test(version)) {
+    throw new Error(`Invalid version in catalog changes: "${version}".`);
+  }
+  return new Version(version.slice('v'.length));
 }

@@ -2,6 +2,7 @@ import type { CategoryCollection } from '@/domain/Collection/CategoryCollection'
 import type { Script } from '@/domain/Executables/Script/Script';
 import type { OperatingSystem } from '@/domain/OperatingSystem';
 import { RecommendationLevel } from '@/domain/Executables/Script/RecommendationLevel';
+import { Version } from '@/domain/Version';
 import {
   followRenames, getChangesSince, PresetDropLevel, toCalendarDay,
   type CatalogChanges, type CatalogChangeSet, type PresetDrop,
@@ -54,8 +55,11 @@ export interface RestorePlanner {
 
 export const createRestorePlan: RestorePlanner = (savedScript, collection, changes) => {
   const savedDay = savedScript.date && toCalendarDay(savedScript.date);
+  const savedVersion = savedScript.version ? new Version(savedScript.version) : undefined;
   // Every change can be news for a file without a date
-  const newerChanges = savedDay ? getChangesSince(savedDay, changes) : changes.changeSets;
+  const newerChanges = savedDay
+    ? getChangesSince(savedDay, savedVersion, changes)
+    : changes.changeSets;
   const scriptsByName = new Map(collection.getAllScripts().map((script) => [script.name, script]));
   const headings = resolveHeadings(savedScript.headings, {
     scriptsByName,

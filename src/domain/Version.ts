@@ -18,6 +18,13 @@ export class Version {
     this.patch = parseInt(patch, 10);
   }
 
+  public isAtLeast(other: Version): boolean {
+    const difference = this.major - other.major
+      || this.minor - other.minor
+      || this.patch - other.patch;
+    return difference >= 0;
+  }
+
   public toString(): string {
     return `${this.major}.${this.minor}.${this.patch}`;
   }

@@ -19,6 +19,8 @@ declare module '@/application/collections/changes/*' {
 
   export interface CatalogChangeSetData {
     readonly date: DateData;
+    /** `v1.2.3`. Only if the changes were published together with this new version. */
+    readonly version?: string;
     readonly renamed?: readonly RenamedScriptData[];
     readonly removed?: readonly RemovedScriptData[];
     readonly added?: readonly AddedScriptData[];

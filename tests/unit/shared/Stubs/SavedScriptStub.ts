@@ -20,6 +20,11 @@ export class SavedScriptStub implements SavedScript {
     return this;
   }
 
+  public withVersion(version: string | undefined): this {
+    this.version = version;
+    return this;
+  }
+
   public withHeadings(...headings: readonly (SavedScriptHeading | string)[]): this {
     this.headings = headings.map((heading) => (
       typeof heading === 'string' ? { name: heading, isReverted: false } : heading

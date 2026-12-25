@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   followRenames, getChangesSince, parseCatalogChanges, PresetDropLevel, toCalendarDay,
 } from '@/application/Context/State/Selection/Restore/CatalogChanges';
+import { Version } from '@/domain/Version';
 import { CatalogChangesDataStub } from '@tests/unit/shared/Stubs/CatalogChangesDataStub';
 
 describe('CatalogChanges', () => {
@@ -10,6 +11,7 @@ describe('CatalogChanges', () => {
       // arrange
       const data = new CatalogChangesDataStub().withChanges({
         date: '2026-02-03',
+        version: 'v1.2.3',
         added: [{ name: 'added', recommend: 'strict' }, { name: 'added without preset' }],
         renamed: [{ from: 'old', to: 'new' }],
         removed: [{ name: 'removed', reason: 'removal reason' }],
@@ -24,6 +26,7 @@ describe('CatalogChanges', () => {
       expect(baselineDay).to.equal('2026-01-01');
       expect(changeSets).to.deep.equal([{
         day: '2026-02-03',
+        version: new Version('1.2.3'),
         added: ['added', 'added without preset'],
         renamed: new Map([['old', 'new']]),
         removed: new Map([['removed', 'removal reason']]),
@@ -64,6 +67,31 @@ describe('CatalogChanges', () => {
       // assert
       expect(act).to.throw('Invalid date in catalog changes: "3 Feb 2026".');
     });
+    it('does not require a version', () => {
+      // arrange
+      const data = new CatalogChangesDataStub().withChanges({ date: '2026-02-03' });
+      // act
+      const { changeSets } = parseCatalogChanges(data);
+      // assert
+      expect(changeSets[0].version).to.equal(undefined);
+    });
+    describe('throws for an invalid version', () => {
+      [
+        '1.2.3', 'v1.2', 'v1.2.3-beta', ' v1.2.3', '',
+        1.2, null, // The YAML loader gives these for `version: 1.2` and `version:`
+      ].forEach((version) => {
+        it(`${JSON.stringify(version)}`, () => {
+          // arrange
+          const data = new CatalogChangesDataStub().withChanges({
+            date: '2026-02-03', version: version as string,
+          });
+          // act
+          const act = () => parseCatalogChanges(data);
+          // assert
+          expect(act).to.throw(`Invalid version in catalog changes: "${version}".`);
+        });
+      });
+    });
   });
   describe('followRenames', () => {
     const { changeSets } = parseCatalogChanges(new CatalogChangesDataStub().withChanges(
@@ -88,17 +116,52 @@ describe('CatalogChanges', () => {
       });
     });
   });
-  it('getChangesSince includes the given day', () => {
-    // arrange
-    const changes = parseCatalogChanges(new CatalogChangesDataStub().withChanges(
-      { date: '2026-02-01' },
-      { date: '2026-02-02' },
-      { date: '2026-02-03' },
-    ));
-    // act
-    const actual = getChangesSince('2026-02-02', changes);
-    // assert
-    expect(actual.map((changeSet) => changeSet.day)).to.deep.equal(['2026-02-02', '2026-02-03']);
+  describe('getChangesSince', () => {
+    const [dayBefore, day, dayAfter] = ['2026-02-01', '2026-02-02', '2026-02-03'];
+    const testScenarios: Record<string, {
+      readonly savedVersion: string | undefined;
+      readonly changeVersion: string | undefined;
+      readonly expectedDays: readonly string[];
+    }> = {
+      'no versions: includes the given day': {
+        savedVersion: undefined, changeVersion: undefined, expectedDays: [day, dayAfter],
+      },
+      'file without a version: includes the given day': {
+        savedVersion: undefined, changeVersion: 'v1.10.0', expectedDays: [day, dayAfter],
+      },
+      'change without a version: includes the given day': {
+        savedVersion: '1.10.0', changeVersion: undefined, expectedDays: [day, dayAfter],
+      },
+      'older file: includes the given day': {
+        savedVersion: '1.9.9', changeVersion: 'v1.10.0', expectedDays: [day, dayAfter],
+      },
+      'file of the same version: skips the given day': {
+        savedVersion: '1.10.0', changeVersion: 'v1.10.0', expectedDays: [dayAfter],
+      },
+      'file of a later version: skips the given day': {
+        savedVersion: '1.10.1', changeVersion: 'v1.10.0', expectedDays: [dayAfter],
+      },
+    };
+    Object.entries(testScenarios).forEach(([description, {
+      savedVersion, changeVersion, expectedDays,
+    }]) => {
+      it(description, () => {
+        // arrange
+        const changes = parseCatalogChanges(new CatalogChangesDataStub().withChanges(
+          { date: dayBefore, version: 'v9.0.0' }, // The day decides, whatever the versions say
+          { date: day, version: changeVersion },
+          { date: dayAfter, version: 'v0.0.1' },
+        ));
+        // act
+        const actual = getChangesSince(
+          day,
+          savedVersion ? new Version(savedVersion) : undefined,
+          changes,
+        );
+        // assert
+        expect(actual.map((changeSet) => changeSet.day)).to.deep.equal(expectedDays);
+      });
+    });
   });
   it('toCalendarDay uses UTC like the date in the file', () => {
     // act

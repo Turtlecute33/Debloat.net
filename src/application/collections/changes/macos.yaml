@@ -82,6 +82,7 @@ changes:
         recommend: strict
 
   - date: 2026-12-25
+    version: v0.19.0
     renamed:
       - from: Clear Google Drive File Stream cache
         to: Clear Google Drive cache

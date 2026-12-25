@@ -19,8 +19,7 @@ const DayAfterSave = '2026-03-11';
 describe('createRestorePlan', () => {
   it('describes the file', () => {
     // arrange
-    const savedScript = new SavedScriptStub().withDate(SaveDate);
-    savedScript.version = '1.2.3';
+    const savedScript = new SavedScriptStub().withDate(SaveDate).withVersion('1.2.3');
     const collection = new CategoryCollectionStub().withOs(OperatingSystem.macOS);
     // act
     const plan = createRestorePlan(
@@ -326,6 +325,35 @@ describe('createRestorePlan', () => {
       expect(plan.addedSince).to.have.lengthOf(0);
     });
   });
+  describe('file from the day of a release', () => {
+    const changes: readonly CatalogChangeSetData[] = [{
+      date: '2026-03-10',
+      version: 'v1.2.0',
+      added: [{ name: 'new' }],
+      leftPresets: [{ name: 'left', reason: 'reason' }],
+    }];
+    const testScenarios: Record<string, {
+      readonly savedVersion: string;
+      readonly expectedNews: readonly string[];
+    }> = {
+      'made before the release': { savedVersion: '1.1.9', expectedNews: ['new', 'left'] },
+      'made with the release': { savedVersion: '1.2.0', expectedNews: [] },
+    };
+    Object.entries(testScenarios).forEach(([description, { savedVersion, expectedNews }]) => {
+      it(description, () => {
+        // act
+        const plan = createPlan({
+          scripts: [createScript('new'), createScript('left')],
+          headings: ['left'],
+          changes,
+          savedVersion,
+        });
+        // assert
+        const news = [...plan.addedSince, ...plan.leftPresets.map(({ script }) => script)];
+        expect(news.map((script) => script.name)).to.deep.equal(expectedNews);
+      });
+    });
+  });
   describe('unrecordedBefore', () => {
     const baselineDate = '2026-01-01';
     const testScenarios: readonly (readonly [Date | undefined, string | undefined])[] = [
@@ -354,10 +382,14 @@ function createPlan(options: {
   readonly headings?: readonly (SavedScriptHeading | string)[],
   readonly changes?: readonly CatalogChangeSetData[],
   readonly savedDate?: Date,
+  readonly savedVersion?: string,
 }) {
   const savedDate = 'savedDate' in options ? options.savedDate : SaveDate;
   return createRestorePlan(
-    new SavedScriptStub().withDate(savedDate).withHeadings(...(options.headings ?? [])),
+    new SavedScriptStub()
+      .withDate(savedDate)
+      .withVersion(options.savedVersion)
+      .withHeadings(...(options.headings ?? [])),
     new CategoryCollectionStub()
       .withAction(new CategoryStub('parent').withScripts(...(options.scripts ?? []))),
     parseCatalogChanges(new CatalogChangesDataStub().withChanges(...(options.changes ?? []))),
