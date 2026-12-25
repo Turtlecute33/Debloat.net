@@ -4,6 +4,9 @@
 #
 # A run in which a job started and then failed is left alone, because that is a real result.
 #
+# When GitHub does not answer or refuses, this ends with a warning and not with a second red run. The
+# original run stays red, so no failure is lost.
+#
 # `workflow_run` has a token that may write, also for a pull request from a fork. This is safe here:
 # nothing from the other run is checked out, downloaded or executed.
 name: maintenance.rerun-unstarted-jobs
@@ -33,15 +36,31 @@ jobs:
           RUN: repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}
           ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         run: |-
-          unsuccessful_jobs="$(gh api --paginate "$RUN/attempts/$ATTEMPT/jobs?per_page=100" --jq '
-            .jobs[]
-            | select(.conclusion != "success" and .conclusion != "skipped")
-            | (if (.runner_id // 0) == 0 and (.steps | length) == 0 then "unstarted" else "failed" end)
-              + " " + .name')"
+          list_unsuccessful_jobs() {
+            gh api --paginate "$RUN/attempts/$ATTEMPT/jobs?per_page=100" --jq '
+              .jobs[]
+              | select(.conclusion != "success" and .conclusion != "skipped")
+              | (if (.runner_id // 0) == 0 and (.steps | length) == 0 then "unstarted" else "failed" end)
+                + " " + .name'
+          }
+          for attempt in 1 2 3; do
+            if unsuccessful_jobs="$(list_unsuccessful_jobs)"; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo '::warning::GitHub did not list the jobs of the run after three attempts. Nothing was started again.'
+              exit 0
+            fi
+            echo "Attempt $attempt failed to list the jobs, retrying in 10 seconds."
+            sleep 10
+          done
           echo "$unsuccessful_jobs"
           if [ -z "$unsuccessful_jobs" ] || grep --quiet '^failed ' <<< "$unsuccessful_jobs"; then
             echo 'Not started again: a job ran and failed.'
             exit 0
           fi
-          gh api --method POST "$RUN/rerun-failed-jobs"
+          if ! gh api --method POST "$RUN/rerun-failed-jobs"; then
+            echo '::warning::GitHub did not start the jobs again. Somebody may have done it already.'
+            exit 0
+          fi
           echo 'Started the jobs again that never got a machine.'
