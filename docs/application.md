@@ -112,7 +112,7 @@ Add an entry when you add, rename or remove a script, or change its `recommend` 
 - Keep old entries as they are. If a script is renamed twice, add a second entry.
 - Use `renamed` only if the script still does the same thing. Otherwise use `removed` and `added`.
 - If a script was merged into another one, use `renamed` with the name of that script in `to`.
-- `reason` is shown to users. Write one or two short sentences.
+- `reason` is shown to users when a script is removed, leaves the presets or moves from Standard to Strict. Write one or two short sentences.
 
 [`CatalogChanges.spec.ts`](./../tests/integration/application/collections/CatalogChanges.spec.ts) replays the entries from v0.14.0 and compares the names and presets with the collection files.
 If an entry is missing, the test prints it in the format above. Run it with:
