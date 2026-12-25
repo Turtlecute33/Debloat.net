@@ -828,7 +828,9 @@ describe('compiled collection regressions', () => {
       expect(firefoxScripts.length).to.be.greaterThan(1);
       for (const script of firefoxScripts) {
         expectInOrder(script.code.revert ?? '', [
-          'if [ ! -s "$firefox_new_content" ] && { [ "$firefox_file_name" = \'user.js\' ]',
+          // Deleting comes after a successful write, so a missing temporary file deletes nothing.
+          'if ! run_as_target_user tee "$firefox_file" < "$firefox_new_content" > /dev/null; then',
+          'elif [ ! -s "$firefox_new_content" ] && { [ "$firefox_file_name" = \'user.js\' ]',
           'run_as_target_user rm -f "$firefox_file"',
         ], script.name);
       }
