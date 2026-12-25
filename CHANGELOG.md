@@ -8,6 +8,77 @@ milestones; `git log` remains the complete history of changes.
 Release history up to and including `0.13.8`, the point this project forked, belongs to upstream and is
 kept there: <https://github.com/undergroundwires/privacy.sexy/blob/master/CHANGELOG.md>.
 
+## 0.19.1 (2026-12-26)
+
+Corrections from a second check of 0.19.0. No script changed its name or its preset. Each script fix was
+checked on GitHub's Windows, macOS and Linux machines, except the one for Apple content caching, because a
+virtual machine cannot turn content caching on.
+
+If you ran one of these with an older version:
+
+- "Disable Brave ..." scripts (macOS): if a revert printed "Failed to restore Brave policy", download the
+  revert script again and run it.
+- "Remove "Internet Explorer 11" capability" (Windows, opt-in): Internet Explorer mode in Edge does not
+  work without it, and current Windows 11 may refuse to add it back. The script now warns about this.
+
+The site:
+
+- Long descriptions of tweaks fit in the window. Before, the first or last lines could be cut off.
+- When you open a saved script while something is selected, the "Restore selection" button shows its text.
+  Before, it showed only a check mark.
+- A script that you saved with v0.19.0 on 25 December no longer lists the changes of v0.19.0 as new.
+- The preview of a saved script also lists and counts a tweak that was merged into another one, such as
+  "Disable Visual Studio Code crash reporting".
+- A saved macOS or Linux script opens for the right system, also when all its tweaks exist on both.
+- Corrected statements: this fork did not add the Recall and Edge Copilot scripts, because the original
+  project already had them. "Strict" turns off fingerprint and face sign-in; PIN and password still work.
+  Most scripts, not all, have notes and sources. The commands of every script are visible.
+
+Windows:
+
+- Scripts for scheduled tasks no longer report a failure when Windows changed the task but answered with an
+  error. This was the case for "SdbinstMergeDbTask" and "StartOobeAppsScanAfterUpdate".
+- Reverting the two "Maximize ... update duration" scripts restores the defaults that Microsoft documents: 2
+  days for feature updates and 1 day for quality updates. Before, it set 7.
+- Reverting "Disable legacy WCM policy calls" and "Enable camera on/off OSD notifications" sets the value to
+  0, as current Windows has it. Before, it deleted the value.
+- "Disable Defender" and "Disable Tamper Protection" say that Windows 11 refuses many of these changes while
+  Tamper Protection is on, and where to turn it off.
+- "Remove Edge user associations" says that Windows 11 25H2 keeps Edge as the default app for PDF files, and
+  where to change it.
+- The scripts that remove Windows components warn that adding a component back can take a long time and can
+  fail.
+
+macOS:
+
+- Reverting the first Brave policy that a script had set always failed, and the policy stayed. It works now.
+- Turning off printer sharing, printing from external addresses or remote printer administration also turned
+  off the other two if they were on, and reverting did not bring them all back. Each script now changes only
+  its own setting.
+- Reverting "Allow apps from anywhere" did nothing if you had not chosen the "Anywhere" option in System
+  Settings yet. It now withdraws the request, checks whether Gatekeeper is on, and tells you if macOS still
+  offers the option.
+- "Disable Apple content caching" did nothing on a second run, even if content caching had been turned on in
+  the meantime. It now turns it off.
+- If a script failed to change a setting on a second run, it deleted the original value that the first run
+  had saved. The value is now kept, so you can still revert.
+- "Disable guest account login" and "Disable guest file sharing over SMB" say that reverting changes nothing
+  if you ran them with a version before 0.19.0, and how to turn guest access on again.
+
+macOS and Linux:
+
+- Reverting several Firefox, Thunderbird or environment variable settings could leave an empty `user.js` or
+  shell profile behind. These files are now removed. For shell profiles, this applies to settings that you
+  add with this version.
+
+Project:
+
+- The Markdown and Python checks cover all files. The Visual Studio Code setup check fails when no extension
+  can be installed. The dependency check says when npm's audit service did not answer.
+- The development packages are updated.
+- The notes of 0.19.0 and 0.18.1 are corrected. The revert problem with on/off settings on macOS affected 19
+  scripts, not 23.
+
 ## 0.19.0 (2026-12-25)
 
 A full review of every script, the site and the build. Each of the 1,291 scripts was checked against
