@@ -749,6 +749,27 @@ describe('compiled collection regressions', () => {
         'sudo "$asset_cache_tool" deactivate',
       ], script.name);
     });
+
+    it('keeps the recorded original preference when a later run fails', () => {
+      // A failed second run deleted the record of the first one, so revert had nothing to restore.
+      const preferenceScripts = getScripts(OperatingSystem.macOS)
+        .filter((script) => script.code.execute.includes('preference_state_dir='));
+
+      expect(preferenceScripts.length).to.be.greaterThan(0);
+      for (const script of preferenceScripts) {
+        const lines = script.code.execute.split('\n').map((line) => line.trim());
+        const deletions = lines.flatMap((line, index) => (
+          line.endsWith('rm -rf "$preference_state_dir"') ? [lines[index - 1]] : []
+        ));
+
+        expect(deletions.length, script.name).to.be.greaterThan(0);
+        expect(new Set(deletions), script.name).to.deep.equal(
+          new Set(['if [ "$preference_state_created" = \'true\' ]; then']),
+        );
+        // Without a record the preference must stay as it is.
+        expect(lines, script.name).to.not.include('run_as_target_user install -d -m 700 "$preference_state_dir"');
+      }
+    });
   });
 
   describe('Linux', () => {

@@ -5427,14 +5427,18 @@ functions:
                     # Skips only this preference: every selected script runs in one shell, so `exit` here
                     # ended the whole run and silently dropped every script after it.
                     preference_unsupported='false'
+                    preference_state_created='false'
                     if [ ! -d "$preference_state_dir" ]; then
                         original_type="$(run_as_target_user defaults read-type "$preference_domain" "$preference_key" 2>/dev/null \
                             | sed 's/^Type is //')"
                         if [[ ! "$original_type" =~ ^(boolean|integer|float|string)?$ ]]; then
                             >&2 echo "Skipping \"{{ $domain }}\" preference \"{{ $key }}\": cannot safely preserve its \"$original_type\" value."
                             preference_unsupported='true'
+                        elif ! run_as_target_user install -d -m 700 "$preference_state_dir"; then
+                            >&2 echo "Skipping \"{{ $domain }}\" preference \"{{ $key }}\": cannot record its original value."
+                            preference_unsupported='true'
                         else
-                            run_as_target_user install -d -m 700 "$preference_state_dir"
+                            preference_state_created='true'
                             if [ -n "$original_type" ]; then
                                 printf '%s\n' "$original_type" | run_as_target_user tee "$preference_state_dir/original-type" > /dev/null
                                 run_as_target_user defaults read "$preference_domain" "$preference_key" \
@@ -5456,7 +5460,10 @@ functions:
                         run_as_target_user chmod 600 "$preference_state_dir/applied-type" "$preference_state_dir/applied-value"
                         echo 'Successfully set "{{ $domain }}" preference "{{ $key }}" to "{{ $value }}".'
                     else
-                        run_as_target_user rm -rf "$preference_state_dir"
+                        # The record of an earlier run still holds the original value.
+                        if [ "$preference_state_created" = 'true' ]; then
+                            run_as_target_user rm -rf "$preference_state_dir"
+                        fi
                         >&2 echo 'Failed to set "{{ $domain }}" preference "{{ $key }}".'
                     fi
                 revertCode: |-
