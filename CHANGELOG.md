@@ -8,6 +8,215 @@ milestones; `git log` remains the complete history of changes.
 Release history up to and including `0.13.8`, the point this project forked, belongs to upstream and is
 kept there: <https://github.com/undergroundwires/privacy.sexy/blob/master/CHANGELOG.md>.
 
+## 0.19.0 (2026-12-25)
+
+A full review of every script, the site and the build. Each of the 1,291 scripts was checked against
+current Windows, macOS and Linux and against the rule for its preset. Scripts that no longer do anything
+are gone, and the presets are stricter about what they may cost you.
+
+What the presets mean now:
+
+- **Standard** holds scripts that a typical home user does not notice. **Strict** holds scripts that cost
+  some convenience or compatibility. Scripts that are made to delete data, and scripts that remove a
+  component, weaken security or have no proven effect, are opt-in: you select them yourself.
+- No preset deletes your files, browser data or restore points, or uninstalls an app or OneDrive.
+- Two "Strict" scripts that stop app tracking on Windows also clear the app suggestions in the Run dialog
+  and the File Explorer address bar.
+
+If you ran an older version, check these:
+
+- "Block Spotify Live Tile hosts" and "Block OneNote Live Tile hosts" break Spotify and OneNote add-ins.
+  Revert them if you use either. They now have names that say so.
+- "Block remote configuration sync hosts" was in "Strict". It can keep Windows from offering feature
+  updates, so consider reverting it.
+- "Disable insecure renegotiation" also turned off secure TLS renegotiation, which a user reported broke
+  Intune synchronization. Run the script again, or revert it, to repair this.
+- "Remove OneDrive" was in "Strict". If you miss files that were only in the cloud, revert the OneDrive
+  scripts.
+
+New scripts (42 for Windows, 13 for macOS, 28 for Linux):
+
+- **AI features.** Windows: Notepad, the text and image models of Windows, Gemini, AI search and other AI
+  tools in Chrome, on-device AI models in Chrome and Edge, Copilot browsing actions in Edge, and the AI
+  features of Firefox and Office. Linux: the AI features and on-device models of Chrome, and the AI
+  features of Firefox. macOS: the AI features of Firefox. All of them are in "Strict", because you lose the
+  feature. The AI agent in Windows Settings and the AI agent connectors are opt-in.
+- **Browsers.** Turn off Chrome's visited page reporting and online spell check, Edge's search and page
+  telemetry and its "default browser" prompts, sponsored content in Firefox, Firefox studies and more. In
+  "Strict": search suggestions, third-party cookies, and HTTPS-Only Mode in Firefox (macOS and Linux).
+- **Windows.** Turn off app installation and usage tracing, extra diagnostic logs and crash dumps, and the
+  diagnostic data of Microsoft 365 Apps. In "Strict": Office features that send your content to Microsoft,
+  account notifications in the Start menu, cross-device experiences, app access to on-screen text, and
+  remote connections to the Print Spooler. Opt-in: removal of the Copilot, Teams, Clipchamp, Bing Search,
+  Power Automate, Quick Assist, Dev Home and Widgets Platform Runtime apps.
+- **macOS.** Stop sharing searches and Voice Control recordings with Apple, and show when system services
+  use your location. In "Strict": protect what you type in Terminal from other apps (text expanders stop
+  working in it). Opt-in: clear the local Time Machine snapshots.
+- **Linux.** Stop Flatpak from sending your distribution and version to app repositories, stop Fedora from
+  counting your computer, stop Ubuntu Pro news in APT, reject ICMP redirects, and block drivers of rarely
+  used network protocols. In "Strict": do not save the memory of crashed programs. Opt-in: keep system logs
+  for one month only, and turn off multicast name lookups, Avahi, and file indexing in GNOME and KDE.
+
+The site:
+
+- **Open a saved script.** "Open saved script" reads a `.bat` or `.sh` file that you downloaded earlier and
+  gives you its selection back. A preview first shows what changed since then: renamed, removed and new
+  scripts, and scripts that left a preset. The file is only read in your browser (#10).
+- **Four guides:** how to debloat Windows 11, how to turn off its telemetry, how to disable Recall and
+  Copilot, and which preinstalled apps are safe to remove. Their lists come from the scripts, so they stay
+  up to date.
+- The site opens on the first category that has a tweak in "Standard" (on Windows, "Disable OS data
+  collection") instead of "Privacy cleanup", which deletes data and is in no preset.
+- Dragging the line between the script list and the generated script follows the pointer again. Before,
+  most of a slow, steady drag was lost. The handle now also works for screen readers and with Home and End.
+- A preset is no longer shown as chosen when an extra script is set to "Revert".
+- "Copy" shows "Copied", and says so when the browser refuses. If a download cannot be started, the site
+  shows an error instead of the run steps.
+- Search finds scripts when the words are in another order, such as "onedrive remove". Spaces around the
+  words are ignored.
+- A link can open the site with a search, for example `/?os=windows&search=recall`. A link can never select
+  a script or a preset.
+- The preset tooltips no longer promise a cleanup that no preset does.
+- The Windows run steps explain Smart App Control and Administrator protection.
+- The analytics no longer receive the query string or the hash of the page address.
+- The page on privacy.sexy alternatives compares seven tools in a table, checked in December 2026. It
+  corrects false statements about Win11Debloat, O&O ShutUp10, WinUtil and WinScript.
+- An unknown address shows a page with links instead of GitHub's error page. Every section of the Windows,
+  macOS and Linux lists has its own link. Without JavaScript, the home page shows its notice again.
+- New titles and descriptions, a sitemap with true dates, and proper icons for phones. The hidden
+  question-and-answer data for search engines is gone.
+- Vue, markdown-it, the code editor and Floating UI are updated. So are the build and test tools: `npm
+  audit` reports no high or critical advisory any more (55 advisories before, 21 low or moderate ones now).
+
+Windows, presets:
+
+- Now opt-in: "Disable Recall" (deletes saved snapshots), "Request removal of the Microsoft Copilot app",
+  "Clear recently opened document history upon exit", "Disable Application Compatibility Engine" (can break
+  older apps and games), all "Remove OneDrive" scripts, "Disable receipt of Windows preview builds" (stops
+  Windows Insider updates), "Block remote configuration sync hosts", the NVIDIA driver and component
+  scripts, "Disable Edge Family Safety settings", and scripts that only work on managed computers or do
+  nothing on Windows 11, such as "Disable Live Tiles push notifications" and "Disable recent apps".
+- From "Standard" to "Strict", because people notice them: settings synchronization (Windows Backup no
+  longer saves your settings), blocking telemetry hosts (can stop Office from saving to the cloud), app
+  access to documents, videos, music and screen capture, cloud-based speech recognition (voice typing
+  stops), app usage tracking (hides your most used apps), AutoPlay, the Program Compatibility Assistant,
+  blocking error reporting hosts (Defender may report it), game recording, the Activity Feed, clipboard
+  history, Windows Connect Now, lock screen notifications, and Edge payment data and experimentation.
+- New in "Standard": "Disable sync provider notifications", which turns off suggestions in File Explorer.
+- 51 scripts have a new name that says what they break or what they really do. "Disable Visual Studio Code
+  crash reporting" is now part of "Disable Visual Studio Code telemetry".
+
+Windows, fixes:
+
+- Scripts warn when they run under a different account than the one you are signed in to, for example with
+  Administrator protection or the password of another administrator. Per-user settings then change the
+  other account. The script continues after 30 seconds or a key press.
+- "Delete Firefox browsing history, bookmarks, and download history" (also on Linux) deletes the bookmark
+  backups too. Firefox restored the bookmarks from them.
+- "Empty trash (Recycle Bin)" also removes the records with the name, path and deletion time of each file.
+- The .NET CLI and PowerShell telemetry scripts work for all users, and reverting them removes the setting.
+  An earlier revert could leave a value behind that kept telemetry on.
+- "Disable web results in Windows Search" turns off the switch that Windows 11 got in August 2026.
+- "Disable OneDrive usage" and the scripts that uninstall OneDrive or delete its program are skipped while
+  OneDrive backs up your Desktop, Documents or Pictures, and notice a OneDrive folder that you moved.
+  "Remove OneDrive from startup" covers the startup task of newer versions.
+- "Set NTP (time) server to `pool.ntp.org`" no longer changes a computer that is joined to a domain.
+- "Mitigate Spectre Variant 2 and Meltdown in host operating system" keeps settings for other processor
+  flaws that share the same registry value.
+- The Visual Studio Code and WinGet scripts copy a settings file with comments to a new `.bak` file each
+  time the comments are lost. Before, only the first copy was made.
+- The Dropbox, Visual Studio, Visual Studio Code, Adobe, Steam, Listary, setup log, system temp and SRUM
+  scripts cover what current versions use.
+- "Disable Defender Antivirus telemetry" and "Disable SmartScreen web content checking for Store apps" use
+  the names that Windows accepts. One step of each did nothing before.
+- 35 scripts are removed because the app, task or setting does not exist on supported Windows versions, or
+  because another script already does the same. Examples are Safari for Windows, the Chrome Software
+  Reporter Tool, seven scheduled tasks and six system apps.
+- Corrected docs. For example, scripts that rename Defender files do not turn Defender off on an up-to-date
+  computer, classic Outlook in Microsoft 365 is supported until at least 2035, and blocking hosts can make
+  Microsoft Defender report the hosts file.
+
+macOS:
+
+- "Disable incoming SSH and SFTP remote logins" is opt-in, because it can make a Mac without a monitor
+  unreachable. Its revert now checks that Remote Login is really on again.
+- "Disable Siri voice feedback", "Disable AirDrop file sharing", Firefox anti-fingerprinting and
+  the two First-Party Isolation scripts are opt-in, and so is "Disable Spotlight lookup suggestions", which
+  has no proven effect on macOS 15 and later. Safari suggestions, printer sharing and Firefox tracking
+  protection (embedded posts can need a click) move to "Strict".
+- "Disable guest account login" turns the guest account on again when you revert it, if it was on before.
+- "Disable guest file sharing over SMB" records whether guest access was on. Before, a revert always opened
+  the shared folders to guests.
+- "Clear Google Drive cache" deletes nothing while Google Drive runs, because changes that are not uploaded
+  yet would be lost.
+- "Remove Google Software Update service" works with the current GoogleUpdater, and warns that Chrome then
+  gets no security updates.
+- The Firefox scripts also change profiles made with the new Firefox profile manager (also on Linux). They
+  skipped those without a message.
+- The Safari history, icon and preview scripts, "Disable Handoff and Continuity" and "Disable remote Apple
+  events" cover what current macOS versions use. Cleanups say when macOS denies access to a folder.
+- "Disable Gatekeeper" is now "Allow apps from anywhere (weakens Gatekeeper)", because that is all the
+  command does since macOS 15.
+- Reverting works when an on/off setting already had a value before the script ran. This affected
+  23 scripts, for example "Disable AirDrop file sharing" and several for Siri and Safari. If a revert
+  failed for you, run it again.
+- Five scripts are removed because current macOS ignores them: firewall logging, guest sharing over AFP,
+  telnet, and the two screen lock scripts. Set the lock in System Settings > Lock Screen.
+
+Linux:
+
+- The Visual Studio Code scripts work when `settings.json` has comments. They copy the original to a `.bak`
+  file in the same folder first, because the comments are lost.
+- "Disable collection of technical and interaction data in Firefox" also turns off the daily usage ping.
+- The Thunderbird scripts cover the new Flatpak packages.
+- "Disable participation in metrics reporting in Ubuntu" runs as your user, repairs a folder that earlier
+  versions left owned by root, and deletes a report that is still waiting to be sent. Reverting it no
+  longer sends a report to Canonical unless you had agreed to that before.
+- "Remove old Snap packages" works on systems that are not in English.
+- "Disable Visual Studio Code Cloud Changes (Edit Sessions)" writes the settings that the program reads
+  now, and "Disable automatic Visual Studio Code extension updates" can be reverted again.
+- "Disable GNOME location services" moves to "Strict", because the automatic time zone stops working, and
+  so does Firefox tracking protection, because embedded posts can need a click. Firefox
+  anti-fingerprinting and the two First-Party Isolation scripts are opt-in. "Disable PowerShell Core
+  telemetry" is now in "Standard".
+- Seven Firefox scripts without any effect on privacy are removed. If you ran them, the lines they left in
+  `user.js` are harmless.
+- "Disable synchronization of Visual Studio Code keybindings" is removed: it did not stop the sync, but
+  made all your systems share one set of keyboard shortcuts. If you ran it, delete
+  `settingsSync.keybindingsPerPlatform` from the `settings.json` of Visual Studio Code.
+
+Project:
+
+- Every Windows script was applied twice and reverted twice on GitHub's test machines, with Windows 11 25H2
+  (Arm) and Windows Server 2025 (x64). On Windows Server, eight optional Windows features did not finish
+  reinstalling within the ten minutes each step got. The macOS and Linux scripts changed in this version
+  were tested in the same way on macOS and Ubuntu.
+- The live site is built and deployed with GitHub's actions pinned to exact commits. Dependabot proposes
+  updates every month, and the weekly audit also covers the build tools.
+- `docs/script-proposals.md` is up to date: what shipped is gone from the list, and each rejected idea has
+  a reason.
+- The automatic checks should no longer fail for reasons outside the project. The weekly link check fails
+  only for pages that are gone, and lists sites that are down or refuse it. No push waits for a
+  macOS machine any more, because GitHub often has none. Weekly runs still cover macOS, and a job without a
+  machine starts again by itself. Failed downloads are tried again.
+- A browser test that failed at random is fixed. It also could not notice when the page jumps while it
+  loads, and now it does.
+- The build, the deploy and the Docker image use Node 26. Node 22 gets no updates after April 2027.
+
+Live since November, but not in an earlier release:
+
+- "Disable telemetry collector and sender process (`CompatTelRunner.exe`)" and "Disable device and
+  configuration data collection tool" left the presets. Windows Update needs their results before it offers
+  a feature update.
+- A quick second click counts: unchecking right after checking, or a second preset.
+- Tooltips stay open while the pointer or the keyboard focus is inside. Selection circles show in the
+  contrast themes of Windows. Screen readers hear whether a search has matches, and `/` no longer leaves an
+  open dialog.
+- Closing a dialog no longer moves the page later on, and its text no longer runs under the close button on
+  small screens.
+- The README, SECURITY.md and `llms.txt` list what the analytics page view sends. The "All" tooltip says
+  that it also selects tweaks that weaken security.
+
 ## 0.18.3 (2026-11-18)
 
 A security and accuracy review of the site and of every script. An outside review listed 269
@@ -123,8 +332,8 @@ scripts, of which this one printed an error.
 ## 0.18.1 (2026-11-10)
 
 A review and test of the Windows scripts. Every one of them was applied twice and reverted twice on
-real machines, Windows 11 25H2 and Windows Server 2025, while the registry keys it names, every
-service, every scheduled task and the hosts file were recorded before and after. The collection was
+real machines, Windows 11 25H2 (Arm) and Windows Server 2025 (x64), while the registry keys it names,
+every service, every scheduled task and the hosts file were recorded before and after. The collection was
 also read line by line against Windows' own policy definitions and the vendors' documentation. The
 fixes below are what that turned up.
 
