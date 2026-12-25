@@ -593,6 +593,37 @@ describe('compiled collection regressions', () => {
         expect(write, expectation.script).to.include(expectation.data);
       }
     });
+
+    it('reads a scheduled task again before it reports a failure', () => {
+      /*
+        Windows disabled and enabled `SdbinstMergeDbTask` and `StartOobeAppsScanAfterUpdate`, and
+        still answered "Element not found.", so both scripts reported a failure after they worked.
+      */
+      const readsAgain = '(Get-ScheduledTask -TaskPath $task.TaskPath -TaskName $taskName -ErrorAction Ignore).State;';
+      const scripts = getScripts(OperatingSystem.Windows)
+        .filter((script) => script.code.execute.includes('$task | Disable-ScheduledTask'));
+
+      expect(scripts.length).to.be.greaterThan(0);
+      for (const script of scripts) {
+        const commands = [
+          { code: script.code.execute, change: '$task | Disable-ScheduledTask', failure: 'Failed to disable task' },
+          { code: script.code.revert ?? '', change: '$task | Enable-ScheduledTask', failure: 'Failed to restore task' },
+        ].flatMap(({ code, change, failure }) => code
+          .split(/\r?\n/)
+          .filter((line) => line.includes(change))
+          .map((line) => ({ line, change, failure })));
+
+        expect(commands.length, script.name).to.be.greaterThan(1);
+        for (const { line, change, failure } of commands) {
+          const [beforeRead, afterRead, ...rest] = line.split(readsAgain);
+
+          expect(rest, script.name).to.deep.equal([]);
+          expect(beforeRead, script.name).to.include(change);
+          expect(beforeRead, script.name).to.not.include(failure);
+          expect(afterRead, script.name).to.include(failure);
+        }
+      }
+    });
   });
 
   describe('macOS', () => {

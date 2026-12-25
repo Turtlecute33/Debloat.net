@@ -43879,6 +43879,9 @@ functions:
                     # Marked: refactor-with-variables
                     #   Granting permission is identical to `SoftDeleteFiles`.
                     #   It's also duplicated in `code` and `revertCode`
+                    # An error does not prove that the task is unchanged: Windows reports "Element not found" for some tasks
+                    # (`SdbinstMergeDbTask`, `StartOobeAppsScanAfterUpdate`) after it changed them. The task is therefore
+                    # read again before a failure is reported. The message is localized, so it is not used.
                     code: |-
                         $taskPathPattern='{{ $taskPathPattern }}'
                         $taskNamePattern='{{ $taskNamePattern }}'
@@ -43918,12 +43921,12 @@ functions:
                                     Write-Warning "Failed to grant access to `"$taskFullPath`": $($_.Exception.Message)"
                                 }
                             {{ end }}
+                            $failure = $null
                             try {
                                 $task | Disable-ScheduledTask -ErrorAction Stop | Out-Null
                                 Write-Output "Successfully disabled task `"$taskName`"."
                             } catch {
-                                Write-Error "Failed to disable task `"$taskName`": $($_.Exception.Message)"
-                                $operationFailed = $true
+                                $failure = $_
                             }
                             {{ with $grantPermissions }}
                                 if ($accessGranted) {
@@ -43935,6 +43938,15 @@ functions:
                                     }
                                 }
                             {{ end }}
+                            if ($failure) {
+                                $newState = (Get-ScheduledTask -TaskPath $task.TaskPath -TaskName $taskName -ErrorAction Ignore).State
+                                if ($newState -eq [Microsoft.PowerShell.Cmdletization.GeneratedTypes.ScheduledTask.StateEnum]::Disabled) {
+                                    Write-Output "Successfully disabled task `"$taskName`"."
+                                } else {
+                                    Write-Error "Failed to disable task `"$taskName`": $($failure.Exception.Message)"
+                                    $operationFailed = $true
+                                }
+                            }
                         }
                         if ($operationFailed) {
                             Write-Output 'Failed to disable some tasks. Check error messages above.'
@@ -43992,6 +44004,7 @@ functions:
                                     Write-Warning "Failed to grant access to `"$taskFullPath`": $($_.Exception.Message)"
                                 }
                             {{ end }}
+                            $failure = $null
                             try {
                                 if ($shouldDisable) {
                                     $task | Disable-ScheduledTask -ErrorAction Stop | Out-Null
@@ -44001,8 +44014,7 @@ functions:
                                     Write-Output "Successfully enabled task `"$taskName`"."
                                 }
                             } catch {
-                                Write-Error "Failed to restore task `"$taskName`": $($_.Exception.Message)"
-                                $operationFailed = $true
+                                $failure = $_
                             }
                             {{ with $grantPermissions }}
                                 if ($accessGranted) {
@@ -44014,6 +44026,18 @@ functions:
                                     }
                                 }
                             {{ end }}
+                            if ($failure) {
+                                $newState = (Get-ScheduledTask -TaskPath $task.TaskPath -TaskName $taskName -ErrorAction Ignore).State
+                                $isDisabled = $newState -eq [Microsoft.PowerShell.Cmdletization.GeneratedTypes.ScheduledTask.StateEnum]::Disabled
+                                $isEnabled = ($null -ne $newState) -and (-not $isDisabled) `
+                                    -and ($newState -ne [Microsoft.PowerShell.Cmdletization.GeneratedTypes.ScheduledTask.StateEnum]::Unknown)
+                                if (($shouldDisable -and $isDisabled) -or ((-not $shouldDisable) -and $isEnabled)) {
+                                    Write-Output "Successfully restored task `"$taskName`"."
+                                } else {
+                                    Write-Error "Failed to restore task `"$taskName`": $($failure.Exception.Message)"
+                                    $operationFailed = $true
+                                }
+                            }
                         }
                         if ($operationFailed) {
                             Write-Output 'Failed to restore some tasks. Check error messages above.'
