@@ -445,7 +445,7 @@ describe('compiled collection regressions', () => {
 
     it('does not take ownership through junctions', () => {
       // `Windows.old\Documents and Settings` points at the live `C:\Users`.
-      const script = getScript(OperatingSystem.Windows, 'Clear previous Windows installations');
+      const script = getScript(OperatingSystem.Windows, 'Clear previous Windows installations (removes the option to go back)');
 
       expect(script.code.execute).to.include(' /r /skipsl /d $localizedYes');
     });

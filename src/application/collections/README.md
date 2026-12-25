@@ -7,6 +7,8 @@ In addition to the collection files, this folder contains two special files:
 - [`.schema.yaml`](./.schema.yaml): Provides the schema definition for collection files.
 - [`collection.yaml.d.ts`](./collection.yaml.d.ts): Defines TypeScript typings for the collection files.
 
+The [`changes/`](./changes/) folder records renamed, removed and added scripts and changed presets. Update it together with a collection file. See [`application.md`](./../../../docs/application.md#catalog-changes).
+
 ## Additional documentation
 
 - Refer to [`collection-files.md`](./../../../docs/collection-files.md) for details on the structure of these files.

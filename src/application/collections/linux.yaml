@@ -608,11 +608,13 @@ actions:
                     docs: |-
                       Visual Studio Code stores crash reports that later on are uploaded to Microsoft servers by default [1].
 
-                      It collects crash reports in `exthost Crash Reports` [1] and `Crash Reports` directories.
+                      It collects crash reports in `exthost Crash Reports` [1], `Crash Reports` and `Crashpad` directories.
+                      `Crashpad` is the default folder for crash dumps in Electron [2], which Visual Studio Code is built on.
 
                       Deleting crash reports does not cause you any data loss that would affect your productivity.
 
                       [1]: https://web.archive.org/web/20221029142036/https://github.com/microsoft/vscode/blob/2948450d50c201acb40c8b10da305d8d3a293473/src/vs/workbench/services/extensions/electron-browser/localProcessExtensionHost.ts#L280-L301 "vscode source code | GitHub | github.com"
+                      [2]: https://github.com/electron/electron/blob/main/shell/common/electron_paths.cc "electron/shell/common/electron_paths.cc at main · electron/electron · GitHub | github.com"
                     call:
                       -
                         function: ClearDirFromVsCodeUserDataDir
@@ -622,6 +624,10 @@ actions:
                         function: ClearDirFromVsCodeUserDataDir
                         parameters:
                           directory: exthost\ Crash\ Reports
+                      -
+                        function: ClearDirFromVsCodeUserDataDir
+                        parameters:
+                          directory: Crashpad
                   -
                     name: Clear Visual Studio Code cache
                     docs: |-
@@ -960,7 +966,13 @@ actions:
                   (`places.sqlite-wal`, `favicons.sqlite-wal`) before it copies them into the database, and keeps an index in a `-shm` file [9]. These files can stay on disk after Firefox closes [9].
                   This script deletes these files too.
 
+                  **Bookmark backups**: Firefox keeps dated backups of your bookmarks in the `bookmarkbackups` folder of the profile [10]. It restores the newest one when `places.sqlite` is missing [11],
+                  so this script deletes these backups too.
+
                   By executing this script, users can ensure their Firefox browsing history, bookmarks, and downloads are thoroughly removed, contributing to a cleaner and more private browsing experience.
+
+                  > **Caution:** You cannot restore your bookmarks from this profile after you run this script. A file made with
+                  > the Firefox Backup feature [12], and bookmarks stored in Firefox Sync, are not deleted.
 
                   [1]: https://web.archive.org/web/20221029141626/https://kb.mozillazine.org/Places.sqlite "Places.sqlite - MozillaZine Knowledge Base | kb.mozillazine.org"
                   [2]: https://web.archive.org/web/20221030160803/https://wiki.mozilla.org/images/0/08/Places.sqlite.schema.pdf "Places.sqlite.schema.pdf | Mozilla Wiki"
@@ -971,6 +983,9 @@ actions:
                   [7]: https://web.archive.org/web/20221029145712/https://kb.mozillazine.org/Downloads.rdf "Downloads.rdf | MozillaZine Knowledge Base | kb.mozillazine.org"
                   [8]: https://web.archive.org/web/20250115053338/https://searchfox.org/mozilla-central/source/toolkit/components/places/Database.cpp "Database.cpp - mozsearch | searchfox.org"
                   [9]: https://web.archive.org/web/20261117123419/https://sqlite.org/wal.html "Write-Ahead Logging | sqlite.org"
+                  [10]: https://web.archive.org/web/20231023123349/https://searchfox.org/mozilla-central/source/toolkit/components/places/PlacesBackups.sys.mjs "PlacesBackups.sys.mjs - mozsearch | searchfox.org"
+                  [11]: https://web.archive.org/web/20250711143321/https://searchfox.org/mozilla-central/source/browser/components/places/PlacesBrowserStartup.sys.mjs "PlacesBrowserStartup.sys.mjs - mozsearch | searchfox.org"
+                  [12]: https://web.archive.org/web/20261209112326/https://support.mozilla.org/en-US/kb/firefox-backup "Restore your Firefox browsing data with a backup file | Firefox Help | support.mozilla.org"
                 call:
                   -
                     function: DeleteFilesFromFirefoxProfiles
@@ -1004,6 +1019,10 @@ actions:
                     function: DeleteFilesFromFirefoxProfiles
                     parameters:
                       pathGlob: favicons.sqlite-shm
+                  -
+                    function: DeleteFilesFromFirefoxProfiles
+                    parameters:
+                      pathGlob: bookmarkbackups/*
               -
                 name: Clear Firefox logins
                 docs: |-
@@ -1066,13 +1085,22 @@ actions:
                 docs: |-
                   The `sessionstore.jsonlz4` file stores the currently open tabs and windows [1].
 
+                  Firefox also keeps copies in the `sessionstore-backups` folder, and loads them when that file is
+                  missing [2]. This script deletes these files too.
+
                   See [Restore previous session - Configure when Firefox shows your most recent tabs and windows](https://web.archive.org/web/20221029220311/https://support.mozilla.org/en-US/kb/restore-previous-session).
 
                   [1]: https://web.archive.org/web/20221029145152/https://support.mozilla.org/en-US/kb/profiles-where-firefox-stores-user-data "Profiles - Where Firefox stores your bookmarks, passwords and other user data | Firefox Help | support.mozilla.org"
+                  [2]: https://searchfox.org/firefox-main/source/browser/components/sessionstore/SessionFile.sys.mjs "SessionFile.sys.mjs - mozsearch | searchfox.org"
                 call:
+                  -
                     function: DeleteFilesFromFirefoxProfiles
                     parameters:
                       pathGlob: sessionstore.jsonlz4
+                  -
+                    function: DeleteFilesFromFirefoxProfiles
+                    parameters:
+                      pathGlob: sessionstore-backups/*
           -
             category: Clear Chrome history
             docs: |-
@@ -1638,7 +1666,8 @@ actions:
                   parameters:
                     command: snap
                     code: |-
-                      snap list --all | while read name version rev tracking publisher notes; do
+                      # `snap` translates "disabled". It reads the language from LC_MESSAGES and LANG, and ignores LC_ALL.
+                      LC_MESSAGES=C LANG=C snap list --all | while read name version rev tracking publisher notes; do
                         if [[ $notes = *disabled* ]]; then
                           sudo snap remove "$name" --revision="$rev";
                         fi
@@ -1972,18 +2001,31 @@ actions:
                 key: report-technical-problems
                 value: 'false'
           -
-            name: Disable GNOME location services
-            recommend: standard
+            name: Disable GNOME location services (breaks automatic time zone)
+            recommend: strict # The time zone no longer follows your location
             docs: |-
               This script disables the GNOME geolocation service.
 
-              When enabled, applications can ask GNOME for your physical location, which is determined using
-              nearby Wi-Fi networks and your IP address through the Mozilla Location Service [1].
+              When enabled, applications can ask GNOME for your physical location [1], which is determined using
+              nearby Wi-Fi networks and your IP address. GeoClue, the service that finds the location, sends this
+              data to BeaconDB by default since version 2.8.0 [2]. Before that, it used the Mozilla Location Service,
+              which has been retired [2].
 
               If you do not run this script, applications can continue to request your location. Individual
               applications still need your permission, but the service itself remains available.
 
+              > **Caution:**
+              >
+              > - The automatic time zone setting stops working [3], so you have to change the time zone yourself when
+              >   you travel.
+              > - Settings no longer offers the sunset to sunrise schedule for Night Light [4]. If this schedule is
+              >   already active, it keeps using your last known location.
+              > - Applications such as Maps and Weather cannot find your location.
+
               [1]: https://web.archive.org/web/20240523105945/https://gitlab.gnome.org/GNOME/gsettings-desktop-schemas/-/blob/master/schemas/org.gnome.system.location.gschema.xml.in "org.gnome.system.location.gschema.xml.in | GNOME GitLab | gitlab.gnome.org"
+              [2]: https://gitlab.freedesktop.org/geoclue/geoclue/-/blob/master/NEWS "NEWS · master · geoclue / geoclue · GitLab | gitlab.freedesktop.org"
+              [3]: https://gitlab.gnome.org/GNOME/gnome-control-center/-/blob/main/panels/system/datetime/cc-datetime-page.c "cc-datetime-page.c | GNOME GitLab | gitlab.gnome.org"
+              [4]: https://gitlab.gnome.org/GNOME/gnome-control-center/-/blob/main/panels/display/cc-night-light-page.c "cc-night-light-page.c | GNOME GitLab | gitlab.gnome.org"
             call:
               function: SetGnomeSetting
               parameters:
@@ -2034,6 +2076,39 @@ actions:
                 schema: org.gnome.desktop.privacy
                 key: remember-app-usage
                 value: 'false'
+          -
+            name: Disable GNOME file indexing (search no longer finds files by content)
+            docs: |-
+              This script stops GNOME from building a searchable copy of the text in your files.
+
+              GNOME's file index service (`localsearch`, formerly Tracker) reads the files in your folders and stores
+              their names, details and text in a database in your home folder [1] [2]. The database stays on your
+              computer. Someone who can read your home folder can find text from your documents there.
+
+              This script empties the two lists of folders to index, `index-recursive-directories` and
+              `index-single-directories` [1].
+
+              > **Caution:** The Files app and the search in the Activities overview no longer find files by their content
+              > and find fewer files by name. Apps that use the index, such as music and photo apps, may show an empty
+              > library.
+
+              If you do not run this script, GNOME keeps indexing the files in your folders.
+
+              [1]: https://gitlab.gnome.org/GNOME/localsearch/-/blob/main/data/org.freedesktop.Tracker.Miner.Files.gschema.xml "data/org.freedesktop.Tracker.Miner.Files.gschema.xml · main · GNOME / localsearch · GitLab | gitlab.gnome.org"
+              [2]: https://gitlab.gnome.org/GNOME/localsearch/-/blob/main/data/org.freedesktop.Tracker.Extract.gschema.xml "data/org.freedesktop.Tracker.Extract.gschema.xml · main · GNOME / localsearch · GitLab | gitlab.gnome.org"
+            call:
+              -
+                function: SetGnomeSetting
+                parameters:
+                  schema: org.freedesktop.Tracker3.Miner.Files
+                  key: index-recursive-directories
+                  value: '@as []' # `gsettings get` prints an empty list of strings this way
+              -
+                function: SetGnomeSetting
+                parameters:
+                  schema: org.freedesktop.Tracker3.Miner.Files
+                  key: index-single-directories
+                  value: '@as []'
       -
         category: Disable KDE data collection
         docs: |-
@@ -2168,6 +2243,72 @@ actions:
                     else
                       >&2 echo 'Failed to restore the original KDE activity tracking setting.'
                     fi
+                  fi
+          -
+            name: Disable KDE file indexing (Plasma search no longer finds files by content)
+            docs: |-
+              This script stops KDE Plasma from building a searchable copy of the text in your files.
+
+              Plasma's file index service (Baloo) reads the files in your home folder and stores their names, details and
+              text in a database [1]. The database stays on your computer. Someone who can read your home folder can find
+              text from your documents there. Indexing is on by default [1].
+
+              This script runs the command `balooctl6 disable`, or `balooctl disable` on older systems, which turns the
+              indexer off and stops it [2]. The existing database is kept. You can delete it with `balooctl6 purge` [2].
+
+              > **Caution:** The search in Plasma no longer finds files by their content, and finds fewer files by name.
+              > The Dolphin file manager then searches the files themselves instead of the index [3], which takes longer.
+
+              If you do not run this script, Plasma keeps indexing the files in your home folder.
+
+              [1]: https://github.com/KDE/baloo/blob/master/src/lib/baloosettings.kcfg "baloo/src/lib/baloosettings.kcfg at master · KDE/baloo | github.com"
+              [2]: https://github.com/KDE/baloo/blob/master/src/tools/balooctl/main.cpp "baloo/src/tools/balooctl/main.cpp at master · KDE/baloo | github.com"
+              [3]: https://github.com/KDE/dolphin/blob/master/src/search/dolphinquery.cpp "dolphin/src/search/dolphinquery.cpp at master · KDE/dolphin | github.com"
+            call:
+              function: RunAsTargetUser
+              parameters:
+                code: |-
+                  baloo_config_file="$target_home/.config/baloofilerc"
+                  baloo_state_file="$target_home/.local/state/privacy.sexy/kde/baloo-indexing"
+                  baloo_command=''
+                  for baloo_candidate in balooctl6 balooctl; do
+                    if [ -z "$baloo_command" ] && command -v "$baloo_candidate" > /dev/null 2>&1; then
+                      baloo_command="$baloo_candidate"
+                    fi
+                  done
+                  if [ -z "$baloo_command" ]; then
+                    echo 'Skipping because "balooctl6" or "balooctl" is not found.'
+                  elif run_as_target_user grep --quiet '^Indexing-Enabled=false' "$baloo_config_file" 2>/dev/null; then
+                    echo 'Skipping, KDE file indexing is already disabled.'
+                  elif ! run_as_target_user install --directory --mode=700 "${baloo_state_file%/*}" \
+                      || ! printf 'enabled' | run_as_target_user tee "$baloo_state_file" > /dev/null; then
+                    >&2 echo 'Skipping, could not record that KDE file indexing was enabled.'
+                  elif run_as_target_user "$baloo_command" disable; then
+                    echo 'Successfully disabled KDE file indexing.'
+                  else
+                    run_as_target_user rm --force "$baloo_state_file"
+                    >&2 echo 'Failed to disable KDE file indexing.'
+                  fi
+                revertCode: |-
+                  baloo_config_file="$target_home/.config/baloofilerc"
+                  baloo_state_file="$target_home/.local/state/privacy.sexy/kde/baloo-indexing"
+                  baloo_command=''
+                  for baloo_candidate in balooctl6 balooctl; do
+                    if [ -z "$baloo_command" ] && command -v "$baloo_candidate" > /dev/null 2>&1; then
+                      baloo_command="$baloo_candidate"
+                    fi
+                  done
+                  if [ ! -e "$baloo_state_file" ]; then
+                    echo 'Skipping, privacy.sexy has no record of disabling KDE file indexing.'
+                  elif [ -z "$baloo_command" ]; then
+                    >&2 echo 'Cannot revert because "balooctl6" or "balooctl" is not found.'
+                  elif ! run_as_target_user grep --quiet '^Indexing-Enabled=false' "$baloo_config_file" 2>/dev/null; then
+                    >&2 echo 'Skipping revert because KDE file indexing changed after privacy.sexy disabled it.'
+                  elif run_as_target_user "$baloo_command" enable; then
+                    run_as_target_user rm --force "$baloo_state_file"
+                    echo 'Successfully enabled KDE file indexing again.'
+                  else
+                    >&2 echo 'Failed to enable KDE file indexing again.'
                   fi
       -
         category: Disable Debian telemetry
@@ -2348,6 +2489,48 @@ actions:
                   parameters:
                     unitName: pkgstats.timer
       -
+        category: Disable Fedora telemetry
+        docs: |-
+          Fedora Linux counts how many computers use it. These scripts turn that off.
+
+          They also work on other systems that use the same package manager settings.
+        children:
+          -
+            name: Disable Fedora system counting
+            recommend: standard
+            docs: |-
+              This script stops Fedora from counting your computer.
+
+              Once a week, the package manager DNF adds a `countme` value to one of its requests for package lists.
+              The value tells Fedora in which of four age groups your installation is, from its first week to more
+              than 6 months [1]. Fedora sets `countme=1` for its main repositories [2]. The request contains no unique
+              identifier, but like any request it shows your IP address.
+
+              This script turns the option off for all repositories with a file in `/etc/dnf/repos.override.d`, where
+              DNF 5 reads changes to repository settings from [1]. It does not edit the repository files of your
+              distribution. On Fedora Atomic Desktops, such as Silverblue and Kinoite, a separate timer
+              (`rpm-ostree-countme.timer`) sends the value [3]. The script turns that timer off.
+
+              Updates keep working. If you do not run this script, your computer is included in Fedora's weekly count.
+
+              [1]: https://web.archive.org/web/20261122164727/https://dnf5.readthedocs.io/en/latest/dnf5.conf.5.html "DNF5 Configuration Reference | dnf5.readthedocs.io"
+              [2]: https://web.archive.org/web/20260319185821/https://src.fedoraproject.org/rpms/fedora-repos/blob/rawhide/f/fedora.repo "fedora.repo | rpms/fedora-repos | src.fedoraproject.org"
+              [3]: https://web.archive.org/web/20261114205341/https://coreos.github.io/rpm-ostree/countme/ "DNF Count Me support | rpm-ostree | coreos.github.io"
+            call:
+              -
+                function: AddSystemConfigFile
+                parameters:
+                  filePath: /etc/dnf/repos.override.d/90-privacy-sexy-countme.repo
+                  requiredPath: /usr/bin/dnf5
+                  content: |-
+                    # Created by privacy.sexy
+                    [*]
+                    countme=0
+              -
+                function: MaskSystemdUnit
+                parameters:
+                  unitName: rpm-ostree-countme.timer
+      -
         category: Disable Zorin OS telemetry
         docs: |-
           Zorin OS is a Linux distribution based on Ubuntu [1].
@@ -2477,6 +2660,59 @@ actions:
                 fi
               fi
           -
+            name: Disable Ubuntu Pro news in APT
+            recommend: standard
+            docs: |-
+              This script stops Ubuntu from downloading news to show in the terminal when you update your system.
+
+              When `apt update` runs, the Ubuntu Pro client downloads `aptnews.json` from `motd.ubuntu.com`, at most once
+              a day, and shows its message in the output of the next `apt upgrade` [1]. The messages are often about
+              Ubuntu Pro. Each download shows Canonical your IP address.
+
+              This script uses the documented command `pro config set apt_news=false` [1]. The client then no longer
+              downloads the file, and the current message is removed [2].
+
+              Updates and Ubuntu Pro subscriptions keep working.
+
+              If you do not run this script, Ubuntu keeps downloading and showing these messages.
+
+              [1]: https://github.com/canonical/ubuntu-pro-client/blob/main/systemd/apt-news.service "ubuntu-pro-client/systemd/apt-news.service at main · canonical/ubuntu-pro-client | github.com"
+              [2]: https://github.com/canonical/ubuntu-pro-client/blob/main/uaclient/cli/config.py "ubuntu-pro-client/uaclient/cli/config.py at main · canonical/ubuntu-pro-client | github.com"
+            call:
+              function: RunIfCommandExists
+              parameters:
+                command: pro
+                code: |-
+                  apt_news_state_dir='/var/lib/privacy.sexy/state'
+                  apt_news_state_file="$apt_news_state_dir/ubuntu-pro-apt-news"
+                  apt_news_value="$(sudo pro config show apt_news 2>/dev/null | awk '$1 == "apt_news" { print $2 }')"
+                  if [ -z "$apt_news_value" ]; then
+                    echo 'Skipping, the installed Ubuntu Pro client does not have the "apt_news" setting.'
+                  elif [ "$apt_news_value" = 'False' ]; then
+                    echo 'Skipping, Ubuntu Pro news in APT is already disabled.'
+                  elif ! sudo install --directory --mode=700 "$apt_news_state_dir" \
+                      || ! printf '%s\n' "$apt_news_value" | sudo tee "$apt_news_state_file" > /dev/null; then
+                    >&2 echo 'Skipping, could not record the original Ubuntu Pro news setting.'
+                  elif sudo pro config set apt_news=false; then
+                    echo 'Successfully disabled Ubuntu Pro news in APT.'
+                  else
+                    sudo rm --force "$apt_news_state_file"
+                    >&2 echo 'Failed to disable Ubuntu Pro news in APT.'
+                  fi
+                revertCode: |-
+                  apt_news_state_file='/var/lib/privacy.sexy/state/ubuntu-pro-apt-news'
+                  apt_news_value="$(sudo pro config show apt_news 2>/dev/null | awk '$1 == "apt_news" { print $2 }')"
+                  if [ ! -e "$apt_news_state_file" ]; then
+                    echo 'Skipping, no original Ubuntu Pro news setting recorded by privacy.sexy was found.'
+                  elif [ "$apt_news_value" != 'False' ]; then
+                    >&2 echo 'Skipping revert because Ubuntu Pro news changed after privacy.sexy disabled it.'
+                  elif sudo pro config unset apt_news; then # The client shows news when the setting is absent.
+                    sudo rm --force "$apt_news_state_file"
+                    echo 'Restored Ubuntu Pro news in APT.'
+                  else
+                    >&2 echo 'Failed to restore Ubuntu Pro news in APT.'
+                  fi
+          -
             category: Disable metrics reporting in Ubuntu
             docs: |-
               `ubuntu-report` reports hardware and other collected metrics like installer or upgrade information [1].
@@ -2512,28 +2748,70 @@ actions:
                 docs: |-
                   This script uses the `ubuntu-report` CLI to opt you out of data submission [1].
 
+                  Opting out sends Canonical one message at once, which says only that you opted out [3].
+
                   Alternatively, one can opt out during the installation of Ubuntu [2].
 
-                  > **Note:** Reverting this script runs `ubuntu-report -f send yes`. This opts you in, and it
+                  An earlier report that could not be sent stays on the computer and would still be sent later [3]. The script
+                  deletes it.
+
+                  > **Note:** Reverting opts you in again only if you had agreed before you ran this script. It then
                   > collects a new report and sends it to Canonical at once [1].
 
                   [1]: https://web.archive.org/web/20221029162538/https://github.com/ubuntu/ubuntu-report/blob/8e6030ff9bbeacacf41a9b58ea638a5c9a6f864d/README.md#synopsis-1 "ubuntu-report/README.md at 8e6030ff9bbeacacf41a9b58ea638a5c9a6f864d · ubuntu/ubuntu-report | GitHub"
                   [2]: https://web.archive.org/web/20221029162523/https://lists.ubuntu.com/archives/ubuntu-devel/2018-February/040139.html "More diagnostics data from desktop | lists.ubuntu.com"
+                  [3]: https://github.com/ubuntu/ubuntu-report/blob/master/pkg/sysmetrics/run.go "ubuntu-report/pkg/sysmetrics/run.go at master · ubuntu/ubuntu-report · GitHub | github.com"
                 call:
-                  function: RunIfCommandExists
+                  function: RunAsTargetUser
+                  # `ubuntu-report` saves your answer in `~/.cache/ubuntu-report`. Earlier versions ran it as root, so
+                  # the folder belonged to root and the user's own `ubuntu-report` could no longer write there. Both
+                  # codes give such a folder back to the user first.
                   parameters:
-                    command: ubuntu-report
                     code: |-
-                      if ubuntu-report -f send no; then
-                        echo 'Successfully opted out.'
+                      ubuntu_report_cache="$HOME/.cache/ubuntu-report"
+                      ubuntu_report_state_dir="$target_home/.local/state/privacy.sexy"
+                      if ! command -v ubuntu-report > /dev/null 2>&1; then
+                        echo 'Skipping because "ubuntu-report" is not found.'
                       else
-                        >&2 echo 'Failed to opt out.'
+                        if [ -d "$ubuntu_report_cache" ] && [ ! -L "$ubuntu_report_cache" ] \
+                            && [ "$(stat --format='%u' "$ubuntu_report_cache")" = '0' ]; then
+                          sudo chown --recursive --no-dereference "$target_user:" "$ubuntu_report_cache"
+                        fi
+                        ubuntu_report_last=''
+                        for ubuntu_report_file in "$ubuntu_report_cache"/ubuntu.*; do
+                          if [ -f "$ubuntu_report_file" ]; then ubuntu_report_last="$ubuntu_report_file"; fi
+                        done
+                        if [ -n "$ubuntu_report_last" ] && ! grep --quiet '"OptOut": *true' "$ubuntu_report_last"; then
+                          run_as_target_user mkdir --parents "$ubuntu_report_state_dir"
+                          run_as_target_user touch "$ubuntu_report_state_dir/ubuntu-report-agreed"
+                        fi
+                        if run_as_target_user ubuntu-report -f send no; then
+                          if [ -f "$ubuntu_report_cache/pending" ] && ! grep --quiet '"OptOut": *true' "$ubuntu_report_cache/pending"; then
+                            run_as_target_user rm -f -- "$ubuntu_report_cache/pending"
+                          fi
+                          echo 'Successfully opted out.'
+                        else
+                          >&2 echo 'Failed to opt out.'
+                        fi
                       fi
                     revertCode: |-
-                      if ubuntu-report -f send yes; then
-                        echo 'Successfully opted in.'
+                      ubuntu_report_cache="$HOME/.cache/ubuntu-report"
+                      ubuntu_report_state_dir="$target_home/.local/state/privacy.sexy"
+                      if [ ! -f "$ubuntu_report_state_dir/ubuntu-report-agreed" ]; then
+                        echo 'Skipping, privacy.sexy has no record that you had agreed to Ubuntu Report. To opt in, run: ubuntu-report -f send yes'
+                      elif ! command -v ubuntu-report > /dev/null 2>&1; then
+                        >&2 echo 'Cannot revert because "ubuntu-report" is not found.'
                       else
-                        >&2 echo 'Failed to opt in.'
+                        if [ -d "$ubuntu_report_cache" ] && [ ! -L "$ubuntu_report_cache" ] \
+                            && [ "$(stat --format='%u' "$ubuntu_report_cache")" = '0' ]; then
+                          sudo chown --recursive --no-dereference "$target_user:" "$ubuntu_report_cache"
+                        fi
+                        if run_as_target_user ubuntu-report -f send yes; then
+                          run_as_target_user rm -f -- "$ubuntu_report_state_dir/ubuntu-report-agreed"
+                          echo 'Successfully opted in.'
+                        else
+                          >&2 echo 'Failed to opt in.'
+                        fi
                       fi
               -
                 name: Remove Ubuntu Report tool (`ubuntu-report`)
@@ -2660,7 +2938,7 @@ actions:
 
                   Bug reports are shared with the [Ubuntu bug triaging team](https://web.archive.org/web/20221029222122/https://launchpad.net/~ubuntu-crashes-universe) [2].
 
-                  Apport is disabled by default in stable releases due to the sensitive data it collects [2].
+                  Ubuntu ships Apport turned on: the `/etc/default/apport` file in the package sets `enabled=1` [5].
 
                   Apport only uploads data if the package `whoopsie` is installed; otherwise it appears
                   to be uploading but does not upload [3].
@@ -2669,6 +2947,7 @@ actions:
                   [2]: https://web.archive.org/web/20221029162740/https://wiki.ubuntu.com/Apport "Apport - Ubuntu Wiki | wiki.ubuntu.com"
                   [3]: https://web.archive.org/web/20221029162829/https://help.ubuntu.com/community/ReportingBugs#A4._Collect_information_about_the_bug "ReportingBugs - Community Help Wiki | help.ubuntu.com"
                   [4]: https://web.archive.org/web/20221029150025/https://support.starlabs.systems/kb/guides/disable-program-problem-reports "Disable program problem reports - Star Labs | support.starlabs.systems"
+                  [5]: https://github.com/canonical/apport/blob/main/etc/default/apport "apport/etc/default/apport at main · canonical/apport · GitHub | github.com"
                 children:
                   -
                     name: Remove `apport` package
@@ -2864,6 +3143,156 @@ actions:
                 >&2 echo 'NetworkManager could not reload its configuration; the change applies after a restart.'
               fi
       -
+        name: Disable sending system information to Flatpak repositories
+        recommend: standard
+        docs: |-
+          This script stops Flatpak from telling app repositories which system you use.
+
+          When Flatpak downloads apps and updates, it sends the name and version of your Linux distribution and the
+          processor architecture of your computer to the repository, such as Flathub, in the `Flatpak-Os-Info` header
+          [1]. Flatpak 1.17.0 added this [2], and it is on by default [1].
+
+          This script sets the documented option `report-os-info` to `false` [1], both for apps that are installed for
+          all users and for apps that are installed only for you. It skips older versions, which do not send this
+          information.
+
+          Apps and updates keep working.
+
+          If you do not run this script, Flatpak keeps sending this information with every download.
+
+          [1]: https://github.com/flatpak/flatpak/blob/main/doc/flatpak-config.xml "flatpak/doc/flatpak-config.xml at main · flatpak/flatpak | github.com"
+          [2]: https://github.com/flatpak/flatpak/blob/main/NEWS "flatpak/NEWS at main · flatpak/flatpak | github.com"
+        call:
+          function: RunAsTargetUser
+          parameters:
+            code: |-
+              if ! command -v flatpak > /dev/null 2>&1; then
+                echo 'Skipping because "flatpak" is not found.'
+              else
+                for flatpak_installation in system user; do
+                  if [ "$flatpak_installation" = 'system' ]; then
+                    flatpak_run_as=(sudo)
+                    flatpak_repository='/var/lib/flatpak/repo'
+                    flatpak_state_dir='/var/lib/privacy.sexy/state/flatpak'
+                  else
+                    flatpak_run_as=(run_as_target_user)
+                    flatpak_repository="$target_home/.local/share/flatpak/repo"
+                    flatpak_state_dir="$target_home/.local/state/privacy.sexy/flatpak"
+                  fi
+                  flatpak_state_file="$flatpak_state_dir/report-os-info"
+                  flatpak_config=("${flatpak_run_as[@]}" flatpak config "--$flatpak_installation")
+                  if [ ! -d "$flatpak_repository" ]; then
+                    echo "Skipping, there is no $flatpak_installation installation of Flatpak."
+                  elif ! flatpak_value="$("${flatpak_config[@]}" --get report-os-info 2>/dev/null)"; then
+                    echo 'Skipping, this version of Flatpak does not have the "report-os-info" option.'
+                  elif [ "$flatpak_value" = 'false' ]; then
+                    echo "Skipping, the $flatpak_installation installation of Flatpak already sends no system information."
+                  elif ! "${flatpak_run_as[@]}" install --directory --mode=700 "$flatpak_state_dir" \
+                      || ! printf '%s\n' "$flatpak_value" | "${flatpak_run_as[@]}" tee "$flatpak_state_file" > /dev/null; then
+                    >&2 echo "Skipping, could not record the original setting of the $flatpak_installation installation of Flatpak."
+                  elif "${flatpak_config[@]}" --set report-os-info false; then
+                    echo "The $flatpak_installation installation of Flatpak no longer sends system information."
+                  else
+                    "${flatpak_run_as[@]}" rm --force "$flatpak_state_file"
+                    >&2 echo "Failed to change the $flatpak_installation installation of Flatpak."
+                  fi
+                done
+              fi
+            revertCode: |-
+              if ! command -v flatpak > /dev/null 2>&1; then
+                >&2 echo 'Cannot revert because "flatpak" is not found.'
+              else
+                for flatpak_installation in system user; do
+                  if [ "$flatpak_installation" = 'system' ]; then
+                    flatpak_run_as=(sudo)
+                    flatpak_state_file='/var/lib/privacy.sexy/state/flatpak/report-os-info'
+                  else
+                    flatpak_run_as=(run_as_target_user)
+                    flatpak_state_file="$target_home/.local/state/privacy.sexy/flatpak/report-os-info"
+                  fi
+                  flatpak_config=("${flatpak_run_as[@]}" flatpak config "--$flatpak_installation")
+                  if ! "${flatpak_run_as[@]}" test -e "$flatpak_state_file"; then
+                    echo "Skipping, no original setting recorded for the $flatpak_installation installation of Flatpak was found."
+                  elif [ "$("${flatpak_config[@]}" --get report-os-info 2>/dev/null)" != 'false' ]; then
+                    >&2 echo "Skipping revert because the $flatpak_installation installation of Flatpak changed after privacy.sexy configured it."
+                  else
+                    flatpak_restore=(--unset report-os-info) # Flatpak prints "*unset*" when no value was set.
+                    if [ "$("${flatpak_run_as[@]}" cat "$flatpak_state_file")" = 'true' ]; then
+                      flatpak_restore=(--set report-os-info true)
+                    fi
+                    if "${flatpak_config[@]}" "${flatpak_restore[@]}"; then
+                      "${flatpak_run_as[@]}" rm --force "$flatpak_state_file"
+                      echo "Restored the $flatpak_installation installation of Flatpak."
+                    else
+                      >&2 echo "Failed to restore the $flatpak_installation installation of Flatpak."
+                    fi
+                  fi
+                done
+              fi
+      -
+        name: Disable saving memory of crashed programs (crash reports lack details)
+        recommend: strict
+        docs: |-
+          This script stops systemd from saving the memory of programs that crash.
+
+          When a program crashes, `systemd-coredump` saves a copy of its memory to `/var/lib/systemd/coredump` [1].
+          The copy contains everything the program was working with, which can include passwords, messages and open
+          documents.
+
+          This script sets `Storage=none` and `ProcessSizeMax=0` in a separate file in `/etc/systemd/coredump.conf.d`.
+          Together they turn off all handling of crash memory except for a log entry [1].
+
+          Copies that were already saved stay until the system deletes them. The script skips the change if
+          `systemd-coredump` is not installed, which is common on Debian and Ubuntu.
+
+          > **Consideration:** Crash reports that you send to developers no longer contain the details they need to
+          > find the error.
+
+          If you do not run this script, the memory of crashed programs stays on your disk for some time.
+
+          [1]: https://web.archive.org/web/20261101134922/https://www.man7.org/linux/man-pages/man5/coredump.conf.5.html "coredump.conf(5) - Linux manual page | man7.org"
+        call:
+          function: AddSystemConfigFile
+          parameters:
+            filePath: /etc/systemd/coredump.conf.d/90-privacy-sexy.conf
+            requiredPath: /usr/lib/systemd/systemd-coredump
+            content: |-
+              # Created by privacy.sexy
+              [Coredump]
+              Storage=none
+              ProcessSizeMax=0
+      -
+        name: Minimize system log retention to one month (deletes older logs)
+        docs: |-
+          This script makes your system delete log entries that are older than one month.
+
+          The systemd journal records which programs and services ran, which devices were connected, which networks
+          were used and who signed in. By default it has no age limit and only deletes old entries when it reaches its
+          size limit [1].
+
+          This script sets `MaxRetentionSec=1month` in a separate file in `/etc/systemd/journald.conf.d` [1]. The
+          system only deletes whole log files, so the script also sets `MaxFileSec=1day` to start a new file every day
+          [1]. Otherwise, one file can hold a month of entries, and recent ones would be deleted together with old
+          ones.
+
+          > **Caution:** Older log entries are deleted, and reverting does not bring them back. You may miss them when
+          > you look for the cause of an old problem.
+
+          If you do not run this script, the journal can keep entries for many months.
+
+          [1]: https://web.archive.org/web/20261214234336/https://man7.org/linux/man-pages/man5/journald.conf.5.html "journald.conf(5) - Linux manual page | man7.org"
+        call:
+          function: AddSystemConfigFile
+          parameters:
+            filePath: /etc/systemd/journald.conf.d/90-privacy-sexy.conf
+            requiredPath: /usr/lib/systemd/systemd-journald
+            restartService: systemd-journald.service
+            content: |-
+              # Created by privacy.sexy
+              [Journal]
+              MaxRetentionSec=1month
+              MaxFileSec=1day
+      -
         name: Use a stable Wi-Fi MAC address per network
         docs: |-
           NetworkManager normally preserves the hardware MAC address while connected. This script changes
@@ -2871,6 +3300,9 @@ actions:
           connection profile. That reduces cross-network tracking without changing the address on every
           reconnect to the same network [1][2]. Existing profiles with an explicit cloned-MAC setting are
           not changed.
+
+          Fedora 40 and later already use a generated address for each network name (`stable-ssid`) [3]. The
+          script skips these systems, because it would give known networks a new address without more privacy.
 
           The script owns one NetworkManager drop-in. If that path already exists before the first apply,
           its exact bytes and metadata are saved and restored. Revert refuses to overwrite a file changed
@@ -2881,6 +3313,7 @@ actions:
 
           [1]: https://networkmanager.pages.freedesktop.org/NetworkManager/NetworkManager/NetworkManager.conf.html "NetworkManager.conf reference"
           [2]: https://networkmanager.pages.freedesktop.org/NetworkManager/NetworkManager/nm-settings-dbus.html "NetworkManager settings reference"
+          [3]: https://src.fedoraproject.org/rpms/NetworkManager/blob/rawhide/f/22-wifi-mac-addr.conf "22-wifi-mac-addr.conf - rpms/NetworkManager - src.fedoraproject.org"
         call:
           function: RunIfCommandExists
           parameters:
@@ -2890,8 +3323,12 @@ actions:
               wifi_mac_state_dir='/var/lib/privacy.sexy/state'
               wifi_mac_state="$wifi_mac_state_dir/networkmanager-wifi-mac.tar"
               wifi_mac_content=$'# Created by privacy.sexy\n[connection-privacy-sexy-wifi]\nmatch-device=type:wifi\nwifi.cloned-mac-address=stable'
+              # Fedora's own default. A file with the same name in `/etc` turns it off.
+              wifi_mac_fedora_file='NetworkManager/conf.d/22-wifi-mac-addr.conf'
               sudo install --directory --mode=700 "$wifi_mac_state_dir"
-              if [ -L "$wifi_mac_file" ]; then
+              if [ -f "/usr/lib/$wifi_mac_fedora_file" ] && [ ! -e "/etc/$wifi_mac_fedora_file" ]; then
+                echo "Skipping, \"/usr/lib/$wifi_mac_fedora_file\" already sets a stable Wi-Fi MAC address per network."
+              elif [ -L "$wifi_mac_file" ]; then
                 >&2 echo "Skipping, \"$wifi_mac_file\" is a symbolic link and will not be replaced."
               else
                 # Recording and applying are separate, so a re-run applies the setting again.
@@ -3254,15 +3691,20 @@ actions:
 
                     This script disables the automatic updating of installed extensions.
                     It accomplishes this by setting `extensions.autoUpdate` to `false` [2].
+                    Visual Studio Code 1.125 and later store this value as `off` [3].
 
                     [1]: https://web.archive.org/web/20221029171704/https://github.com/microsoft/vscode/blob/b784e0514d4608cc20a0e7ce62baf7bc8131158c/src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts#L135-L150 "vscode/extensions.contribution.ts at b784e0514d4608cc20a0e7ce62baf7bc8131158c · microsoft/vscode · GitHub | github.com"
                     [2]: https://web.archive.org/web/20221029171719/https://github.com/microsoft/vscode-docs/blob/9a900b380e11530376104ffc83a004b82553728e/docs/editor/extension-marketplace.md#extension-auto-update "vscode-docs/extension-marketplace.md at 9a900b380e11530376104ffc83a004b82553728e · microsoft/vscode-docs · GitHub | github.com"
+                    [3]: https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts "vscode/extensions.contribution.ts at main · microsoft/vscode · GitHub | github.com"
                   call:
                       function: SetVsCodeSetting
                       parameters:
                           setting: extensions.autoUpdate
+                          # Not "off": versions before 1.125 do not know it, and keep updating extensions.
                           jsonValue: >-
                             false
+                          equivalentJsonValue: >-
+                            "off"
                 -
                   name: Disable Visual Studio Code automatic extension update checks
                   docs: |-
@@ -3344,8 +3786,8 @@ actions:
               name: Disable fetching package information from NPM and Bower in Visual Studio Code
               docs: |-
                 Visual Studio Code fetches data from NPM and Bower to provide autocompletion and hover information
-                for npm dependencies [1]. By default, this feature is enabled [2] and fetches data from
-                `https://registry.npmjs.org` and `https://registry.bower.io` [1].
+                for npm dependencies [1]. By default, this feature is enabled [2]. Current versions fetch data only from
+                `https://registry.npmjs.org` [3]. Older versions also fetched data from `https://registry.bower.io` [1].
 
                 This script prevents the automatic fetching of package information.
 
@@ -3353,6 +3795,7 @@ actions:
 
                 [1]: https://web.archive.org/web/20221029172113/https://github.com/microsoft/vscode/blob/21504708043941c1e9e45b7d0892a9a8a03470d7/extensions/npm/package.nls.json#L17 "vscode/package.nls.json at 21504708043941c1e9e45b7d0892a9a8a03470d7 · microsoft/vscode · GitHub | github.com"
                 [2]: https://web.archive.org/web/20221029172220/https://github.com/microsoft/vscode/blob/29e985eca0713c8458ae8349c1742d6fb75719e4/extensions/npm/package.json#L293-L300 "vscode/package.json at 29e985eca0713c8458ae8349c1742d6fb75719e4 · microsoft/vscode · GitHub | github.com"
+                [3]: https://github.com/microsoft/vscode/blob/main/extensions/npm/src/features/jsonContributions.ts "vscode/jsonContributions.ts at main · microsoft/vscode · GitHub | github.com"
               call:
                   function: SetVsCodeSetting
                   parameters:
@@ -3366,7 +3809,7 @@ actions:
                 By default, Visual Studio Code sends setting search queries to Microsoft servers [1]. This is
                 part of the natural language search mode, which is powered by a Microsoft online service [1].
 
-                You can disable this feature by setting `enableNaturalLanguageSettingsSearch` to `false` [1].
+                You can disable this feature by setting `workbench.settings.enableNaturalLanguageSearch` to `false` [1].
 
                 For more information, see [Settings search | Feature announcement](https://web.archive.org/web/20221029223417/https://github.com/microsoft/vscode-docs/blob/8f6d43a3b24d8661f25f93d5e679c3e6ee1191b6/release-notes/v1_20.md#settings-search).
 
@@ -3383,78 +3826,80 @@ actions:
                 This script disables [automatic type acquisition](https://web.archive.org/web/20221029223431/https://code.visualstudio.com/docs/nodejs/working-with-javascript#_typings-and-automatic-type-acquisition) [1],
                 a feature that fetches `@types` packages from npm to improve IntelliSense for external libraries [1].
 
-                Although this feature is disabled by default [2], you can ensure it's off by setting
-                `typescript.disableAutomaticTypeAcquisition` to `true` [2].
+                This feature is enabled by default [2] [3]. Two settings are written because the setting was renamed:
+
+                - `js/ts.tsserver.automaticTypeAcquisition.enabled` is the current setting [3]. It is set to `false`.
+                - `typescript.disableAutomaticTypeAcquisition` is the older setting [2] [3]. It is set to `true`, so that
+                  older Visual Studio Code versions are covered.
 
                 [1]: https://web.archive.org/web/20221029172348/https://github.com/microsoft/vscode/blob/3c37a5a8d7768ea068acf578594f9b71cfbe81e1/extensions/typescript-language-features/package.nls.json#L13 "vscode/package.nls.json at 3c37a5a8d7768ea068acf578594f9b71cfbe81e1 · microsoft/vscode · GitHub | github.com"
                 [2]: https://web.archive.org/web/20221029172429/https://github.com/microsoft/vscode/blob/29e985eca0713c8458ae8349c1742d6fb75719e4/extensions/typescript-language-features/package.json "vscode/package.json at 29e985eca0713c8458ae8349c1742d6fb75719e4 · microsoft/vscode · GitHub | github.com"
+                [3]: https://github.com/microsoft/vscode/blob/main/extensions/typescript-language-features/package.json "vscode/package.json at main · microsoft/vscode · GitHub | github.com"
               call:
-                function: SetVsCodeSetting
-                parameters:
-                    setting: typescript.disableAutomaticTypeAcquisition
-                    jsonValue: >-
-                      true
+                -
+                  function: SetVsCodeSetting
+                  parameters:
+                      setting: js/ts.tsserver.automaticTypeAcquisition.enabled
+                      jsonValue: >-
+                        false
+                -
+                  function: SetVsCodeSetting
+                  parameters:
+                      setting: typescript.disableAutomaticTypeAcquisition
+                      jsonValue: >-
+                        true
             -
-              name: Disable Visual Studio Code Edit Sessions
+              name: Disable Visual Studio Code Cloud Changes (Edit Sessions)
               docs: |-
-                **Edit Sessions** is a Visual Studio Code feature that synchronizes uncommitted changes between
+                **Cloud Changes** is a Visual Studio Code feature that synchronizes uncommitted changes between
                 VS Code for the Web (e.g., GitHub Codespaces) and the Desktop version, storing data in the
-                Microsoft Cloud [1].
+                Microsoft Cloud [1]. It was called **Edit Sessions** before Visual Studio Code 1.74 [2].
 
-                This script disables **Edit Sessions** and its more granular subsettings like
-                `workbench.experimental.editSessions.autoStore`, `workbench.editSessions.autoResume`, and
-                `workbench.editSessions.continueOn` [2].
+                This script sets these settings to `off` [3]:
+
+                - `workbench.cloudChanges.autoResume`: reloading a window no longer resumes changes from the cloud.
+                - `workbench.cloudChanges.continueOn`: *Continue Working On* no longer asks you to sign in to store
+                  your changes in the cloud.
+                - `workbench.experimental.cloudChanges.autoStore`: closing a window does not store your changes in the
+                  cloud. This is the default.
+                - `workbench.editSessions.continueOn`: the older name of `workbench.cloudChanges.continueOn`, which
+                  Visual Studio Code still reads.
+
+                If you are already signed in to Cloud Changes, *Continue Working On* keeps storing your changes in the
+                cloud [3]. Sign out of Cloud Changes to stop this.
 
                 [1]: https://web.archive.org/web/20221029172502/https://github.com/microsoft/vscode-docs/blob/9a900b380e11530376104ffc83a004b82553728e/release-notes/v1_71.md#bring-your-changes-with-you-when-moving-across-development-environments "vscode-docs/v1_71.md at 9a900b380e11530376104ffc83a004b82553728e · microsoft/vscode-docs · GitHub | github.com"
-                [2]: https://web.archive.org/web/20221029172519/https://github.com/microsoft/vscode/blob/b891aa212a3644cc345d061c63a67ba51080cace/src/vs/workbench/contrib/editSessions/browser/editSessions.contribution.ts#L816-L877 "vscode/editSessions.contribution.ts at b891aa212a3644cc345d061c63a67ba51080cace · microsoft/vscode | github.com"
+                [2]: https://github.com/microsoft/vscode/blob/1.74.0/src/vs/workbench/contrib/editSessions/browser/editSessions.contribution.ts "vscode/editSessions.contribution.ts at 1.74.0 · microsoft/vscode · GitHub | github.com"
+                [3]: https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/editSessions/browser/editSessions.contribution.ts "vscode/editSessions.contribution.ts at main · microsoft/vscode · GitHub | github.com"
               call:
                 -
                   function: SetVsCodeSetting
                   parameters:
-                    setting: workbench.experimental.editSessions.enabled
+                    setting: workbench.cloudChanges.autoResume
                     jsonValue: >-
-                      false
+                      "off"
                 -
                   function: SetVsCodeSetting
                   parameters:
-                    setting: workbench.experimental.editSessions.autoStore
+                    setting: workbench.cloudChanges.continueOn
                     jsonValue: >-
-                      false
+                      "off"
                 -
                   function: SetVsCodeSetting
                   parameters:
-                    setting: workbench.editSessions.autoResume
+                    setting: workbench.experimental.cloudChanges.autoStore
                     jsonValue: >-
-                      false
+                      "off"
                 -
                   function: SetVsCodeSetting
                   parameters:
+                    # The old name of `workbench.cloudChanges.continueOn`. VS Code registers only the new name, but
+                    # its code still reads this one.
                     setting: workbench.editSessions.continueOn
                     jsonValue: >-
+                      "off"
+                    previousJsonValue: >-
                       false
-            -
-              category: Disable data sharing for Visual Studio Code "Settings Sync"
-              docs: |-
-                **Settings Sync** is a Visual Studio Code feature that synchronizes settings, keybindings,
-                and installed extensions across different machines [1]. This data is stored in the Microsoft
-                Cloud [1].
-
-                [1]: https://web.archive.org/web/20221029172856/https://github.com/microsoft/vscode-docs/blob/9a900b380e11530376104ffc83a004b82553728e/docs/editor/settings-sync.md "vscode-docs/settings-sync.md at main · microsoft/vscode-docs · GitHub | github.com"
-              children:
-                -
-                  name: Disable synchronization of Visual Studio Code keybindings
-                  docs: |-
-                    By default [1], Keyboard Shortcuts are synchronized across platforms [2].
-                    You can disable this by setting `settingsSync.keybindingsPerPlatform` to `false` [1] [2].
-
-                    [1]: https://web.archive.org/web/20221029172910/https://github.com/microsoft/vscode/blob/095ddabc52b82498ee7f718a34f9dd11d59099a8/src/vs/platform/userDataSync/common/userDataSync.ts#L58-L64 "vscode/userDataSync.ts at 095ddabc52b82498ee7f718a34f9dd11d59099a8 · microsoft/vscode · GitHub | github.com"
-                    [2]: https://web.archive.org/web/20221029172856/https://github.com/microsoft/vscode-docs/blob/9a900b380e11530376104ffc83a004b82553728e/docs/editor/settings-sync.md "vscode-docs/settings-sync.md at main · microsoft/vscode-docs · GitHub | github.com"
-                  call:
-                    function: SetVsCodeSetting
-                    parameters:
-                        setting: settingsSync.keybindingsPerPlatform
-                        jsonValue: >-
-                          false
       -
         name: Disable .NET telemetry
         recommend: standard
@@ -3482,6 +3927,7 @@ actions:
               value: '1'
       -
         name: Disable PowerShell Core telemetry
+        recommend: standard
         docs: |-
           PowerShell Core, a cross-platform (Windows, Linux, and macOS) automation and configuration
           tool/framework, incorporates a command-line shell, a related scripting language, and a
@@ -3784,7 +4230,8 @@ actions:
                 children:
                   -
                     name: Enable dynamic First-Party Isolation (dFPI)
-                    recommend: standard
+                    # No recommendation: this writes Firefox's default, so it only acts on a setting that you changed,
+                    # and it would loosen a stricter choice such as blocking all third-party cookies.
                     docs: |-
                       Dynamic First-Party Isolation, also known as dFPI, is an advanced privacy feature in Firefox. This feature commonly
                       referred to as:
@@ -3801,15 +4248,20 @@ actions:
                       By default, this feature is activated for all Firefox desktop users [5].
 
                       Within Firefox's settings, there's an option called `network.cookie.cookieBehavior` which governs how dFPI operates.
-                      This setting has three potential values [3]:
+                      These are its main values [3] [7]:
 
-                      - `5`: The browser will block known trackers and partition storage for third-party content.
+                      - `5`: The browser will block known trackers and partition storage for third-party content. This is the default [8].
                       - `4`: Only known trackers will be blocked without any partitioning of third-party storage.
+                      - `2`: All cookies are blocked.
+                      - `1`: All third-party cookies are blocked.
                       - `0`: All trackers and third-party content are allowed.
 
-                      This script sets the value to `5`, ensuring the highest level of privacy by blocking trackers and partitioning third-party
-                      storage. This aligns with recommended privacy practices because even if you choose the `4` value, the older First-Party
+                      This script sets the value to `5`, which blocks trackers and partitions third-party storage.
+                      This aligns with recommended privacy practices because even if you choose the `4` value, the older First-Party
                       Isolation (FPI) will still be active [6].
+
+                      > **Caution:** If you chose to block all third-party cookies (`1`) or all cookies (`2`), this script replaces your
+                      > choice with `5`, which is less strict.
 
                       [1]: https://web.archive.org/web/20231003094145/https://support.mozilla.org/en-US/kb/total-cookie-protection-and-website-breakage-faq "Total Cookie Protection and website breakage FAQ | Firefox Help"
                       [2]: https://web.archive.org/web/20231003094154/https://bugzilla.mozilla.org/show_bug.cgi?id=1746646 "1746646 - (tcp-mochitests) [meta] Make mochitests work with TCP enabled (cookieBehavior = 5) | bugzilla.mozilla.org"
@@ -3817,42 +4269,16 @@ actions:
                       [4]: https://web.archive.org/web/20231003094207/https://bugzilla.mozilla.org/show_bug.cgi?id=1649876#c5 "1649876 - Migrate FPI users to dFPI | bugzilla.mozilla.org"
                       [5]: https://web.archive.org/web/20231207105610/https://blog.mozilla.org/en/products/firefox/firefox-rolls-out-total-cookie-protection-by-default-to-all-users-worldwide/ "Firefox Rolls Out Total Cookie Protection By Default"
                       [6]: https://web.archive.org/web/20231003094350/https://bugzilla.mozilla.org/show_bug.cgi?id=1631676#c25 "1631676 - Disable dfpi when privacy.firstparty.isolate=true | bugzilla.mozilla.org"
+                      [7]: https://searchfox.org/firefox-main/source/netwerk/cookie/nsICookieService.idl "nsICookieService.idl - mozsearch | searchfox.org"
+                      [8]: https://searchfox.org/firefox-main/source/browser/app/profile/firefox.js "firefox.js - mozsearch | searchfox.org"
                     call:
                       function: AddFirefoxPrefs
                       parameters:
                         prefName: network.cookie.cookieBehavior
                         jsonValue: '5'
                   -
-                    name: Enable Firefox network partitioning
-                    # No recommendation: Firefox 141 and later ignore the preference and always partition network state.
-                    docs: |-
-                      Network partitioning is a method used by Firefox to enhance user privacy [1]. When enabled, each website you visit has its own
-                      isolated storage location, preventing it from accessing data from another website [1]. This limits the ability of websites to track
-                      users across multiple sites [1].
-
-                      Network Partitioning, formerly referred to as *cache partitioning* [2], is a subset of state partitioning [1]. While state partitioning
-                      deals with data like cookies, network partitioning deals with networking-related components, such as caches and connection pools [1].
-                      It ensures that these components are isolated to each website, further enhancing user privacy [1].
-
-                      Firefox has enabled network partitioning by default since version 85 [1]. Once enabled, network partitioning becomes permanent,
-                      meaning websites cannot bypass or weaken its restrictions [1].
-
-                      Network partitioning could be controlled with the `privacy.partition.network_state` preference [1].
-
-                      > **Note:** Firefox 141 removed this preference and always partitions network state [3]. The script only
-                      > matters for older Firefox versions; on current versions it writes a preference that Firefox ignores.
-
-                      [1]: https://web.archive.org/web/20230918172155/https://developer.mozilla.org/en-US/docs/Web/Privacy/State_Partitioning "State Partitioning - Privacy on the web | MDN"
-                      [2]: https://web.archive.org/web/20231003094417/https://bugzilla.mozilla.org/show_bug.cgi?id=1687569 "1687569 - cache partitioning causes web page saving extensions to waste more time and data | bugzilla.mozilla.org"
-                      [3]: https://bugzilla.mozilla.org/show_bug.cgi?id=1954293 "1954293 - Remove privacy.partition.network_state | bugzilla.mozilla.org"
-                    call:
-                      function: AddFirefoxPrefs
-                      parameters:
-                        prefName: privacy.partition.network_state
-                        jsonValue: 'true'
-                  -
                     name: Disable outdated Firefox First-Party Isolation (FPI)
-                    recommend: strict
+                    # No recommendation: this writes Firefox's default, so it only acts on a setting that you changed.
                     docs: |-
                       First-party isolation (FPI) helps in preventing third parties from tracking users across multiple websites [1] [2]. This is sometimes
                       referred to as "double keying" (double-keying) [1] or supercookies [1] [2].
@@ -3878,21 +4304,28 @@ actions:
                         prefName: privacy.firstparty.isolate
                         jsonValue: 'false'
               -
-                name: Enable Firefox tracking protection
-                recommend: standard
+                name: Enable Firefox tracking protection in all windows (may break some websites)
+                recommend: strict
                 docs: |-
                   Firefox provides an option for Enhanced Tracking Protection [1], which blocks trackers that
-                  gather information about your browsing behavior without disrupting site functionality [1].
+                  gather information about your browsing behavior [1].
                   This feature also includes protections against harmful scripts such as malware that drain
                   your battery [1].
 
-                  This script enables the `privacy.trackingprotection.enabled` preference [1][2].
+                  By default, Firefox blocks tracking content only in private windows [3]. This script enables the
+                  `privacy.trackingprotection.enabled` preference [1][2], which blocks it in all windows.
+
+                  > **Caution:** Some websites may not load fully. Embedded posts from X and TikTok, and Disqus comments,
+                  > can be replaced by a placeholder that you must click to load [4]. To turn the protection off for one
+                  > website, use the shield icon in the address bar [1].
 
                   Note: If you are already using an ad blocker with the correct lists, tracking protection might
                   be redundant.
 
                   [1]: https://web.archive.org/web/20221025195851/https://support.mozilla.org/en-US/kb/enhanced-tracking-protection-firefox-desktop "Security/Tracking protection - MozillaWiki | support.mozilla.org"
                   [2]: https://web.archive.org/web/20221025195843/https://wiki.mozilla.org/Security/Tracking_protection#Prefs "Enhanced Tracking Protection in Firefox for desktop | Firefox Help | wiki.mozilla.org"
+                  [3]: https://searchfox.org/firefox-main/source/modules/libpref/init/StaticPrefList.yaml "StaticPrefList.yaml - mozsearch | searchfox.org"
+                  [4]: https://github.com/mozilla-firefox/firefox/blob/main/browser/extensions/webcompat/data/shims.js "firefox/browser/extensions/webcompat/data/shims.js at main · mozilla-firefox/firefox | github.com"
                 call:
                   function: AddFirefoxPrefs
                   parameters:
@@ -3900,7 +4333,8 @@ actions:
                     jsonValue: 'true'
               -
                 name: Enable Firefox anti-fingerprinting (may break some websites)
-                recommend: strict
+                # No recommendation: YouTube can stop playing after about a minute with this preference (Mozilla bug
+                # 2101361), and Mozilla advises most users to use the built-in fingerprinting protection instead.
                 docs: |-
                   Fingerprinting Protection is a heavily developed experimental feature in Firefox [1].
                   As part of a project to integrate features from the Tor Browser, Mozilla launched an
@@ -3912,10 +4346,18 @@ actions:
                   As an experimental feature, it might cause some website breakages [2], such as impacting web
                   speech functionality [3] and favicons [4].
 
+                  > **Caution:** Websites see your time zone as UTC [5]. As of December 2026, YouTube playback can stop
+                  > after about a minute because of this [5].
+
+                  Mozilla advises most users to use the fingerprinting protection in Enhanced Tracking Protection
+                  instead [6].
+
                   [1]: https://web.archive.org/web/20221025201025/https://support.mozilla.org/en-US/kb/firefox-protection-against-fingerprinting "Firefox's protection against fingerprinting | Firefox Help | support.mozilla.org"
                   [2]: https://web.archive.org/web/20221025162743/https://wiki.archlinux.org/title/Firefox/Privacy#Anti-fingerprinting "Firefox/Privacy - ArchWiki | wiki.archlinux.org"
                   [3]: https://web.archive.org/web/20221025201301/https://bugzilla.mozilla.org/show_bug.cgi?id=1636707 "1636707 - Web speech functionality disabled if privacy.resistFingerprinting is set to true | bugzilla.mozilla.org"
                   [4]: https://web.archive.org/web/20221025201422/https://bugzilla.mozilla.org/show_bug.cgi?id=1452391#c5 "1452391 - PNG favicons show up as white square when privacy.resistFingerprinting is enabled | bugzilla.mozilla.org"
+                  [5]: https://bugzilla.mozilla.org/show_bug.cgi?id=2101361 "2101361 - privacy.resistFingerprinting breaks youtube playback after one minute from beginning due to timezone spoofing (JSDateTimeUTC) | bugzilla.mozilla.org"
+                  [6]: https://support.mozilla.org/en-US/kb/resist-fingerprinting "Resist Fingerprinting | Firefox Help | support.mozilla.org"
                 call:
                   function: AddFirefoxPrefs
                   parameters:
@@ -3953,6 +4395,30 @@ actions:
                   parameters:
                     prefName: media.peerconnection.ice.default_address_only
                     jsonValue: 'true'
+              -
+                name: Enable Global Privacy Control in Firefox
+                recommend: standard
+                docs: |-
+                  This script makes Firefox tell every website that you do not want your data to be sold or shared.
+
+                  Global Privacy Control (GPC) is a signal that the browser sends with each request, as the `Sec-GPC` header
+                  [1]. Laws in some places, such as the California Consumer Privacy Act, require websites to respect it [2].
+
+                  The script sets `privacy.globalprivacycontrol.enabled` to `true`. Restart Firefox to apply it. By default,
+                  Firefox sends the signal in private windows, but not in normal windows [3].
+
+                  The signal is a request. It does not block trackers by itself.
+
+                  If you do not run this script, Firefox sends this signal only in private windows.
+
+                  [1]: https://web.archive.org/web/20261221083137/https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-GPC "Sec-GPC header - HTTP | MDN | developer.mozilla.org"
+                  [2]: https://web.archive.org/web/20261224040046/https://globalprivacycontrol.org/ "Global Privacy Control | globalprivacycontrol.org"
+                  [3]: https://github.com/mozilla-firefox/firefox/blob/release/browser/app/profile/firefox.js "firefox/browser/app/profile/firefox.js at release · mozilla-firefox/firefox | github.com"
+                call:
+                  function: AddFirefoxPrefs
+                  parameters:
+                    prefName: privacy.globalprivacycontrol.enabled
+                    jsonValue: 'true'
           -
             category: Disable Firefox telemetry
             docs: |-
@@ -3982,6 +4448,10 @@ actions:
                   The script halts all data transmitted from Firefox to Mozilla via Telemetry [2], preventing
                   Firefox from sending technical and interaction data to Mozilla [3].
 
+                  Firefox also sends a separate daily usage ping, which helps Mozilla to estimate active users [5]. It
+                  has its own setting, "Send daily usage ping to Mozilla" [5]. This script turns it off with the
+                  `datareporting.usage.uploadEnabled` preference [6].
+
                   For reasons of military security, it's recommended by the U.S. government (NIST 800-53) that
                   this data collection is disabled [4].
 
@@ -3989,39 +4459,19 @@ actions:
                   [2]: https://web.archive.org/web/20221015103136/https://bugzilla.mozilla.org/show_bug.cgi?id=1195552#c4
                   [3]: https://web.archive.org/web/20221015102419/https://bugzilla.mozilla.org/show_bug.cgi?id=1422689#c1
                   [4]: https://web.archive.org/web/20221015103404/https://www.stigviewer.com/stig/mozilla_firefox/2019-01-02/finding/V-79053
+                  [5]: https://github.com/mozilla-firefox/firefox/blob/main/browser/locales/en-US/browser/preferences/preferences.ftl "firefox/browser/locales/en-US/browser/preferences/preferences.ftl at main · mozilla-firefox/firefox · GitHub | github.com"
+                  [6]: https://github.com/mozilla-firefox/firefox/blob/main/toolkit/components/telemetry/app/UsageReporting.sys.mjs "firefox/toolkit/components/telemetry/app/UsageReporting.sys.mjs at main · mozilla-firefox/firefox · GitHub | github.com"
                 call:
-                  function: AddFirefoxPrefs
-                  parameters:
-                    prefName: datareporting.healthreport.uploadEnabled
-                    jsonValue: 'false'
-              -
-                name: Disable detailed telemetry collection in Firefox
-                recommend: standard
-                docs: |-
-                  This script disables the `toolkit.telemetry.enabled` preference, which controls whether the
-                  Telemetry module is enabled [1].
-
-                  It's configured to be enabled in nightly, aurora, beta, or default (developer) builds.
-                  In release builds, however, it's set to false [1]. This setting is hard-coded into the C++
-                  code to prevent easy disabling [2]. Developers have been approached about this issue, but
-                  have rejected proposals to unlock it [3].
-
-                  Mozilla's plan is to deprecate this setting eventually, followed by removal [1].
-
-                  This preference controls telemetry verbosity and configures Firefox to collect less data [3].
-
-                  For reasons of military security, the U.S. government (NIST 800-53) recommends disabling this
-                  setting [4].
-
-                  [1]: https://web.archive.org/web/20221015102124/https://firefox-source-docs.mozilla.org/toolkit/components/telemetry/internals/preferences.html "Preferences and Defines | Firefox Source Docs documentation | firefox-source-docs.mozilla.org"
-                  [2]: https://web.archive.org/web/20221015102338/https://searchfox.org/mozilla-central/source/modules/libpref/Preferences.cpp#3213
-                  [3]: https://web.archive.org/web/20221015102419/https://bugzilla.mozilla.org/show_bug.cgi?id=1422689#c1
-                  [4]: https://web.archive.org/web/20221015102604/https://stigviewer.com/stig/mozilla_firefox/2020-12-10/finding/V-223170
-                call:
-                  function: AddFirefoxPrefs
-                  parameters:
-                    prefName: toolkit.telemetry.enabled
-                    jsonValue: 'false'
+                  -
+                    function: AddFirefoxPrefs
+                    parameters:
+                      prefName: datareporting.healthreport.uploadEnabled
+                      jsonValue: 'false'
+                  -
+                    function: AddFirefoxPrefs
+                    parameters:
+                      prefName: datareporting.usage.uploadEnabled
+                      jsonValue: 'false'
               -
                 name: Disable archiving of Firefox telemetry
                 recommend: standard
@@ -4039,69 +4489,6 @@ actions:
                   parameters:
                     prefName: toolkit.telemetry.archive.enabled
                     jsonValue: 'false'
-              -
-                category: Disable Firefox telemetry logs
-                docs: |-
-                  Firefox logs telemetry information in various locations, such as the console and `stdout` [1].
-                  This logged information reveals details about your usage pattern.
-
-                  [1]: https://web.archive.org/web/20221015102124/https://firefox-source-docs.mozilla.org/toolkit/components/telemetry/internals/preferences.html "Preferences and Defines | Firefox Source Docs documentation | firefox-source-docs.mozilla.org"
-                children:
-                  -
-                    name: Minimize Firefox telemetry logging verbosity
-                    recommend: standard
-                    docs: |-
-                      This script sets the `toolkit.telemetry.log.level` preference to the least verbosity to minimize logs.
-                      This preference adjusts the telemetry logging verbosity as per `Log.jsm` [1].
-                      By default, logging is restricted to the console service [1].
-                      It displays telemetry information in the browser console [2] and can be used to monitor telemetry activity
-                      in the JavaScript console [3]. This process is also referred to as telemetry tracing [4].
-
-                      The output can be accessed via the DevTools console [4], navigable through the menu by selecting
-                      "Tools" => "Developer Tools" => "Error Console" (CTRL+SHIFT+J).
-
-                      The available verbosity levels, in descending order, are `Trace`, `Debug`, `Config`, `Info`, `Warn` (default),
-                      `Error`, and `Fatal` [1].
-
-                      [1]: https://web.archive.org/web/20221015102124/https://firefox-source-docs.mozilla.org/toolkit/components/telemetry/internals/preferences.html "Preferences and Defines | Firefox Source Docs documentation | firefox-source-docs.mozilla.org"
-                      [2]: https://web.archive.org/web/20221029134403/https://firefox-source-docs.mozilla.org/toolkit/components/telemetry/start/index.html "Getting started | Firefox Source Docs documentation | firefox-source-docs.mozilla.org"
-                      [3]: https://web.archive.org/web/20221025154541/https://hg.mozilla.org/comm-central/rev/f8a6cf1ee08f8223c36bb92414e29734d8d6c9d9 "comm-central: changeset 28531:f8a6cf1ee08f8223c36bb92414e29734d8d6c9d9 | hg.mozilla.org"
-                      [4]: https://web.archive.org/web/20221025154517/https://hg.mozilla.org/comm-central/file/tip/mail/components/telemetry/README.md#l81 "comm-central: mail/components/telemetry/README.md@a2958dfb3462eac068cb1a2c75c5213fc4808b1a | hg.mozilla.org"
-                    call:
-                      function: AddFirefoxPrefs
-                      parameters:
-                        prefName: toolkit.telemetry.log.level
-                        jsonValue: >-
-                          "Fatal"
-                  -
-                    name: Disable Firefox telemetry log output
-                    recommend: standard
-                    docs: |-
-                      This script adjusts the `toolkit.telemetry.log.dump` setting to its most restricted value.
-                      This preference controls whether to dump telemetry log messages to `stdout` [1].
-
-                      [1]: https://web.archive.org/web/20221015102124/https://firefox-source-docs.mozilla.org/toolkit/components/telemetry/internals/preferences.html "Preferences and Defines | Firefox Source Docs documentation | firefox-source-docs.mozilla.org"
-                    call:
-                      function: AddFirefoxPrefs
-                      parameters:
-                        prefName: toolkit.telemetry.log.dump
-                        jsonValue: >-
-                          "Fatal"
-              -
-                name: Clear Firefox telemetry user ID
-                recommend: standard
-                docs: |-
-                  Firefox uses `toolkit.telemetry.cachedClientID` as an identifier for the client and/or the user [1] [2] [3].
-                  This ID is static and is used to identify the user [3].
-
-                  [1]: https://web.archive.org/web/20221025162743/https://wiki.archlinux.org/title/Firefox/Privacy "Firefox/Privacy - ArchWiki | wiki.archlinux.org"
-                  [2]: https://web.archive.org/web/20221025163051/https://hg.mozilla.org/mozilla-central/file/tip/toolkit/components/telemetry/app/TelemetryUtils.jsm#l101 "mozilla-central: toolkit/components/telemetry/app/TelemetryUtils.jsm@41ff1810fc5e1ee4ccdea2f1f81fcfc6d04d0fa1"
-                  [3]: https://web.archive.org/web/20221025163051/https://hg.mozilla.org/mozilla-central/file/tip/toolkit/components/telemetry/app/TelemetryUtils.jsm#l29 "mozilla-central: toolkit/components/telemetry/app/TelemetryUtils.jsm@41ff1810fc5e1ee4ccdea2f1f81fcfc6d04d0fa1"
-                call:
-                  function: AddFirefoxPrefs
-                  parameters:
-                    prefName: toolkit.telemetry.cachedClientID
-                    jsonValue: '""'
               -
                 category: Disable Firefox telemetry pings
                 docs: |-
@@ -4180,6 +4567,7 @@ actions:
                         jsonValue: 'false'
                   -
                     name: Disable Firefox update ping
+                    # Remove this script when support for Firefox ESR 153 ends: Firefox 157 removed the ping.
                     recommend: standard
                     docs: |-
                       This script disables the `update` ping sent from Firefox Desktop.
@@ -4190,36 +4578,15 @@ actions:
                       This script sets the `toolkit.telemetry.updatePing.enabled` preference to disabled,
                       which turns off the "update" ping associated with browser updates [2].
 
+                      Firefox 157 and later no longer send this ping, so this script only matters for Firefox ESR 153 [3].
+
                       [1]: https://web.archive.org/web/20221025174136/https://firefox-source-docs.mozilla.org/toolkit/components/telemetry/data/update-ping.html "“update” ping | Firefox Source Docs documentation | firefox-source-docs.mozilla.org"
                       [2]: https://web.archive.org/web/20221015102124/https://firefox-source-docs.mozilla.org/toolkit/components/telemetry/internals/preferences.html "Preferences and Defines | Firefox Source Docs documentation | firefox-source-docs.mozilla.org"
+                      [3]: https://github.com/mozilla-firefox/firefox/blob/esr153/toolkit/components/telemetry/pings/UpdatePing.sys.mjs "firefox/toolkit/components/telemetry/pings/UpdatePing.sys.mjs at esr153 · mozilla-firefox/firefox · GitHub | github.com"
                     call:
                       function: AddFirefoxPrefs
                       parameters:
                         prefName: toolkit.telemetry.updatePing.enabled
-                        jsonValue: 'false'
-                  -
-                    name: Disable Firefox prio ping
-                    recommend: standard
-                    docs: |-
-                      This script disables the `prio` ping sent from Firefox Desktop.
-
-                      The ping is submitted at least once a day for sessions that last longer than 24 hours [1],
-                      and it is enabled by default [2].
-
-                      It sends **Origin Telemetry** [1], which allows Mozilla to get precise counts of how
-                      many Firefox clients perform certain activities on specific origins without revealing
-                      which clients were doing which things on which origins [3].
-
-                      This script sets the `toolkit.telemetry.prioping.enabled` preference to disabled, which
-                      turns off the `prio` ping [2].
-
-                      [1]: https://web.archive.org/web/20221025174031/https://firefox-source-docs.mozilla.org/toolkit/components/telemetry/data/prio-ping.html "“prio” ping | Firefox Source Docs documentation | firefox-source-docs.mozilla.org"
-                      [2]: https://web.archive.org/web/20221015102124/https://firefox-source-docs.mozilla.org/toolkit/components/telemetry/internals/preferences.html "Preferences and Defines | Firefox Source Docs documentation | firefox-source-docs.mozilla.org"
-                      [3]: https://web.archive.org/web/20221025174037/https://firefox-source-docs.mozilla.org/toolkit/components/telemetry/collection/origin.html#origintelemetry "Origin Telemetry | Firefox Source Docs documentation | firefox-source-docs.mozilla.org"
-                    call:
-                      function: AddFirefoxPrefs
-                      parameters:
-                        prefName: toolkit.telemetry.prioping.enabled
                         jsonValue: 'false'
           -
             name: Disable connection tests (breaks automatic Wi-Fi login)
@@ -4255,6 +4622,283 @@ actions:
                 prefName: network.captive-portal-service.enabled
                 jsonValue: 'false'
           -
+            name: Disable Firefox studies
+            recommend: standard
+            docs: |-
+              This script stops Firefox from taking part in studies.
+
+              In a study, Mozilla changes features or settings in some copies of Firefox and measures the effect. Firefox
+              takes part unless you turn this off [1].
+
+              The script sets `app.shield.optoutstudies.enabled` to `false`, which is the preference behind the option in
+              the settings of Firefox [1]. Restart Firefox to apply it. Older guides name `app.normandy.enabled` instead.
+              That preference no longer controls studies.
+
+              Mozilla can still turn on finished features gradually, which Firefox handles separately from studies [1].
+
+              If you do not run this script, Firefox can install and run studies while it is also allowed to send
+              technical and interaction data [1].
+
+              [1]: https://github.com/mozilla-firefox/firefox/blob/release/toolkit/components/nimbus/ExperimentAPI.sys.mjs "firefox/toolkit/components/nimbus/ExperimentAPI.sys.mjs at release · mozilla-firefox/firefox | github.com"
+            call:
+              function: AddFirefoxPrefs
+              parameters:
+                prefName: app.shield.optoutstudies.enabled
+                jsonValue: 'false'
+          -
+            name: Disable Firefox extension and feature recommendations
+            recommend: standard
+            docs: |-
+              This script stops Firefox from recommending extensions and features while you browse.
+
+              Firefox can suggest an extension or one of its own features based on the pages you visit. The matching runs
+              inside the browser. The preferences for both are on by default [1], and Mozilla's policy for messages to
+              users changes the same ones [2].
+
+              This script sets the preferences below to `false`. Restart Firefox to apply them.
+
+              - `browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons`: extensions [1] [2].
+              - `browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features`: features [1] [2].
+
+              If you do not run this script, Firefox keeps showing these recommendations.
+
+              [1]: https://github.com/mozilla-firefox/firefox/blob/release/browser/app/profile/firefox.js "firefox/browser/app/profile/firefox.js at release · mozilla-firefox/firefox | github.com"
+              [2]: https://web.archive.org/web/20261219063527/https://firefox-admin-docs.mozilla.org/reference/policies/usermessaging/ "UserMessaging | Firefox for Enterprise | firefox-admin-docs.mozilla.org"
+            call:
+              -
+                function: AddFirefoxPrefs
+                parameters:
+                  prefName: browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons
+                  jsonValue: 'false'
+              -
+                function: AddFirefoxPrefs
+                parameters:
+                  prefName: browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features
+                  jsonValue: 'false'
+          -
+            name: Disable Firefox sponsored content on the new tab page
+            recommend: standard
+            docs: |-
+              This script removes advertisements from the home page and the new tab page of Firefox.
+
+              Firefox shows sponsored shortcuts and sponsored stories there [1]. Both are on by default [2]. Mozilla
+              collects data about these advertisements, such as how often they are seen and clicked, and may share it with
+              its advertising partners in aggregated or de-identified form [3].
+
+              This script sets the preferences below to `false`. Restart Firefox to apply them.
+
+              - `browser.newtabpage.activity-stream.showSponsoredTopSites`: sponsored shortcuts [1] [2].
+              - `browser.newtabpage.activity-stream.showSponsored`: sponsored stories [1] [2].
+              - `browser.newtabpage.activity-stream.showSponsoredCheckboxes`: the "Support Firefox" switch above both of
+                them in the settings [2].
+
+              Your own shortcuts, recent activity and other stories stay.
+
+              If you do not run this script, Firefox keeps showing advertisements where Mozilla offers them.
+
+              [1]: https://web.archive.org/web/20261223172721/https://firefox-admin-docs.mozilla.org/reference/policies/firefoxhome/ "FirefoxHome | Firefox for Enterprise | firefox-admin-docs.mozilla.org"
+              [2]: https://github.com/mozilla-firefox/firefox/blob/release/browser/extensions/newtab/lib/ActivityStream.sys.mjs "firefox/browser/extensions/newtab/lib/ActivityStream.sys.mjs at release · mozilla-firefox/firefox | github.com"
+              [3]: https://web.archive.org/web/20261223032545/https://www.mozilla.org/en-US/privacy/firefox/ "Firefox Privacy Notice | mozilla.org"
+            call:
+              -
+                function: AddFirefoxPrefs
+                parameters:
+                  prefName: browser.newtabpage.activity-stream.showSponsoredTopSites
+                  jsonValue: 'false'
+              -
+                function: AddFirefoxPrefs
+                parameters:
+                  prefName: browser.newtabpage.activity-stream.showSponsored
+                  jsonValue: 'false'
+              -
+                function: AddFirefoxPrefs
+                parameters:
+                  prefName: browser.newtabpage.activity-stream.showSponsoredCheckboxes
+                  jsonValue: 'false'
+          -
+            name: Disable Firefox sponsored address bar suggestions
+            recommend: standard
+            docs: |-
+              This script removes advertisements from the suggestions in the Firefox address bar.
+
+              Firefox Suggest adds suggestions from Mozilla and its partners to the address bar. Mozilla turns it on by
+              default in some countries [1]. Some of these suggestions are advertisements.
+
+              The script sets `browser.urlbar.suggest.quicksuggest.sponsored` to `false` [1] [2]. Restart Firefox to apply
+              it.
+
+              > **Note:** Firefox treats the weather and the local businesses from Yelp as sponsored suggestions, so they
+              > disappear from the address bar too [3] [4].
+
+              Suggestions from your bookmarks, history and open tabs stay.
+
+              If you do not run this script, Firefox can show advertisements while you type in the address bar.
+
+              [1]: https://github.com/mozilla-firefox/firefox/blob/release/browser/components/urlbar/QuickSuggest.sys.mjs "firefox/browser/components/urlbar/QuickSuggest.sys.mjs at release · mozilla-firefox/firefox | github.com"
+              [2]: https://web.archive.org/web/20261219065343/https://firefox-admin-docs.mozilla.org/reference/policies/firefoxsuggest/ "FirefoxSuggest | Firefox for Enterprise | firefox-admin-docs.mozilla.org"
+              [3]: https://github.com/mozilla-firefox/firefox/blob/release/browser/components/urlbar/private/WeatherSuggestions.sys.mjs "firefox/browser/components/urlbar/private/WeatherSuggestions.sys.mjs at release · mozilla-firefox/firefox | github.com"
+              [4]: https://github.com/mozilla-firefox/firefox/blob/release/browser/components/urlbar/private/YelpSuggestions.sys.mjs "firefox/browser/components/urlbar/private/YelpSuggestions.sys.mjs at release · mozilla-firefox/firefox | github.com"
+            call:
+              function: AddFirefoxPrefs
+              parameters:
+                prefName: browser.urlbar.suggest.quicksuggest.sponsored
+                jsonValue: 'false'
+          -
+            name: Disable Firefox online address bar suggestions (removes live stock, sports and flight results)
+            recommend: strict
+            docs: |-
+              This script stops Firefox from sending what you type in the address bar to Mozilla.
+
+              With online suggestions, Firefox sends the text you type to a Mozilla server while you type it, and shows
+              the suggestions that the server returns [1] [2]. It uses Oblivious HTTP, which hides your IP address from
+              the server [3], but the text itself still leaves your computer. As of Firefox 162, Mozilla offers this only
+              in the United States [1].
+
+              The script sets `browser.urlbar.quicksuggest.online.enabled` to `false`, so that Firefox only uses
+              suggestions that are stored on your computer [1] [2]. Restart Firefox to apply it.
+
+              > **Consideration:** The address bar no longer shows live results, such as stock prices, sports scores and
+              > the status of flights [4]. Firefox may show an offer to turn them on again.
+
+              Suggestions from your bookmarks, history and open tabs stay. What you type can still go to your search
+              engine, which *Disable Firefox search suggestions* turns off.
+
+              If you do not run this script, Firefox can send what you type to Mozilla where online suggestions are
+              available.
+
+              [1]: https://github.com/mozilla-firefox/firefox/blob/release/browser/components/urlbar/QuickSuggest.sys.mjs "firefox/browser/components/urlbar/QuickSuggest.sys.mjs at release · mozilla-firefox/firefox | github.com"
+              [2]: https://web.archive.org/web/20261219065343/https://firefox-admin-docs.mozilla.org/reference/policies/firefoxsuggest/ "FirefoxSuggest | Firefox for Enterprise | firefox-admin-docs.mozilla.org"
+              [3]: https://github.com/mozilla-firefox/firefox/blob/release/browser/app/profile/firefox.js "firefox/browser/app/profile/firefox.js at release · mozilla-firefox/firefox | github.com"
+              [4]: https://github.com/mozilla-firefox/firefox/blob/release/browser/components/urlbar/private/RealtimeSuggestProvider.sys.mjs "firefox/browser/components/urlbar/private/RealtimeSuggestProvider.sys.mjs at release · mozilla-firefox/firefox | github.com"
+            call:
+              function: AddFirefoxPrefs
+              parameters:
+                prefName: browser.urlbar.quicksuggest.online.enabled
+                jsonValue: 'false'
+          -
+            name: Disable Firefox search suggestions (removes search suggestions in the address bar)
+            recommend: strict
+            docs: |-
+              This script stops Firefox from sending what you type to your search engine before you press Enter.
+
+              To suggest searches, Firefox sends the text you type in the address bar and the search bar to your default
+              search engine while you type it. The preference `browser.search.suggest.enabled` controls this and is on by
+              default [1]. This script sets it to `false`. Restart Firefox to apply it.
+
+              > **Consideration:** Firefox no longer suggests popular searches. Suggestions from your bookmarks, history
+              > and open tabs stay.
+
+              If you do not run this script, your search engine receives what you type, even if you never start the
+              search.
+
+              [1]: https://github.com/mozilla-firefox/firefox/blob/release/modules/libpref/init/all.js "firefox/modules/libpref/init/all.js at release · mozilla-firefox/firefox | github.com"
+            call:
+              function: AddFirefoxPrefs
+              parameters:
+                prefName: browser.search.suggest.enabled
+                jsonValue: 'false'
+          -
+            name: Disable AI features in Firefox (removes the AI chatbot, link summaries and tab suggestions)
+            recommend: strict
+            docs: |-
+              This script turns off the AI features of Firefox, and blocks new ones that Mozilla adds later.
+
+              Firefox has one main switch for its AI features and separate switches for each of them [1] [2]. This script
+              sets the preferences below. Restart Firefox to apply them.
+
+              - `browser.ai.control.default` to `"blocked"`: the main switch. It sets the default for all AI features [1],
+                so it also covers features added later. It blocks Smart Window, generated widgets and the built-in speech
+                recognition as well [1].
+              - `extensions.ml.enabled` to `false`: the AI interface for extensions [2].
+              - `browser.ml.linkPreview.enabled` to `false`: summaries of linked pages [3].
+              - `browser.tabs.groups.smart.userEnabled` to `false`: suggested tab groups and names [3].
+              - `pdfjs.enableAltText` to `false`: generated descriptions for images that you add to PDF files [3].
+              - `browser.ml.chat.enabled` [3] and `browser.ml.chat.page` [4] to `false`: the AI chatbot in the sidebar and
+                its menu entries. The chatbot sends the text and pages you choose to the company you select [4].
+
+              Firefox counts page translation as an AI feature too. It runs on your computer and does not send pages to a
+              server, so this script keeps it with `browser.ai.control.translations` set to `"available"`.
+
+              > **Caution:** The AI chatbot, link previews, suggested tab groups and generated image descriptions
+              > disappear. Websites can no longer use the speech recognition built into Firefox, for example for voice
+              > typing.
+
+              If you do not run this script, Firefox offers these features, and new AI features can appear with updates.
+
+              [1]: https://web.archive.org/web/20261219062320/https://firefox-admin-docs.mozilla.org/reference/policies/aicontrols/ "AIControls | Firefox for Enterprise | firefox-admin-docs.mozilla.org"
+              [2]: https://github.com/mozilla-firefox/firefox/blob/release/browser/components/preferences/config/aiFeatures.mjs "firefox/browser/components/preferences/config/aiFeatures.mjs at release · mozilla-firefox/firefox | github.com"
+              [3]: https://github.com/mozilla-firefox/firefox/blob/release/browser/components/preferences/OnDeviceModelManager.mjs "firefox/browser/components/preferences/OnDeviceModelManager.mjs at release · mozilla-firefox/firefox | github.com"
+              [4]: https://github.com/mozilla-firefox/firefox/blob/release/browser/components/genai/GenAI.sys.mjs "firefox/browser/components/genai/GenAI.sys.mjs at release · mozilla-firefox/firefox | github.com"
+            call:
+              -
+                function: AddFirefoxPrefs
+                parameters:
+                  prefName: browser.ai.control.default
+                  jsonValue: '"blocked"'
+              -
+                function: AddFirefoxPrefs
+                parameters:
+                  prefName: browser.ai.control.translations
+                  jsonValue: '"available"'
+              -
+                function: AddFirefoxPrefs
+                parameters:
+                  prefName: browser.ml.chat.enabled
+                  jsonValue: 'false'
+              -
+                function: AddFirefoxPrefs
+                parameters:
+                  prefName: browser.ml.chat.page
+                  jsonValue: 'false'
+              -
+                function: AddFirefoxPrefs
+                parameters:
+                  prefName: browser.ml.linkPreview.enabled
+                  jsonValue: 'false'
+              -
+                function: AddFirefoxPrefs
+                parameters:
+                  prefName: browser.tabs.groups.smart.userEnabled
+                  jsonValue: 'false'
+              -
+                function: AddFirefoxPrefs
+                parameters:
+                  prefName: pdfjs.enableAltText
+                  jsonValue: 'false'
+              -
+                function: AddFirefoxPrefs
+                parameters:
+                  prefName: extensions.ml.enabled
+                  jsonValue: 'false'
+          -
+            name: Enable HTTPS-Only Mode in Firefox (warns before opening sites without HTTPS)
+            recommend: strict
+            docs: |-
+              This script makes Firefox use encrypted connections for all websites, and ask you before it opens one
+              without encryption.
+
+              HTTPS encrypts what you send to and receive from a website. Without it, others on your network and your
+              internet provider can read and change the pages. HTTPS-Only Mode upgrades all connections to HTTPS and shows
+              a warning when a website does not support it [1].
+
+              The script sets `dom.security.https_only_mode` to `true`. The mode is off by default [2]. Restart Firefox to
+              apply the change.
+
+              > **Consideration:** Some old websites have no HTTPS. Firefox shows a warning page for them, where you can
+              > choose to continue. The same happens with devices in your home, such as routers and printers, if you open
+              > them by name. Addresses such as `192.168.1.1` open without a warning, because the mode leaves out local IP
+              > addresses [2].
+
+              If you do not run this script, Firefox can open pages without encryption and without asking you.
+
+              [1]: https://web.archive.org/web/20261219064554/https://firefox-admin-docs.mozilla.org/reference/policies/httpsonlymode/ "HttpsOnlyMode | Firefox for Enterprise | firefox-admin-docs.mozilla.org"
+              [2]: https://github.com/mozilla-firefox/firefox/blob/release/modules/libpref/init/StaticPrefList.yaml "firefox/modules/libpref/init/StaticPrefList.yaml at release · mozilla-firefox/firefox | github.com"
+            call:
+              function: AddFirefoxPrefs
+              parameters:
+                prefName: dom.security.https_only_mode
+                jsonValue: 'true'
+          -
             category: Disable Firefox Phishing Protection (Safe Browsing) (decreases security)
             docs: |-
               Firefox's Safe Browsing feature, now referred to as Phishing Protection, is still internally
@@ -4282,28 +4926,6 @@ actions:
               [2]: https://web.archive.org/web/20221025193000/https://support.mozilla.org/en-US/kb/how-does-phishing-and-malware-protection-work#w_what-information-is-sent-to-mozilla-or-its-partners-when-phishing-and-malware-protection-is-enabled
               [3]: https://web.archive.org/web/20221025192516/https://www.usnews.com/opinion/articles/2016-06-22/google-is-the-worlds-biggest-censor-and-its-power-must-be-regulated "Google Is the World's Biggest Censor and Its Power Must Be Regulated | usnews.com"
             children:
-              -
-                name: Disable blocking of unstable plugins in Firefox
-                docs: |-
-                  This script sets `browser.safebrowsing.blockedURIs.enabled` to 'false', thereby disabling plugin
-                  stability blocking [1].
-
-                  Disabling this feature might have mixed implications:
-
-                  - Disabling the blocking of unstable plugins can potentially expose the user to vulnerabilities associated with these plugins.
-                  These plugins may include malware, which would compromise user privacy and data.
-                  - It removes the need for data communication via Mozilla servers `addons.mozilla.org` for list retrieval [2]. This feature requires
-                  frequent requests to download large amount of data.
-
-                  If this blocking is removed, the user should be knowledgeable about the potential risks and will take precautions.
-
-                  [1]: https://web.archive.org/web/20221026164502/https://wiki.mozilla.org/Security/Safe_Browsing#Prefs "Security/Safe Browsing - MozillaWiki | wiki.mozilla.org"
-                  [2]: https://web.archive.org/web/20230811024650/https://blog.mozilla.org/addons/2020/08/24/introducing-a-scalable-add-ons-blocklist/ "Introducing a scalable add-ons blocklist | Mozilla Add-ons Community Blog"
-                call:
-                  function: AddFirefoxPrefs
-                  parameters:
-                    prefName: browser.safebrowsing.blockedURIs.enabled
-                    jsonValue: 'false'
               -
                 name: Disable Firefox application reputation checks for downloads
                 docs: |-
@@ -4421,6 +5043,232 @@ actions:
               parameters:
                 policyName: BackgroundModeEnabled
                 jsonValue: 'false'
+          -
+            name: Disable Chrome visited page reporting
+            recommend: standard
+            docs: |-
+              This script stops Chrome from sending the addresses of the pages you visit to Google to improve searches and
+              browsing.
+
+              The option "Make searches and browsing better" sends the URLs of pages you visit to Google. Setting the
+              `UrlKeyedAnonymizedDataCollectionEnabled` policy to `false` turns this collection off, and you can no longer
+              turn it on in the settings [1].
+
+              Safe Browsing is a separate feature and keeps protecting you.
+
+              If you do not run this script, Chrome sends these addresses whenever the option is on.
+
+              [1]: https://web.archive.org/web/20261013235902/https://chromeenterprise.google/policies/url-keyed-anonymized-data-collection-enabled/ "Chrome Enterprise Policy List & Management | UrlKeyedAnonymizedDataCollectionEnabled | chromeenterprise.google"
+            call:
+              function: SetChromePolicy
+              parameters:
+                policyName: UrlKeyedAnonymizedDataCollectionEnabled
+                jsonValue: 'false'
+          -
+            name: Disable Chrome online spell check
+            recommend: standard
+            docs: |-
+              This script stops Chrome from sending the text you type to Google to check its spelling.
+
+              Chrome has a basic spell checker that works on your computer and an enhanced one that uses a Google web
+              service. Setting the `SpellCheckServiceEnabled` policy to `false` means that the online service is never
+              used [1]. The spell checker on your computer keeps working [1].
+
+              If you do not run this script, Chrome sends what you type in text fields to Google whenever enhanced spell
+              check is on.
+
+              [1]: https://web.archive.org/web/20260818232346/https://chromeenterprise.google/policies/spell-check-service-enabled/ "Chrome Enterprise Policy List & Management | SpellCheckServiceEnabled | chromeenterprise.google"
+            call:
+              function: SetChromePolicy
+              parameters:
+                policyName: SpellCheckServiceEnabled
+                jsonValue: 'false'
+          -
+            name: Disable Chrome search suggestions (removes search suggestions in the address bar)
+            recommend: strict
+            docs: |-
+              This script stops Chrome from sending what you type in the address bar to your search engine before you
+              press Enter.
+
+              Search suggestions are on by default [1]. Setting the `SearchSuggestEnabled` policy to `false` turns them
+              off, and you can no longer turn them on in the settings [1].
+
+              > **Consideration:** Chrome no longer suggests popular searches. Suggestions from your bookmarks and history
+              > stay [1].
+
+              If you do not run this script, your search engine receives what you type, even if you never start the
+              search.
+
+              [1]: https://web.archive.org/web/20260818042514/https://chromeenterprise.google/policies/search-suggest-enabled/ "Chrome Enterprise Policy List & Management | SearchSuggestEnabled | chromeenterprise.google"
+            call:
+              function: SetChromePolicy
+              parameters:
+                policyName: SearchSuggestEnabled
+                jsonValue: 'false'
+          -
+            name: Disable Chrome page preloading (pages may open slightly slower)
+            recommend: strict
+            docs: |-
+              This script stops Chrome from contacting websites before you open them.
+
+              To open pages faster, Chrome guesses where you go next. It looks up addresses, opens connections and can
+              load whole pages in advance [1]. Websites that you never open can see your IP address this way.
+
+              Setting the `NetworkPredictionOptions` policy to `2` turns this off [1]. It is on by default [1].
+
+              > **Consideration:** Some pages open slightly slower.
+
+              If you do not run this script, Chrome keeps connecting to websites that it expects you to open.
+
+              [1]: https://web.archive.org/web/20260819171735/https://chromeenterprise.google/policies/network-prediction-options/ "Chrome Enterprise Policy List & Management | NetworkPredictionOptions | chromeenterprise.google"
+            call:
+              function: SetChromePolicy
+              parameters:
+                policyName: NetworkPredictionOptions
+                jsonValue: '2'
+          -
+            name: Block Chrome third party cookies (breaks some sign-ins and embedded content)
+            recommend: strict
+            docs: |-
+              This script stops websites that are embedded in other websites from storing cookies in Chrome.
+
+              Advertising companies use third-party cookies to recognize you on every website that contains their content.
+              Chrome allows these cookies in normal windows by default and blocks them in Incognito mode [1]. Setting the
+              `BlockThirdPartyCookies` policy to `true` blocks them everywhere, and you can no longer change this in the
+              settings [1].
+
+              > **Caution:** Some websites use these cookies for signing in, for payments or for embedded content such as
+              > videos and comments. These parts may stop working. Revert this script if a website that you need breaks.
+
+              If you do not run this script, third-party cookies can follow you across websites.
+
+              [1]: https://chromium.googlesource.com/chromium/src/+/main/components/policy/resources/templates/policy_definitions/Miscellaneous/BlockThirdPartyCookies.yaml "BlockThirdPartyCookies.yaml - chromium/src - Git at Google | chromium.googlesource.com"
+            call:
+              function: SetChromePolicy
+              parameters:
+                policyName: BlockThirdPartyCookies
+                jsonValue: 'true'
+          -
+            name: Disable AI features in Chrome (removes AI Mode buttons, Help me write and other AI tools)
+            recommend: strict
+            docs: |-
+              This script turns off the generative AI features of Chrome.
+
+              By default, Chrome allows these features and lets Google use data such as your prompts, the generated
+              answers and your feedback to improve its AI models, and people may review this data [1].
+
+              This script turns off:
+
+              - AI Mode in the address bar and on the New Tab page (`AIModeSettings`) [2], also from other search engines
+                (`ThirdPartyAiChatSettings`) [3].
+              - Sharing pages and files with AI Mode and Google Lens (`SearchContentSharingSettings`) [4].
+              - The writing assistant "Help me write" (`HelpMeWriteSettings`) [1].
+              - AI in Autofill, which sends the structure of forms to Google (`AutofillGenAiSettings`) [5]. Normal
+                Autofill keeps working.
+              - AI help in the developer tools (`DevToolsGenAiSettings`) [6] and AI themes (`CreateThemesSettings`) [7].
+              - Suggestions to use AI features (`ChromeSuggestionsSettings`) [8].
+              - Voice typing with AI, called "Talk to type" (`VoiceTypingSettings`) [9].
+              - Trying on clothes from websites virtually, called "Try on You" (`TryOnYouSettings`) [10].
+
+              Google's combined policy for these features, `GenAiDefaultSettings`, only works on computers that an
+              organization manages from the cloud [11]. The script therefore sets each policy.
+
+              > **Caution:** You can no longer use these features while the policies are set. AI websites keep working.
+
+              If you do not run this script, Chrome offers these features where Google makes them available.
+
+              [1]: https://chromium.googlesource.com/chromium/src/+/main/components/policy/resources/templates/policy_definitions/GenerativeAI/HelpMeWriteSettings.yaml "HelpMeWriteSettings.yaml - chromium/src - Git at Google | chromium.googlesource.com"
+              [2]: https://chromium.googlesource.com/chromium/src/+/main/components/policy/resources/templates/policy_definitions/GenerativeAI/AIModeSettings.yaml "AIModeSettings.yaml - chromium/src - Git at Google | chromium.googlesource.com"
+              [3]: https://chromium.googlesource.com/chromium/src/+/main/components/policy/resources/templates/policy_definitions/GenerativeAI/ThirdPartyAiChatSettings.yaml "ThirdPartyAiChatSettings.yaml - chromium/src - Git at Google | chromium.googlesource.com"
+              [4]: https://chromium.googlesource.com/chromium/src/+/main/components/policy/resources/templates/policy_definitions/GenerativeAI/SearchContentSharingSettings.yaml "SearchContentSharingSettings.yaml - chromium/src - Git at Google | chromium.googlesource.com"
+              [5]: https://chromium.googlesource.com/chromium/src/+/main/components/policy/resources/templates/policy_definitions/GenerativeAI/AutofillGenAiSettings.yaml "AutofillGenAiSettings.yaml - chromium/src - Git at Google | chromium.googlesource.com"
+              [6]: https://chromium.googlesource.com/chromium/src/+/main/components/policy/resources/templates/policy_definitions/GenerativeAI/DevToolsGenAiSettings.yaml "DevToolsGenAiSettings.yaml - chromium/src - Git at Google | chromium.googlesource.com"
+              [7]: https://chromium.googlesource.com/chromium/src/+/main/components/policy/resources/templates/policy_definitions/GenerativeAI/CreateThemesSettings.yaml "CreateThemesSettings.yaml - chromium/src - Git at Google | chromium.googlesource.com"
+              [8]: https://chromium.googlesource.com/chromium/src/+/main/components/policy/resources/templates/policy_definitions/GenerativeAI/ChromeSuggestionsSettings.yaml "ChromeSuggestionsSettings.yaml - chromium/src - Git at Google | chromium.googlesource.com"
+              [9]: https://chromium.googlesource.com/chromium/src/+/main/components/policy/resources/templates/policy_definitions/GenerativeAI/VoiceTypingSettings.yaml "VoiceTypingSettings.yaml - chromium/src - Git at Google | chromium.googlesource.com"
+              [10]: https://chromium.googlesource.com/chromium/src/+/main/components/policy/resources/templates/policy_definitions/GenerativeAI/TryOnYouSettings.yaml "TryOnYouSettings.yaml - chromium/src - Git at Google | chromium.googlesource.com"
+              [11]: https://chromium.googlesource.com/chromium/src/+/main/components/policy/resources/templates/policy_definitions/GenerativeAI/GenAiDefaultSettings.yaml "GenAiDefaultSettings.yaml - chromium/src - Git at Google | chromium.googlesource.com"
+            call:
+              -
+                function: SetChromePolicy
+                parameters:
+                  policyName: AIModeSettings
+                  jsonValue: '1'
+              -
+                function: SetChromePolicy
+                parameters:
+                  policyName: ThirdPartyAiChatSettings
+                  jsonValue: '1'
+              -
+                function: SetChromePolicy
+                parameters:
+                  policyName: SearchContentSharingSettings
+                  jsonValue: '1'
+              -
+                function: SetChromePolicy
+                parameters:
+                  policyName: HelpMeWriteSettings
+                  jsonValue: '2'
+              -
+                function: SetChromePolicy
+                parameters:
+                  policyName: AutofillGenAiSettings
+                  jsonValue: '2'
+              -
+                function: SetChromePolicy
+                parameters:
+                  policyName: DevToolsGenAiSettings
+                  jsonValue: '2'
+              -
+                function: SetChromePolicy
+                parameters:
+                  policyName: CreateThemesSettings
+                  jsonValue: '2'
+              -
+                function: SetChromePolicy
+                parameters:
+                  policyName: ChromeSuggestionsSettings
+                  jsonValue: '1'
+              -
+                function: SetChromePolicy
+                parameters:
+                  policyName: VoiceTypingSettings
+                  jsonValue: '2'
+              -
+                function: SetChromePolicy
+                parameters:
+                  policyName: TryOnYouSettings
+                  jsonValue: '2'
+          -
+            name: Disable on-device AI models in Chrome (breaks built-in AI features of Chrome and websites)
+            recommend: strict
+            docs: |-
+              This script stops Chrome from downloading AI models to your computer, and deletes the ones it already
+              downloaded.
+
+              Chrome can download generative AI models such as Gemini Nano and run them on your computer. It does this
+              when a Chrome feature, a website or an extension asks for one [1]. The models can take up a lot of disk
+              space.
+
+              Setting the `GenAILocalFoundationalModelSettings` policy to `1` stops the downloads and deletes the models
+              that are already on your disk [1]. It does not affect page translation [1].
+
+              Reverting allows downloads again. Chrome downloads a model the next time something asks for it.
+
+              > **Consideration:** These models run on your computer. Websites, extensions and Chrome features that rely
+              > on them stop working or may use an online service instead. If you turned on Enhanced Protection in Safe
+              > Browsing, Chrome also uses such a model to recognize tech support scams [2]. This extra check likely stops
+              > working.
+
+              If you do not run this script, Chrome can download these models without asking you.
+
+              [1]: https://web.archive.org/web/20261121123349/https://chromium.googlesource.com/chromium/src/+/main/components/policy/resources/templates/policy_definitions/GenerativeAI/GenAILocalFoundationalModelSettings.yaml "GenAILocalFoundationalModelSettings.yaml - chromium/src - Git at Google | chromium.googlesource.com"
+              [2]: https://web.archive.org/web/20261224110454/https://blog.google/security/using-ai-to-stop-tech-support-scams-in/ "Using AI to stop tech support scams in Chrome | blog.google"
+            call:
+              function: SetChromePolicy
+              parameters:
+                policyName: GenAILocalFoundationalModelSettings
+                jsonValue: '1'
       -
         category: Configure Brave
         docs: |-
@@ -4566,8 +5414,13 @@ actions:
 
           They are written to the `user.js` file of every Thunderbird profile, which Thunderbird reads at every start
           [6]. Profiles are found in `~/.thunderbird` [7], in `~/.config/thunderbird`, which Thunderbird 154 and later
-          use for new installations [8], and in the Flatpak and Snap folders
-          `~/.var/app/org.mozilla.Thunderbird/.thunderbird` and `~/snap/thunderbird/common/.thunderbird` [9] [10].
+          use for new installations [8], in the Snap folder `~/snap/thunderbird/common/.thunderbird` [10], and in the
+          folders of the Flatpak packages [9] [12]:
+
+          - `~/.var/app/org.mozilla.thunderbird/.thunderbird` for the monthly release,
+          - `~/.var/app/org.mozilla.thunderbird_esr/.thunderbird` for the extended support release,
+          - `~/.var/app/org.mozilla.Thunderbird/.thunderbird` for the older package that these two replace.
+
           Reverting restores the preferences to the values they had before.
 
           If you do not run this script, Thunderbird keeps sending telemetry unless you turned it off in its settings.
@@ -4583,6 +5436,7 @@ actions:
           [9]: https://hg.mozilla.org/comm-central/file/tip/taskcluster/docker/tb-flatpak/repack.sh "taskcluster/docker/tb-flatpak/repack.sh | hg.mozilla.org"
           [10]: https://web.archive.org/web/20240804213019/https://git.launchpad.net/~desktop-snappers/thunderbird/+git/snap/tree/snapcraft.yaml?h=stable "snapcraft.yaml - ~desktop-snappers/thunderbird/+git/snap | git.launchpad.net"
           [11]: https://web.archive.org/web/20261109173030/https://searchfox.org/comm-central/source/mail/locales/en-US/messenger/preferences/preferences.ftl "preferences.ftl - mozsearch | searchfox.org"
+          [12]: https://support.mozilla.org/en-US/kb/channel-choices-thunderbird-snap-and-flatpak "Channel choices for Thunderbird Snap and Flatpak | Thunderbird Help | support.mozilla.org"
         call:
           -
             function: AddThunderbirdPrefs
@@ -4646,6 +5500,112 @@ actions:
                 parameters:
                   key: net.ipv6.conf.default.use_tempaddr
                   value: '2'
+          -
+            name: Disable ICMP redirects
+            recommend: standard
+            docs: |-
+              This script stops other devices on your network from changing the route of your traffic.
+
+              A router can send an ICMP redirect message to tell your computer to reach a destination through another
+              device. The kernel accepts these messages by default unless the computer works as a router itself [1]. The
+              messages are not authenticated, so another device on the same network can forge one and send your traffic
+              through itself, where it can watch or change it.
+
+              This script sets `accept_redirects` to `0` for IPv4 and IPv6 [1]. Home networks do not need these messages.
+
+              Network adapters that are already active keep the old value. Restart your computer to apply the change to them.
+              For IPv6, an adapter that Linux detects very early during startup can keep the old value even then, because the
+              setting only reaches adapters that are detected after it [2].
+
+              If you do not run this script, your computer accepts these messages unless your distribution already rejects
+              them.
+
+              [1]: https://web.archive.org/web/20261212130813/https://docs.kernel.org/networking/ip-sysctl.html "IP Sysctl | The Linux Kernel documentation | docs.kernel.org"
+              [2]: https://github.com/systemd/systemd/blob/main/man/sysctl.d.xml "systemd/man/sysctl.d.xml at main · systemd/systemd | github.com"
+            call:
+              -
+                function: SetKernelParameter
+                parameters:
+                  key: net.ipv4.conf.all.accept_redirects
+                  value: '0'
+              -
+                function: SetKernelParameter
+                parameters:
+                  key: net.ipv4.conf.default.accept_redirects
+                  value: '0'
+              -
+                function: SetKernelParameter
+                parameters:
+                  key: net.ipv6.conf.all.accept_redirects
+                  value: '0'
+              -
+                function: SetKernelParameter
+                parameters:
+                  key: net.ipv6.conf.default.accept_redirects
+                  value: '0'
+          -
+            name: Disable local name lookups over multicast (names of nearby devices may stop working)
+            docs: |-
+              This script stops your computer from asking every device on the network for names, and from answering such
+              questions with its own name.
+
+              The name service of systemd (`systemd-resolved`) supports two protocols for finding devices without a DNS
+              server: Link-Local Multicast Name Resolution (LLMNR) and Multicast DNS (mDNS) [1]. Their questions go to
+              every device on the network. Everyone there can see which names you look up, and can answer with a wrong
+              address.
+
+              This script sets `LLMNR=no` and `MulticastDNS=no` [1] in a separate file in `/etc/systemd/resolved.conf.d`.
+              The defaults depend on your distribution. Fedora, for example, asks for names over LLMNR but does not
+              answer, and leaves mDNS to Avahi [2]. Debian turns mDNS off in `systemd-resolved` since version 257.4-9 [3].
+
+              It does not change Avahi, the service that most distributions use to find printers and other devices. The
+              script skips the change if `systemd-resolved` is not installed.
+
+              > **Caution:** Opening other computers on your network by name, such as Windows PCs, may stop working. Use
+              > their IP address instead. This is why the script is not part of any recommendation preset.
+
+              If you do not run this script, your computer may send the names you look up to every device on the network.
+
+              [1]: https://web.archive.org/web/20261210001252/https://man7.org/linux/man-pages/man5/resolved.conf.5.html "resolved.conf(5) - Linux manual page | man7.org"
+              [2]: https://web.archive.org/web/20261027203612/https://fedoraproject.org/wiki/Changes/systemd-resolved "Changes/systemd-resolved - Fedora Project Wiki | fedoraproject.org"
+              [3]: https://metadata.ftp-master.debian.org/changelogs/main/s/systemd/stable_systemd-resolved.NEWS "NEWS file of the systemd-resolved package in Debian stable | metadata.ftp-master.debian.org"
+            call:
+              function: AddSystemConfigFile
+              parameters:
+                filePath: /etc/systemd/resolved.conf.d/90-privacy-sexy.conf
+                requiredPath: /usr/lib/systemd/systemd-resolved
+                restartService: systemd-resolved.service
+                content: |-
+                  # Created by privacy.sexy
+                  [Resolve]
+                  LLMNR=no
+                  MulticastDNS=no
+          -
+            name: Disable network device discovery with Avahi (network printers and speakers may disappear)
+            docs: |-
+              This script stops your computer from announcing itself on the network and from finding other devices.
+
+              Avahi is a service that finds printers, speakers, screens and shared folders on the local network through
+              Multicast DNS (mDNS) [1]. It also announces the name and the addresses of your computer to every device on
+              each network you join, including public Wi-Fi.
+
+              This script stops and masks `avahi-daemon.socket` and `avahi-daemon.service`, so that no program can start
+              the service. Both are needed, because the socket starts the service when a program asks for it [2].
+              Reverting unmasks both and starts what was running before.
+
+              > **Caution:** Network printers, scanners, speakers, TVs and computers with names that end with `.local` may
+              > disappear from your applications.
+
+              If you do not run this script and Avahi is installed, your computer is visible to other devices on the
+              network.
+
+              [1]: https://web.archive.org/web/20261221170332/https://avahi.org/ "avahi - mDNS/DNS-SD | avahi.org"
+              [2]: https://github.com/avahi/avahi/blob/master/avahi-daemon/avahi-daemon.service.in "avahi/avahi-daemon/avahi-daemon.service.in at master · avahi/avahi | github.com"
+            call:
+              function: MaskSystemdUnit
+              parameters:
+                unitName: avahi-daemon.socket
+                dependentUnitName: avahi-daemon.service
       -
         category: Harden the kernel
         children:
@@ -4817,6 +5777,39 @@ actions:
                 key: fs.suid_dumpable
                 value: '0' # Lower is stricter here, so `keepStricterValue` would skip every run
           -
+            name: Improve protection against file tricks in shared folders
+            recommend: standard
+            docs: |-
+              This script makes it harder for one user or program to trick another into writing to a prepared file.
+
+              In shared folders such as `/tmp`, an attacker can create a file or a pipe with a name that another program
+              is about to use. The program then writes into the attacker's file instead of creating its own.
+
+              The kernel can refuse to open such files. With the value `1`, it does so in folders that everyone can write
+              to. With the value `2`, it also does so in folders that a group can write to [1]. systemd sets `1` by
+              default [2].
+
+              This script sets `fs.protected_regular` and `fs.protected_fifos` to `2`. If the running value is already `2`
+              or higher, the script leaves it unchanged.
+
+              If you do not run this script, shared folders of a group may lack this protection.
+
+              [1]: https://web.archive.org/web/20261224121712/https://docs.kernel.org/admin-guide/sysctl/fs.html "Documentation for /proc/sys/fs/ | The Linux Kernel documentation | docs.kernel.org"
+              [2]: https://github.com/systemd/systemd/blob/main/sysctl.d/50-default.conf "systemd/sysctl.d/50-default.conf at main · systemd/systemd | github.com"
+            call:
+              -
+                function: SetKernelParameter
+                parameters:
+                  key: fs.protected_regular
+                  value: '2'
+                  keepStricterValue: 'true'
+              -
+                function: SetKernelParameter
+                parameters:
+                  key: fs.protected_fifos
+                  value: '2'
+                  keepStricterValue: 'true'
+          -
             name: Disable loading a new kernel at runtime
             docs: |-
               This script stops the running kernel from loading another kernel and starting it without a full restart.
@@ -4944,6 +5937,40 @@ actions:
               parameters:
                 fileName: privacy-sexy-filesystems.conf
                 modules: cramfs freevxfs jffs2 hfs
+          -
+            name: Disable rarely used network protocols
+            recommend: standard
+            docs: |-
+              This script stops the kernel from loading drivers for network protocols that home computers do not use.
+
+              When a program asks for a connection that uses one of these protocols, the kernel loads the driver on its
+              own. A malicious program can do this without administrator rights and then use an error in the driver to
+              take over the system. In 2026, such an error was found in `rxrpc` (CVE-2026-43500) [1].
+
+              This script blocks these drivers:
+
+              - `sctp`: Stream Control Transmission Protocol, mainly used in telephone networks [2].
+              - `rds`: Reliable Datagram Sockets, used by database clusters [3].
+              - `tipc`: Transparent Inter-Process Communication, used inside computer clusters [4].
+              - `rxrpc`: RxRPC, used by the AFS network file system [5].
+              - `dccp`: Datagram Congestion Control Protocol. Linux 6.16 removed this driver, so blocking it only matters
+                for older kernels, such as the one in Debian 13.
+
+              Websites, video calls, VPNs and file sharing do not need these drivers. If your university or employer uses
+              AFS, do not run this script.
+
+              If you do not run this script, any program on your computer can make the kernel load these drivers.
+
+              [1]: https://github.com/CVEProject/cvelistV5/blob/main/cves/2026/43xxx/CVE-2026-43500.json "cvelistV5/cves/2026/43xxx/CVE-2026-43500.json at main · CVEProject/cvelistV5 | github.com"
+              [2]: https://web.archive.org/web/20261201222213/https://docs.kernel.org/networking/sctp.html "Linux Kernel SCTP | The Linux Kernel documentation | docs.kernel.org"
+              [3]: https://web.archive.org/web/20261206125147/https://docs.kernel.org/networking/rds.html "RDS | The Linux Kernel documentation | docs.kernel.org"
+              [4]: https://web.archive.org/web/20261207215223/https://docs.kernel.org/networking/tipc.html "Linux Kernel TIPC | The Linux Kernel documentation | docs.kernel.org"
+              [5]: https://web.archive.org/web/20261119075916/https://docs.kernel.org/networking/rxrpc.html "RxRPC Network Protocol | The Linux Kernel documentation | docs.kernel.org"
+            call:
+              function: BlockKernelModules
+              parameters:
+                fileName: privacy-sexy-protocols.conf
+                modules: sctp rds tipc rxrpc dccp
       -
         category: Harden the GNOME desktop
         docs: |-
@@ -5263,10 +6290,19 @@ functions:
     parameters:
       - name: setting
       - name: jsonValue
+      - name: equivalentJsonValue # Another value with the same meaning. It is not replaced, and revert accepts it.
+        optional: true
+      - name: previousJsonValue # Value that an older version of the script wrote. It is replaced, and revert accepts it.
+        optional: true
     # Runs as the invoking user. As root, the state directory below (and any missing parent such as
     # `~/.local/state`) was created root-owned, so later user-level scripts such as the Firefox ones
     # could no longer write their own state there.
     # The heredoc delimiter is quoted for the same reason as in `RunPython3Code`.
+    # VS Code documents its `settings.json` as JSON with comments and allows trailing commas, but `json`
+    # rejects both. The two expressions match string literals first and put them back unchanged, so `//`
+    # or `,}` inside a value is left alone. Rewriting the file cannot keep the comments, so the original
+    # is copied first, each time to a new name (`settings.json.bak`, `settings.json.2.bak`), because an older
+    # copy lacks later comments.
     call:
       function: RunAsTargetUser
       parameters:
@@ -5276,9 +6312,10 @@ functions:
           else
             run_as_target_user python3 <<'EOF'
           from pathlib import Path
-          import hashlib, os, json, sys
+          import hashlib, os, json, re, shutil, sys
           property_name = '{{ $setting }}'
           target = json.loads('{{ $jsonValue }}')
+          applied_values = [target{{ with $equivalentJsonValue }}, json.loads('{{ . }}'){{ end }}]
           home_dir = os.path.expanduser('~')
           settings_files = [
             # Global installation (also Snap that installs with "--classic" flag)
@@ -5302,18 +6339,24 @@ functions:
               print('Settings file is empty. Treating it as default empty JSON object.')
               file_content = '{}'
             json_object = None
+            strict_json = file_content
             try:
-              json_object = json.loads(file_content)
+              json_object = json.loads(strict_json)
             except json.JSONDecodeError:
-              print(f'Error, invalid JSON format in the settings file: "{settings_file}".', file=sys.stderr)
-              continue
+              strict_json = re.sub(r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*.*?\*/', lambda match: match.group(1) or ' ', strict_json, flags=re.DOTALL)
+              strict_json = re.sub(r'("(?:\\.|[^"\\])*")|,(?=\s*[}\]])', lambda match: match.group(1) or '', strict_json)
+              try:
+                json_object = json.loads(strict_json)
+              except json.JSONDecodeError:
+                print(f'Error, invalid JSON format in the settings file: "{settings_file}".', file=sys.stderr)
+                continue
             if property_name not in json_object:
               print(f'Settings "{property_name}" is not configured.')
               original_state = {'exists': False}
             else:
               existing_value = json_object[property_name]
-              if existing_value == target:
-                print(f'Skipping, "{property_name}" is already configured as {json.dumps(target)}.')
+              if existing_value in applied_values:
+                print(f'Skipping, "{property_name}" is already configured as {json.dumps(existing_value)}.')
                 continue
               print(f'Setting "{property_name}" has unexpected value {json.dumps(existing_value)} that will be changed.')
               original_state = {'exists': True, 'value': existing_value}
@@ -5326,6 +6369,14 @@ functions:
               state_file.chmod(0o600)
             json_object[property_name] = target
             try:
+              if strict_json != file_content:
+                backup_file = Path(f'{settings_file}.bak')
+                backup_number = 1
+                while os.path.lexists(backup_file):
+                  backup_number += 1
+                  backup_file = Path(f'{settings_file}.{backup_number}.bak')
+                shutil.copy2(settings_file, backup_file)
+                print(f'The file has comments or trailing commas, which are lost when it is rewritten. A copy that has them is at "{backup_file}".')
               new_content = json.dumps(json_object, indent=2)
               file.write_text(new_content)
               print(f'Successfully configured "{property_name}" to {json.dumps(target)}.')
@@ -5340,9 +6391,10 @@ functions:
           else
             run_as_target_user python3 <<'EOF'
           from pathlib import Path
-          import hashlib, os, json, sys
+          import hashlib, os, json, re, shutil, sys
           property_name = '{{ $setting }}'
           target = json.loads('{{ $jsonValue }}')
+          applied_values = [target{{ with $equivalentJsonValue }}, json.loads('{{ . }}'){{ end }}{{ with $previousJsonValue }}, json.loads('{{ . }}'){{ end }}]
           home_dir = os.path.expanduser('~')
           settings_files = [
             # Global installation (also Snap that installs with "--classic" flag)
@@ -5360,16 +6412,22 @@ functions:
             if not file_content.strip():
               print(f'Skipping, no need to revert because settings file is empty: "{settings_file}".')
               continue
+            strict_json = file_content
             try:
-              json_object = json.loads(file_content)
+              json_object = json.loads(strict_json)
             except json.JSONDecodeError:
-              print(f'Error, invalid JSON format in the settings file: "{settings_file}".', file=sys.stderr)
-              continue
+              strict_json = re.sub(r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*.*?\*/', lambda match: match.group(1) or ' ', strict_json, flags=re.DOTALL)
+              strict_json = re.sub(r'("(?:\\.|[^"\\])*")|,(?=\s*[}\]])', lambda match: match.group(1) or '', strict_json)
+              try:
+                json_object = json.loads(strict_json)
+              except json.JSONDecodeError:
+                print(f'Error, invalid JSON format in the settings file: "{settings_file}".', file=sys.stderr)
+                continue
             if property_name not in json_object:
               print(f'Skipping, "{property_name}" is not configured.')
               continue
             existing_value = json_object[property_name]
-            if existing_value != target:
+            if existing_value not in applied_values:
               print(f'Skipping, "{property_name}" is configured using {json.dumps(existing_value)} instead of {json.dumps(target)}.')
               continue
             state_dir = Path(home_dir) / '.local/state/privacy.sexy/vscode'
@@ -5383,6 +6441,14 @@ functions:
               json_object[property_name] = original_state['value']
             else:
               del json_object[property_name]
+            if strict_json != file_content:
+              backup_file = Path(f'{settings_file}.bak')
+              backup_number = 1
+              while os.path.lexists(backup_file):
+                backup_number += 1
+                backup_file = Path(f'{settings_file}.{backup_number}.bak')
+              shutil.copy2(settings_file, backup_file)
+              print(f'The file has comments or trailing commas, which are lost when it is rewritten. A copy that has them is at "{backup_file}".')
             new_content = json.dumps(json_object, indent=2)
             file.write_text(new_content)
             state_file.unlink()
@@ -5564,81 +6630,101 @@ functions:
     # ❗️ State: same directory and file name as `DisableSystemdService`. Line 1 is what `is-enabled`
     #   reported before masking, line 2 what `is-active` reported. Revert unmasks only while the unit is
     #   still masked and stopped, and starts it again only if it was active.
+    # ❗️ Why `dependentUnitName` exists:
+    #   Stopping a unit also stops the units that require it. If a service requires its socket, masking the
+    #   socket first and the service in a second call records the service as `inactive`, so revert does not start
+    #   it again. In the other order, revert cannot start the socket while its service is still masked. With both
+    #   in one call, both states are recorded before anything is masked, and both are unmasked before anything
+    #   is started.
     # References:
     #   - https://man7.org/linux/man-pages/man1/systemctl.1.html (see `mask`, `--now` and `is-enabled`)
     parameters:
       - name: unitName
+      - name: dependentUnitName # Unit that requires `unitName`, such as the service of a socket. Masked after it.
+        optional: true
     call:
       function: RunIfCommandExists
       parameters:
         command: systemctl
         code: |-
           unit='{{ $unitName }}'
+          dependent_unit='{{ with $dependentUnitName }}{{ . }}{{ end }}'
           unit_state_dir='/var/lib/privacy.sexy/state/systemd'
-          unit_state_name="$(printf '%s' "$unit" | tr --complement '[:alnum:].@_-' '_')"
-          unit_state_file="$unit_state_dir/$unit_state_name"
-          load_state="$(systemctl show --property=LoadState --value "$unit" 2>/dev/null)"
-          enabled_state="$(systemctl is-enabled "$unit" 2>/dev/null)"
-          if [ -z "$load_state" ] || [ "$load_state" = 'not-found' ]; then
-            echo "Skipping, $unit does not exist."
-          elif [ "$load_state" = 'masked' ] || [ "$enabled_state" = 'masked' ]; then
-            echo "Skipping, $unit is already masked."
-          else
-            recorded_now='false'
-            if [ ! -e "$unit_state_file" ]; then
-              active_state="$(systemctl is-active "$unit" 2>/dev/null || true)"
-              if sudo install --directory --mode=700 "$unit_state_dir" \
-                  && printf '%s\n%s\n' "$enabled_state" "$active_state" | sudo tee "$unit_state_file" > /dev/null; then
-                sudo chmod 600 "$unit_state_file"
-                recorded_now='true'
-                echo "Recorded the original state of $unit."
+          units_to_mask=()
+          newly_recorded_units=' '
+          for unit in "$unit" ${dependent_unit:+"$dependent_unit"}; do # Records every state before masking anything.
+            unit_state_file="$unit_state_dir/$(printf '%s' "$unit" | tr --complement '[:alnum:].@_-' '_')"
+            load_state="$(systemctl show --property=LoadState --value "$unit" 2>/dev/null)"
+            enabled_state="$(systemctl is-enabled "$unit" 2>/dev/null)"
+            if [ -z "$load_state" ] || [ "$load_state" = 'not-found' ]; then
+              echo "Skipping, $unit does not exist."
+            elif [ "$load_state" = 'masked' ] || [ "$enabled_state" = 'masked' ]; then
+              echo "Skipping, $unit is already masked."
+            else
+              if [ ! -e "$unit_state_file" ]; then
+                active_state="$(systemctl is-active "$unit" 2>/dev/null || true)"
+                if sudo install --directory --mode=700 "$unit_state_dir" \
+                    && printf '%s\n%s\n' "$enabled_state" "$active_state" | sudo tee "$unit_state_file" > /dev/null; then
+                  sudo chmod 600 "$unit_state_file"
+                  newly_recorded_units+="$unit "
+                  echo "Recorded the original state of $unit."
+                fi
+              fi
+              if [ -e "$unit_state_file" ]; then
+                units_to_mask+=("$unit")
+              else
+                >&2 echo "Skipping, could not record the original state of $unit."
               fi
             fi
-            if [ ! -e "$unit_state_file" ]; then
-              >&2 echo "Skipping, could not record the original state of $unit."
-            elif sudo systemctl mask --now "$unit"; then
+          done
+          for unit in "${units_to_mask[@]}"; do
+            if sudo systemctl mask --now "$unit"; then
               echo "Successfully stopped and masked $unit."
             elif [ "$(systemctl is-enabled "$unit" 2>/dev/null)" = 'masked' ]; then
               >&2 echo "Masked $unit, but could not stop it; it stays stopped after a reboot."
             else
-              if [ "$recorded_now" = 'true' ]; then
-                sudo rm --force "$unit_state_file"
+              if [[ "$newly_recorded_units" == *" $unit "* ]]; then
+                sudo rm --force "$unit_state_dir/$(printf '%s' "$unit" | tr --complement '[:alnum:].@_-' '_')"
               fi
               >&2 echo "Failed to mask $unit."
             fi
-          fi
+          done
         revertCode: |-
           unit='{{ $unitName }}'
+          dependent_unit='{{ with $dependentUnitName }}{{ . }}{{ end }}'
           unit_state_dir='/var/lib/privacy.sexy/state/systemd'
-          unit_state_name="$(printf '%s' "$unit" | tr --complement '[:alnum:].@_-' '_')"
-          unit_state_file="$unit_state_dir/$unit_state_name"
-          if [ ! -e "$unit_state_file" ]; then
-            echo "Skipping, no original state recorded for $unit was found."
-          elif [ "$(systemctl is-enabled "$unit" 2>/dev/null)" != 'masked' ] || systemctl is-active --quiet "$unit"; then
-            >&2 echo "Skipping revert because $unit changed after privacy.sexy masked it."
-          else
+          units_to_restore=()
+          for unit in "$unit" ${dependent_unit:+"$dependent_unit"}; do # Unmasks every unit before starting any.
+            unit_state_file="$unit_state_dir/$(printf '%s' "$unit" | tr --complement '[:alnum:].@_-' '_')"
+            if [ ! -e "$unit_state_file" ]; then
+              echo "Skipping, no original state recorded for $unit was found."
+            elif [ "$(systemctl is-enabled "$unit" 2>/dev/null)" != 'masked' ] || systemctl is-active --quiet "$unit"; then
+              >&2 echo "Skipping revert because $unit changed after privacy.sexy masked it."
+            elif ! sudo systemctl unmask "$unit"; then
+              >&2 echo "Failed to unmask $unit."
+            else
+              units_to_restore+=("$unit")
+            fi
+          done
+          for unit in "${units_to_restore[@]}"; do
+            unit_state_file="$unit_state_dir/$(printf '%s' "$unit" | tr --complement '[:alnum:].@_-' '_')"
             original_enabled="$(sudo sed --silent '1p' "$unit_state_file")"
             original_active="$(sudo sed --silent '2p' "$unit_state_file")"
             restore_failed='false'
-            if ! sudo systemctl unmask "$unit"; then
-              >&2 echo "Failed to unmask $unit."
+            if [ "$original_enabled" = 'enabled' ] && ! systemctl is-enabled --quiet "$unit" \
+                && ! sudo systemctl enable "$unit"; then
+              >&2 echo "Failed to restore the enabled state of $unit."
               restore_failed='true'
-            else
-              if [ "$original_enabled" = 'enabled' ] && ! systemctl is-enabled --quiet "$unit" \
-                  && ! sudo systemctl enable "$unit"; then
-                >&2 echo "Failed to restore the enabled state of $unit."
-                restore_failed='true'
-              fi
-              if [ "$original_active" = 'active' ] && ! sudo systemctl start "$unit"; then
-                >&2 echo "Failed to restore the active state of $unit."
-                restore_failed='true'
-              fi
+            fi
+            if [ "$original_active" = 'active' ] && ! sudo systemctl start "$unit"; then
+              >&2 echo "Failed to restore the active state of $unit."
+              restore_failed='true'
             fi
             if [ "$restore_failed" = 'false' ]; then
               sudo rm --force "$unit_state_file"
               echo "Restored the original state of $unit."
             fi
-          fi
+          done
   -
     name: Comment
     # 💡 Purpose:
@@ -5736,6 +6822,10 @@ functions:
           # {{ $file }}: Snap installation
           run_as_target_user rm -fv -- ~/snap/thunderbird/common/.thunderbird/*/{{ $file }}
           # {{ $file }}: Flatpak installation
+          run_as_target_user rm -fv -- ~/.var/app/org.mozilla.thunderbird/.thunderbird/*/{{ $file }}
+          # {{ $file }}: Flatpak installation, extended support release
+          run_as_target_user rm -fv -- ~/.var/app/org.mozilla.thunderbird_esr/.thunderbird/*/{{ $file }}
+          # {{ $file }}: Flatpak installation, older package that the two above replace
           run_as_target_user rm -fv -- ~/.var/app/org.mozilla.Thunderbird/.thunderbird/*/{{ $file }}
   -
     name: DeleteFileFromGNOMEWebData
@@ -5983,7 +7073,9 @@ functions:
     #   Same as `AddFirefoxPrefs`, for the `user.js` file in Thunderbird profiles:
     #   - Default: `~/.thunderbird/<profile-name>/user.js`
     #   - Thunderbird 154 and later, on a new installation: `~/.config/thunderbird/<profile-name>/user.js`
-    #   - Flatpak: `~/.var/app/org.mozilla.Thunderbird/.thunderbird/<profile-name>/user.js`
+    #   - Flatpak: `~/.var/app/org.mozilla.thunderbird/.thunderbird/<profile-name>/user.js`
+    #   - Flatpak, extended support release: `~/.var/app/org.mozilla.thunderbird_esr/.thunderbird/<profile-name>/user.js`
+    #   - Flatpak, older package that these two replace: `~/.var/app/org.mozilla.Thunderbird/.thunderbird/<profile-name>/user.js`
     #   - Snap: `~/snap/thunderbird/common/.thunderbird/<profile-name>/user.js`
     #   Thunderbird reads `user.js` the same way Firefox does, so the same restoration logic applies.
     parameters:
@@ -5997,6 +7089,8 @@ functions:
         profilePatterns: >-
           '~/.thunderbird/*/',
           '~/.config/thunderbird/*/',
+          '~/.var/app/org.mozilla.thunderbird/.thunderbird/*/',
+          '~/.var/app/org.mozilla.thunderbird_esr/.thunderbird/*/',
           '~/.var/app/org.mozilla.Thunderbird/.thunderbird/*/',
           '~/snap/thunderbird/common/.thunderbird/*/',
         stateDirectoryName: thunderbird
@@ -6037,7 +7131,7 @@ functions:
           profiles = {
               Path(path) for pattern in patterns
               for path in glob.glob(os.path.expanduser(pattern))
-              if re.match(r'^[a-z0-9]{8}\..+', Path(path).name)
+              if re.match(r'^[A-Za-z0-9]{8}\..+', Path(path).name)
           }
           for profile in sorted(profiles):
               user_js = profile / 'user.js'
@@ -6095,7 +7189,7 @@ functions:
           profiles = {
               Path(path) for pattern in patterns
               for path in glob.glob(os.path.expanduser(pattern))
-              if re.match(r'^[a-z0-9]{8}\..+', Path(path).name)
+              if re.match(r'^[A-Za-z0-9]{8}\..+', Path(path).name)
           }
           for profile in sorted(profiles):
               state_id = hashlib.sha256(f'{profile}\0{pref_name}'.encode()).hexdigest()
@@ -6748,4 +7842,61 @@ functions:
         fi
       else
         >&2 echo "Failed to delete \"$modprobe_file\"."
+      fi
+  -
+    name: AddSystemConfigFile
+    # 💡 Purpose:
+    #   Adds a dedicated configuration file to a system folder that a program reads such files from, for
+    #   example `/etc/systemd/resolved.conf.d`. Files that belong to the distribution are never edited.
+    # ❗️ An existing file with the same name but different content is never replaced, and revert deletes the
+    #   file only while it still has exactly the content that privacy.sexy wrote (same rule as
+    #   `BlockKernelModules`).
+    # ❗️ `content` is placed between single quotes, so it cannot contain a single quote.
+    parameters:
+      - name: filePath # Absolute path of the file to create
+      - name: content # Complete content of the file, without a trailing line break
+      - name: requiredPath # The script skips the change if this path, such as the program that reads the file, is missing
+      - name: restartService # When set, restarts this systemd service, if it is running, to apply the change
+        optional: true
+    code: |-
+      added_config_file='{{ $filePath }}'
+      added_config_content='{{ $content }}'
+      added_config_required_path='{{ $requiredPath }}'
+      added_config_service='{{ with $restartService }}{{ . }}{{ end }}'
+      if [ ! -e "$added_config_required_path" ]; then
+        echo "Skipping, \"$added_config_required_path\" is not found."
+      elif [ -e "$added_config_file" ] || [ -L "$added_config_file" ]; then
+        if [ "$(sudo cat "$added_config_file" 2>/dev/null)" = "$added_config_content" ]; then
+          echo "Skipping, \"$added_config_file\" already has this configuration."
+        else
+          >&2 echo "Skipping, \"$added_config_file\" already exists with different content and is not replaced."
+        fi
+      elif ! sudo mkdir -p --mode=755 "${added_config_file%/*}" \
+          || ! printf '%s\n' "$added_config_content" | sudo tee "$added_config_file" > /dev/null; then
+        sudo rm -f -- "$added_config_file" # It did not exist before, so a partly written file is not kept.
+        >&2 echo "Failed to write \"$added_config_file\"."
+      else
+        sudo chmod 644 "$added_config_file"
+        echo "Successfully created \"$added_config_file\"."
+        if [ -n "$added_config_service" ] && command -v systemctl > /dev/null 2>&1 \
+            && ! sudo systemctl try-restart "$added_config_service"; then
+          >&2 echo "Failed to restart $added_config_service; the change applies after you restart your computer."
+        fi
+      fi
+    revertCode: |-
+      added_config_file='{{ $filePath }}'
+      added_config_content='{{ $content }}'
+      added_config_service='{{ with $restartService }}{{ . }}{{ end }}'
+      if [ ! -e "$added_config_file" ] && [ ! -L "$added_config_file" ]; then
+        echo "Skipping, \"$added_config_file\" does not exist."
+      elif [ "$(sudo cat "$added_config_file" 2>/dev/null)" != "$added_config_content" ]; then
+        >&2 echo "Skipping revert because \"$added_config_file\" changed after privacy.sexy created it."
+      elif sudo rm -f -- "$added_config_file"; then
+        echo "Successfully removed \"$added_config_file\"."
+        if [ -n "$added_config_service" ] && command -v systemctl > /dev/null 2>&1 \
+            && ! sudo systemctl try-restart "$added_config_service"; then
+          >&2 echo "Failed to restart $added_config_service; the change applies after you restart your computer."
+        fi
+      else
+        >&2 echo "Failed to delete \"$added_config_file\"."
       fi

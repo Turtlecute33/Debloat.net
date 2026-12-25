@@ -421,6 +421,34 @@ actions:
                     # on main HDD
                     sudo rm -rfv ~/.Trash/* &>/dev/null
             -
+                name: Clear Time Machine local snapshots (deletes backups on this disk)
+                docs: |-
+                    This script deletes the backup copies that Time Machine keeps on your Mac's own disk.
+
+                    Time Machine saves a snapshot of your startup disk about every hour and keeps it for 24 hours. It
+                    keeps another one of your last backup until the space is needed [1]. Files that you deleted can
+                    still be in these snapshots, also after you emptied the Trash.
+
+                    The script runs `tmutil deletelocalsnapshots /` [2]. It does not touch backups on other disks, and
+                    Time Machine creates new snapshots later.
+
+                    > **Caution:** You cannot undo this. Until the next backup, you can only restore files from your
+                    > backup disk.
+
+                    If you do not run this script, macOS deletes the snapshots itself as they age or when it needs the
+                    space [1].
+
+                    [1]: https://support.apple.com/en-us/102154 "About Time Machine local snapshots | Apple Support | support.apple.com"
+                    [2]: https://keith.github.io/xcode-man-pages/tmutil.8.html "tmutil(8) | keith.github.io"
+                code: |-
+                    if ! command -v tmutil > /dev/null 2>&1; then
+                        echo 'Skipping because "tmutil" is not found.'
+                    elif sudo tmutil deletelocalsnapshots /; then
+                        echo 'Deleted the local Time Machine snapshots.'
+                    else
+                        >&2 echo 'Failed to delete the local Time Machine snapshots. It may need Full Disk Access for your terminal app, in System Settings under Privacy & Security.'
+                    fi
+            -
                 name: Clear system cache
                 # Not part of a preset: clearing system-wide caches can leave applications in a broken state
                 # until the next reboot.
@@ -711,6 +739,10 @@ actions:
                             Additionally, deleting these logs frees up space, resolves various performance issues, and prevents the Mail app from freezing [2].
                             This also enhances the overall stability of the operating system.
 
+                            > **Note:** Mail keeps these logs inside its app container, which macOS protects. If the script reports that macOS
+                            > denied access, give your terminal application **Full Disk Access** in System Settings under Privacy & Security
+                            > and run it again.
+
                             [1]: https://archive.ph/2024.06.16-085501/https://discussions.apple.com/thread/251768307?sortBy=best "new location for mail logs? - Apple Community | discussions.apple.com"
                             [2]: https://archive.ph/2024.06.16-085512/https://discussions.apple.com/thread/7263929?sortBy=best "El Capitan Bug: When Mail is open my comp… - Apple Community | discussions.apple.com"
                             [3]: https://web.archive.org/web/20240615152651/https://apple.stackexchange.com/questions/223390/huge-apple-mail-logs-connection-logging-enabled "macos - Huge Apple Mail Logs (Connection Logging Enabled) - Ask Different | apple.stackexchange.com"
@@ -738,12 +770,15 @@ actions:
                             Logs that are not properly terminated are suffixed with `.not_terminated` [1] [4].
                             Log configurations are located in `/etc/security/audit_control` [4].
 
+                            Auditing is off by default since macOS Sonoma 14 [5], so `/private/var/audit` is normally empty.
+
                             > **Caution**: Deleting these logs may hinder system troubleshooting and monitoring.
 
                             [1]: https://web.archive.org/web/20240615140036/https://derflounder.wordpress.com/2012/01/30/openbsm-auditing-on-mac-os-x/ "OpenBSM auditing on Mac OS X | Der Flounder | derflounder.wordpress.com"
                             [2]: https://web.archive.org/web/20240615112511/https://forensics.wiki/mac_os_x_10.9_artifacts_location/ "Mac os x 10.9 artifacts location | forensics.wiki"
                             [3]: https://web.archive.org/web/20221206012352/https://papers.put.as/papers/macosx/2012/Mac_Log_Analysis_Sarah_Edwards_DFIRSummit2012.pdf "Analysis & Correlation of Mac Logs | Sarah Edwards | papers.put.as"
                             [4]: https://web.archive.org/web/20240314054514/https://bpb-us-e1.wpmucdn.com/sites.psu.edu/dist/4/24696/files/2016/06/psumac2016-19-osxlogs_macadmins_2016.pdf "OS X LOGS DO WE STILL HAVE TO CARE | Nic Scott"
+                            [5]: https://github.com/usnistgov/macos_security/blob/sonoma/rules/audit/audit_auditd_enabled.yaml "macos_security/rules/audit/audit_auditd_enabled.yaml at sonoma · usnistgov/macos_security | github.com"
                         call:
                             function: ClearDirectoryContents
                             parameters:
@@ -756,10 +791,11 @@ actions:
 
                             Derived from Mac OS X's UNIX heritage, these logs are produced by scheduled scripts that clean system logs, manage
                             temporary files, and handle tasks such as log file rotation and system statistics reporting [1].
+                            macOS Sequoia 15 removed the `periodic` tool that ran these scripts [4], so on macOS 15 and later these logs exist
+                            only if an earlier version left them behind.
 
                             The logs are stored at `/private/var/log/daily.out`, `/private/var/log/weekly.out`, and `/private/var/log/monthly.out`.
                             You can also access them via `/var/log/{daily|weekly|monthly}.out` [1] [2] [3], since `/var` links to `/private/var`.
-                            The configuration for these log actions are located at `/System/Library/LaunchDaemons/com.apple.periodic-*.plist` files.
 
                             These logs include detailed records of disk usage, system uptime, and network activities [2] [3].
                             They record outputs from daily, weekly, and monthly maintenance scripts, detailing activities such as removing old logs and
@@ -771,6 +807,7 @@ actions:
                             [1]: https://web.archive.org/web/20240615175047/http://thexlab.com/faqs/maintscripts.html "Running Mac OS X Maintenance Scripts | thexlab.com"
                             [2]: https://web.archive.org/web/20240615175642/https://salt4n6.com/2018/12/11/mac-os-daily-logs/ "Mac OS Daily Logs | Salt Forensics | salt4n6.com"
                             [3]: https://web.archive.org/web/20190926023908/https://www.sans.org/cyber-security-summit/archives/file/summit-archive-1493741667.pdf "Analysis & Correlation of Mac Logs | Sarah Edwards"
+                            [4]: https://eclecticlight.co/2024/11/06/sequoia-catches-periodic-and-vms/ "Sequoia catches: periodic and VMs | The Eclectic Light Company | eclecticlight.co"
                         call:
                             -
                                 function: DeleteFiles
@@ -845,6 +882,12 @@ actions:
                                     rm -rfv "$HOME/Library/Caches/Google/Chrome/Default/Code Cache/"* &>/dev/null
                     -
                         category: Clear Safari history
+                        docs: |-
+                            > **Note:** Safari keeps its data in `~/Library/Safari` and inside its app container. macOS protects both
+                            > and only allows other programs to change them when they have **Full Disk Access**. If you run these
+                            > scripts without granting Full Disk Access to your terminal application, macOS refuses the change and
+                            > the data stays.
+                            > You can grant it in System Settings under Privacy & Security.
                         children:
                             -
                                 name: Clear Safari browsing history
@@ -866,18 +909,19 @@ actions:
                                 code: rm -f ~/Library/Safari/TopSites.plist
                             -
                                 name: Clear Safari last session (open tabs) history
-                                docs:
-                                    - https://web.archive.org/web/20240314061752/https://apple.stackexchange.com/questions/374099/where-does-safari-store-the-open-tabs/374116#374116
-                                    - https://web.archive.org/web/20250313121409/https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2013-7127
+                                docs: |-
+                                    This script deletes `~/Library/Safari/LastSession.plist`, which holds the windows and tabs of your last
+                                    Safari session [1] [2].
+
+                                    Since Safari 15, Safari keeps open tabs in `SafariTabs.db` instead [3]. This script does not delete that
+                                    file, because it also holds your tab groups. The tabs saved there stay.
+
+                                    [1]: https://web.archive.org/web/20240314061752/https://apple.stackexchange.com/questions/374099/where-does-safari-store-the-open-tabs/374116#374116 "Where does Safari store the open tabs? - Ask Different | apple.stackexchange.com"
+                                    [2]: https://web.archive.org/web/20250313121409/https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2013-7127 "CVE-2013-7127 | cve.mitre.org"
+                                    [3]: https://github.com/ydkhatri/mac_apt/blob/master/plugins/safari.py "mac_apt/plugins/safari.py at master · ydkhatri/mac_apt | github.com"
                                 code: rm -f ~/Library/Safari/LastSession.plist
                             -
                                 category: Clear Safari caches
-                                docs: |-
-                                    > **Note:** Safari keeps its cache database inside a protected app container. macOS only allows
-                                    > other programs to change it when they have **Full Disk Access**. If you run
-                                    > *Clear Safari cached blobs, URLs and timestamps* without granting Full Disk Access to your
-                                    > terminal application, it reports a failure and does not delete the cache database.
-                                    > You can grant it in System Settings under Privacy & Security.
                                 children:
                                     -
                                         name: Clear Safari cached blobs, URLs and timestamps
@@ -900,21 +944,52 @@ actions:
                                         docs:
                                           - https://web.archive.org/web/20250313121423/https://davidkoepi.wordpress.com/2013/04/20/safariforensic/
                                           - https://web.archive.org/web/20250313121400/https://lifehacker.com/safaris-private-browsing-mode-saves-urls-in-an-easily-a-1691944343
-                                        code: rm -f ~/Library/Safari/WebpageIcons.db
+                                          - https://www.macworld.com/article/3436938/how-to-refresh-the-tiny-tab-icons-in-safari-when-they-start-disappearing.html
+                                        code: |-
+                                            rm -rf ~/Library/Safari/Favicon\ Cache
+                                            # Used by earlier versions
+                                            rm -f ~/Library/Safari/WebpageIcons.db
                                     -
                                         name: Clear Safari webpage previews (thumbnails)
                                         docs:
                                           - https://web.archive.org/web/20250313121423/https://davidkoepi.wordpress.com/2013/04/20/safariforensic/
                                           - https://archive.ph/2024.03.14-100910/https://www.reddit.com/r/apple/comments/18lp92/your_apple_computer_keeps_a_screen_shot_of_nearly/?rdt=59921
-                                        code: rm -rfv ~/Library/Caches/com.apple.Safari/Webpage\ Previews
+                                          - https://github.com/ydkhatri/mac_apt/blob/master/plugins/safari.py
+                                        code: |-
+                                            rm -rfv ~/Library/Containers/com.apple.Safari/Data/Library/Caches/com.apple.Safari/TabSnapshots
+                                            # Used by earlier versions
+                                            rm -rfv ~/Library/Caches/com.apple.Safari/Webpage\ Previews
                             -
                                 name: Clear Safari history copy
                                 docs: https://web.archive.org/web/20250313122349/https://forensicsfromthesausagefactory.blogspot.com/2010/06/safari-history-spotlight-webhistory.html
                                 code: rm -rfv ~/Library/Caches/Metadata/Safari/History
                             -
                                 name: Clear search term history embedded in Safari preferences
-                                docs: https://web.archive.org/web/20241001141605/https://krypted.com/mac-os-x/clearing-recent-searches-in-safari-4/
-                                code: defaults write ~/Library/Preferences/com.apple.Safari RecentSearchStrings '( )'
+                                docs: |-
+                                    This script deletes the recent searches that Safari keeps in its preferences [1], under the
+                                    `RecentWebSearches` key [2].
+
+                                    Quit Safari before running this script, otherwise it may write the list again.
+
+                                    [1]: https://web.archive.org/web/20250313121458/https://blog.d204n6.com/2020/09/macos-safari-preferences-and-privacy.html "macOS - Safari Preferences and Privacy | D20 Forensics | blog.d204n6.com"
+                                    [2]: https://github.com/ydkhatri/mac_apt/blob/master/plugins/safari.py "mac_apt/plugins/safari.py at master · ydkhatri/mac_apt | github.com"
+                                call:
+                                    function: RunAsTargetUser
+                                    parameters:
+                                        code: |-
+                                            safari_container="$HOME/Library/Containers/com.apple.Safari"
+                                            # Without Full Disk Access `defaults` can report the key as missing, so check the access first
+                                            if [ -d "$safari_container" ] && ! ls "$safari_container" > /dev/null 2>&1; then
+                                                >&2 echo 'Failed to clear the recent Safari searches. macOS allows this change only if your terminal app has'
+                                                >&2 echo 'Full Disk Access (System Settings > Privacy & Security > Full Disk Access).'
+                                            elif ! run_as_target_user defaults read com.apple.Safari RecentWebSearches > /dev/null 2>&1; then
+                                                echo 'Skipping, there are no recent Safari searches to clear.'
+                                            elif run_as_target_user defaults delete com.apple.Safari RecentWebSearches; then
+                                                echo 'Cleared the recent Safari searches.'
+                                            else
+                                                >&2 echo 'Failed to clear the recent Safari searches. macOS allows this change only if your terminal app has'
+                                                >&2 echo 'Full Disk Access (System Settings > Privacy & Security > Full Disk Access).'
+                                            fi
                             -
                                 name: Clear Safari cookies
                                 docs:
@@ -1034,10 +1109,31 @@ actions:
                                 sudo rm -rfv ~/Dropbox/.dropbox.cache/* &>/dev/null
                             fi
                     -
-                        name: Clear Google Drive File Stream cache
+                        name: Clear Google Drive cache
+                        docs: |-
+                            This script deletes the local copies of your files that Google Drive for desktop keeps in the `content_cache`
+                            folders of `~/Library/Application Support/Google/DriveFS`.
+
+                            In streaming mode, Google Drive also stores your changes in this cache until they are uploaded [1].
+                            For this reason the script deletes nothing while Google Drive is running.
+
+                            > **Caution:** Changes that are not uploaded yet are lost [1], even after you quit Google Drive. Wait until
+                            > syncing is finished, quit Google Drive from its menu, and then run this script.
+
+                            [1]: https://support.google.com/drive/answer/16631477?hl=en "Manage Google Drive for desktop: Advanced guide - Google Drive Help | support.google.com"
                         code: |-
-                            killall "Google Drive File Stream"
-                            rm -rfv ~/Library/Application\ Support/Google/DriveFS/[0-9a-zA-Z]*/content_cache &>/dev/null
+                            google_drive_directory="$HOME/Library/Application Support/Google/DriveFS"
+                            if [ ! -d "$google_drive_directory" ]; then
+                                echo 'Skipping, Google Drive has no cache for this user.'
+                            # The app was called Google Drive File Stream before
+                            elif pgrep -x 'Google Drive' > /dev/null || pgrep -x 'Google Drive File Stream' > /dev/null; then
+                                >&2 echo 'Skipping, nothing was deleted because Google Drive is running.'
+                                >&2 echo 'Wait until syncing is finished, quit Google Drive from its menu, and run this script again.'
+                            elif rm -rfv "$google_drive_directory"/[0-9a-zA-Z]*/content_cache &>/dev/null; then
+                                echo 'Cleared the Google Drive cache.'
+                            else
+                                >&2 echo 'Failed to clear the Google Drive cache.'
+                            fi
                     -
                         name: Clear Composer cache
                         # Runs as the invoking user, like the other developer tools below: they are found through the
@@ -1250,6 +1346,10 @@ actions:
                     information. This means the next time an app attempts to use a service like your camera or access your contacts,
                     you'll be prompted to grant or deny permission. It's a proactive step to ensure that your sensitive information
                     or system services are accessed only with your current and informed consent.
+
+                    The reset covers every user account on this Mac, not only yours, because the scripts run as administrator [1].
+
+                    [1]: https://developer.apple.com/documentation/xcode/resetting-access-to-protected-resources-in-macos "Resetting access to protected resources in macOS | Apple Developer Documentation | developer.apple.com"
                 children:
                     # Main documentation: https://archive.ph/2023.11.24-170934/https://developer.apple.com/documentation/devicemanagement/privacypreferencespolicycontrol/services
                     -
@@ -1295,7 +1395,11 @@ actions:
                             This script resets permissions for accessibility features [1].
                             It revokes application access to accessibility services, preventing misuse and ensuring these features are used only with user consent.
 
+                            On macOS 27.3 and later, System Settings lists this access as *System & App Protection Override* for apps that do not
+                            have Apple's entitlement to provide assistive technologies [2].
+
                             [1]: https://archive.ph/2023.11.24-170934/https://developer.apple.com/documentation/devicemanagement/privacypreferencespolicycontrol/services "PrivacyPreferencesPolicyControl.Services | Apple Developer Documentation | apple.com"
+                            [2]: https://support.apple.com/en-us/148830 "What's new for enterprise in macOS Golden Gate 27 - Apple Support | support.apple.com"
                         call:
                             function: ResetServicePermissions
                             parameters:
@@ -1613,13 +1717,16 @@ actions:
                 children:
                     -
                         name: Disable Safari search engine suggestions
-                        recommend: standard
+                        recommend: strict # Removes the search completions shown while typing in the address bar
                         docs: |-
                             This script stops Safari from sending what you type in the address bar to its search engine.
 
                             When search suggestions are enabled, Safari sends your partially typed text to the search
                             provider to fetch completions [1]. This transmits queries you never actually submitted,
                             including text you typed and then deleted.
+
+                            > **Consideration:** After running this script, Safari no longer shows search completions while
+                            > you type in the address bar.
 
                             If you do not run this script, your keystrokes in the address bar continue to be sent as you
                             type.
@@ -1635,13 +1742,16 @@ actions:
                                 defaultValue: 'false'
                     -
                         name: Disable Safari Spotlight suggestions
-                        recommend: standard
+                        recommend: strict # Removes the results from Apple shown while typing in the address bar
                         docs: |-
                             This script stops Safari from sending your address bar input to Apple.
 
                             Safari's "Include Spotlight Suggestions" feature sends what you type to Apple so that
                             results such as news, locations and App Store items can be returned alongside your search
                             results [1]. The request includes your search text and approximate location [1].
+
+                            > **Consideration:** After running this script, Safari no longer shows these results from Apple
+                            > while you type in the address bar.
 
                             If you do not run this script, Safari continues to send your address bar input to Apple.
 
@@ -1701,6 +1811,28 @@ actions:
                                 valueType: bool
                                 value: 'true'
                                 defaultValue: 'false'
+                    -
+                        name: Enable status bar in Safari
+                        recommend: standard
+                        docs: |-
+                            This script makes Safari show the address of a link before you click it.
+
+                            When you point at a link, Safari can show its full address at the bottom of the window. This helps
+                            you notice a link that leads somewhere else than its text says. Safari hides the status bar by
+                            default. The security benchmark of the Center for Internet Security (CIS) requires it [1].
+
+                            The script sets the `ShowOverlayStatusBar` preference to `true` [1]. Restart Safari to apply it.
+
+                            If you do not run this script, Safari does not show where a link leads.
+
+                            [1]: https://github.com/usnistgov/macos_security/blob/main/src/mscp/data/rules/os/os_safari_show_status_bar_enabled.yaml "macos_security/src/mscp/data/rules/os/os_safari_show_status_bar_enabled.yaml at main · usnistgov/macos_security | github.com"
+                        call:
+                            function: SetUserPreference
+                            parameters:
+                                domain: com.apple.Safari
+                                key: ShowOverlayStatusBar
+                                valueType: bool
+                                value: 'true'
             -
                 category: Configure Firefox
                 docs: |-
@@ -1757,7 +1889,8 @@ actions:
                                 children:
                                     -
                                         name: Enable dynamic First-Party Isolation (dFPI)
-                                        recommend: standard
+                                        # Not part of a preset: `5` is Firefox's default, so this only acts on a setting that was
+                                        # changed, and it can loosen a stricter choice.
                                         docs: |-
                                             This script sets the Firefox preference `network.cookie.cookieBehavior` to `5` [1].
 
@@ -1769,20 +1902,24 @@ actions:
                                             Firefox enables this by default for all desktop users [3]. This script keeps it on even if the
                                             setting was changed, for example by an older configuration.
 
+                                            > **Caution:** The script also replaces stricter values with `5`, every time Firefox starts:
+                                            > `1`, which blocks all third-party cookies, and `2`, which blocks all cookies [4].
+
                                             [1]: https://web.archive.org/web/20230918172155/https://developer.mozilla.org/en-US/docs/Web/Privacy/State_Partitioning#disable_dynamic_state_partitioning "State Partitioning - Privacy on the web | MDN"
                                             [2]: https://web.archive.org/web/20231003094145/https://support.mozilla.org/en-US/kb/total-cookie-protection-and-website-breakage-faq "Total Cookie Protection and website breakage FAQ | Firefox Help"
                                             [3]: https://web.archive.org/web/20231207105610/https://blog.mozilla.org/en/products/firefox/firefox-rolls-out-total-cookie-protection-by-default-to-all-users-worldwide/ "Firefox Rolls Out Total Cookie Protection By Default"
+                                            [4]: https://searchfox.org/firefox-main/source/netwerk/cookie/nsICookieService.idl "nsICookieService.idl - mozsearch | searchfox.org"
                                         call:
                                             function: AddFirefoxPrefs
                                             parameters:
                                                 prefName: network.cookie.cookieBehavior
                                                 jsonValue: '5'
-                                    # The Linux "Enable Firefox network partitioning" script is not ported: Firefox 141 removed its
+                                    # There is no script for network partitioning: Firefox 141 removed the
                                     # `privacy.partition.network_state` preference and always partitions network state.
                                     # https://bugzilla.mozilla.org/show_bug.cgi?id=1954293
                                     -
                                         name: Disable outdated Firefox First-Party Isolation (FPI)
-                                        recommend: strict
+                                        # Not part of a preset: `false` is Firefox's default, so this only acts on a setting that was changed.
                                         docs: |-
                                             This script sets the Firefox preference `privacy.firstparty.isolate` to `false` [1].
 
@@ -1806,18 +1943,26 @@ actions:
                                                 prefName: privacy.firstparty.isolate
                                                 jsonValue: 'false'
                             -
-                                name: Enable Firefox tracking protection
-                                recommend: standard
+                                name: Enable Firefox tracking protection in all windows (may break some websites)
+                                recommend: strict
                                 docs: |-
                                     This script sets the Firefox preference `privacy.trackingprotection.enabled` to `true` [1] [2].
 
-                                    Enhanced Tracking Protection blocks trackers that collect information about your browsing, without
-                                    breaking the websites you visit [1].
+                                    Enhanced Tracking Protection blocks trackers that collect information about your browsing [1].
+                                    By default, Firefox blocks this tracking content only in private windows [1] [3]. This script blocks it
+                                    in all windows.
+
+                                    > **Caution:** Some websites may not load fully [4]. Embedded posts from X and TikTok, and Disqus comments,
+                                    > can be replaced by a placeholder that you must click to load [5]. The shield icon in the address bar turns
+                                    > the protection off for a single website [1].
 
                                     If you already use a content blocker with suitable filter lists, this protection may be redundant.
 
                                     [1]: https://web.archive.org/web/20221025195851/https://support.mozilla.org/en-US/kb/enhanced-tracking-protection-firefox-desktop "Enhanced Tracking Protection in Firefox for desktop | Firefox Help | support.mozilla.org"
                                     [2]: https://web.archive.org/web/20221025195843/https://wiki.mozilla.org/Security/Tracking_protection#Prefs "Security/Tracking protection - MozillaWiki | wiki.mozilla.org"
+                                    [3]: https://github.com/mozilla-firefox/firefox/blob/main/modules/libpref/init/StaticPrefList.yaml "firefox/modules/libpref/init/StaticPrefList.yaml at main · mozilla-firefox/firefox | github.com"
+                                    [4]: https://github.com/mozilla-firefox/firefox/blob/main/browser/locales/en-US/browser/preferences/preferences.ftl "firefox/browser/locales/en-US/browser/preferences/preferences.ftl at main · mozilla-firefox/firefox | github.com"
+                                    [5]: https://github.com/mozilla-firefox/firefox/blob/main/browser/extensions/webcompat/data/shims.js "firefox/browser/extensions/webcompat/data/shims.js at main · mozilla-firefox/firefox | github.com"
                                 call:
                                     function: AddFirefoxPrefs
                                     parameters:
@@ -1825,7 +1970,7 @@ actions:
                                         jsonValue: 'true'
                             -
                                 name: Enable Firefox anti-fingerprinting (may break some websites)
-                                recommend: strict
+                                # Not part of a preset: Mozilla does not advise it for most users, and it breaks common websites.
                                 docs: |-
                                     This script sets the Firefox preference `privacy.resistFingerprinting` to `true` [1] [2].
 
@@ -1833,12 +1978,19 @@ actions:
                                     without cookies. This protection comes from a Mozilla project to bring Tor Browser features to
                                     Firefox [2] and makes Firefox harder to tell apart from other browsers [1].
 
+                                    Mozilla advises most users to use the fingerprinting protection in Enhanced Tracking Protection
+                                    instead [5].
+
                                     > **Caution:** Some websites may break [2], for example web speech features [3] and some favicons [4].
+                                    > Websites see your time zone as UTC, so they can show wrong times. As of December 2026, YouTube
+                                    > playback can stop after about a minute [6].
 
                                     [1]: https://web.archive.org/web/20221025201025/https://support.mozilla.org/en-US/kb/firefox-protection-against-fingerprinting "Firefox's protection against fingerprinting | Firefox Help | support.mozilla.org"
                                     [2]: https://web.archive.org/web/20221025162743/https://wiki.archlinux.org/title/Firefox/Privacy#Anti-fingerprinting "Firefox/Privacy - ArchWiki | wiki.archlinux.org"
                                     [3]: https://web.archive.org/web/20221025201301/https://bugzilla.mozilla.org/show_bug.cgi?id=1636707 "1636707 - Web speech functionality disabled if privacy.resistFingerprinting is set to true | bugzilla.mozilla.org"
                                     [4]: https://web.archive.org/web/20221025201422/https://bugzilla.mozilla.org/show_bug.cgi?id=1452391#c5 "1452391 - PNG favicons show up as white square when privacy.resistFingerprinting is enabled | bugzilla.mozilla.org"
+                                    [5]: https://support.mozilla.org/en-US/kb/resist-fingerprinting "Resist Fingerprinting | Firefox Help | support.mozilla.org"
+                                    [6]: https://bugzilla.mozilla.org/show_bug.cgi?id=2101361 "2101361 - privacy.resistFingerprinting breaks youtube playback after one minute from beginning due to timezone spoofing (JSDateTimeUTC) | bugzilla.mozilla.org"
                                 call:
                                     function: AddFirefoxPrefs
                                     parameters:
@@ -1869,6 +2021,257 @@ actions:
                                     parameters:
                                         prefName: media.peerconnection.ice.default_address_only
                                         jsonValue: 'true'
+                            -
+                                name: Enable Global Privacy Control in Firefox
+                                recommend: standard
+                                docs: |-
+                                    This script makes Firefox tell every website that you do not want your data to be sold or shared.
+
+                                    Global Privacy Control (GPC) is a signal that the browser sends with each request, as the `Sec-GPC`
+                                    header [1]. Laws in some places, such as the California Consumer Privacy Act, require websites to
+                                    respect it [2].
+
+                                    The script sets `privacy.globalprivacycontrol.enabled` to `true`. Restart Firefox to apply it. By
+                                    default, Firefox sends the signal in private windows, but not in normal windows [3].
+
+                                    The signal is a request. It does not block trackers by itself.
+
+                                    If you do not run this script, Firefox sends this signal only in private windows.
+
+                                    [1]: https://web.archive.org/web/20261221083137/https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-GPC "Sec-GPC header - HTTP | MDN | developer.mozilla.org"
+                                    [2]: https://web.archive.org/web/20261224040046/https://globalprivacycontrol.org/ "Global Privacy Control | globalprivacycontrol.org"
+                                    [3]: https://github.com/mozilla-firefox/firefox/blob/release/browser/app/profile/firefox.js "firefox/browser/app/profile/firefox.js at release · mozilla-firefox/firefox | github.com"
+                                call:
+                                    function: AddFirefoxPrefs
+                                    parameters:
+                                        prefName: privacy.globalprivacycontrol.enabled
+                                        jsonValue: 'true'
+                    -
+                        name: Disable Firefox sponsored content on the new tab page
+                        recommend: standard
+                        docs: |-
+                            This script removes advertisements from the home page and the new tab page of Firefox.
+
+                            Firefox shows sponsored shortcuts and sponsored stories there [1]. Both are on by default [2].
+                            Mozilla collects data about these advertisements, such as how often they are seen and clicked, and
+                            may share it with its advertising partners in aggregated or de-identified form [3].
+
+                            This script sets the preferences below to `false`. Restart Firefox to apply them.
+
+                            - `browser.newtabpage.activity-stream.showSponsoredTopSites`: sponsored shortcuts [1] [2].
+                            - `browser.newtabpage.activity-stream.showSponsored`: sponsored stories [1] [2].
+                            - `browser.newtabpage.activity-stream.showSponsoredCheckboxes`: the "Support Firefox" switch above
+                              both of them in the settings [2].
+
+                            Your own shortcuts, recent activity and other stories stay.
+
+                            If you do not run this script, Firefox keeps showing advertisements where Mozilla offers them.
+
+                            [1]: https://web.archive.org/web/20261223172721/https://firefox-admin-docs.mozilla.org/reference/policies/firefoxhome/ "FirefoxHome | Firefox for Enterprise | firefox-admin-docs.mozilla.org"
+                            [2]: https://github.com/mozilla-firefox/firefox/blob/release/browser/extensions/newtab/lib/ActivityStream.sys.mjs "firefox/browser/extensions/newtab/lib/ActivityStream.sys.mjs at release · mozilla-firefox/firefox | github.com"
+                            [3]: https://web.archive.org/web/20261223032545/https://www.mozilla.org/en-US/privacy/firefox/ "Firefox Privacy Notice | mozilla.org"
+                        call:
+                            -
+                                function: AddFirefoxPrefs
+                                parameters:
+                                    prefName: browser.newtabpage.activity-stream.showSponsoredTopSites
+                                    jsonValue: 'false'
+                            -
+                                function: AddFirefoxPrefs
+                                parameters:
+                                    prefName: browser.newtabpage.activity-stream.showSponsored
+                                    jsonValue: 'false'
+                            -
+                                function: AddFirefoxPrefs
+                                parameters:
+                                    prefName: browser.newtabpage.activity-stream.showSponsoredCheckboxes
+                                    jsonValue: 'false'
+                    -
+                        name: Disable Firefox sponsored address bar suggestions
+                        recommend: standard
+                        docs: |-
+                            This script removes advertisements from the suggestions in the Firefox address bar.
+
+                            Firefox Suggest adds suggestions from Mozilla and its partners to the address bar. Mozilla turns it
+                            on by default in some countries [1]. Some of these suggestions are advertisements.
+
+                            The script sets `browser.urlbar.suggest.quicksuggest.sponsored` to `false` [1] [2]. Restart Firefox
+                            to apply it.
+
+                            > **Note:** Firefox treats the weather and the local businesses from Yelp as sponsored suggestions,
+                            > so they disappear from the address bar too [3] [4].
+
+                            Suggestions from your bookmarks, history and open tabs stay.
+
+                            If you do not run this script, Firefox can show advertisements while you type in the address bar.
+
+                            [1]: https://github.com/mozilla-firefox/firefox/blob/release/browser/components/urlbar/QuickSuggest.sys.mjs "firefox/browser/components/urlbar/QuickSuggest.sys.mjs at release · mozilla-firefox/firefox | github.com"
+                            [2]: https://web.archive.org/web/20261219065343/https://firefox-admin-docs.mozilla.org/reference/policies/firefoxsuggest/ "FirefoxSuggest | Firefox for Enterprise | firefox-admin-docs.mozilla.org"
+                            [3]: https://github.com/mozilla-firefox/firefox/blob/release/browser/components/urlbar/private/WeatherSuggestions.sys.mjs "firefox/browser/components/urlbar/private/WeatherSuggestions.sys.mjs at release · mozilla-firefox/firefox | github.com"
+                            [4]: https://github.com/mozilla-firefox/firefox/blob/release/browser/components/urlbar/private/YelpSuggestions.sys.mjs "firefox/browser/components/urlbar/private/YelpSuggestions.sys.mjs at release · mozilla-firefox/firefox | github.com"
+                        call:
+                            function: AddFirefoxPrefs
+                            parameters:
+                                prefName: browser.urlbar.suggest.quicksuggest.sponsored
+                                jsonValue: 'false'
+                    -
+                        name: Disable Firefox online address bar suggestions (removes live stock, sports and flight results)
+                        recommend: strict
+                        docs: |-
+                            This script stops Firefox from sending what you type in the address bar to Mozilla.
+
+                            With online suggestions, Firefox sends the text you type to a Mozilla server while you type it, and
+                            shows the suggestions that the server returns [1] [2]. It uses Oblivious HTTP, which hides your IP
+                            address from the server [3], but the text itself still leaves your computer. As of Firefox 162,
+                            Mozilla offers this only in the United States [1].
+
+                            The script sets `browser.urlbar.quicksuggest.online.enabled` to `false`, so that Firefox only uses
+                            suggestions that are stored on your computer [1] [2]. Restart Firefox to apply it.
+
+                            > **Consideration:** The address bar no longer shows live results, such as stock prices, sports
+                            > scores and the status of flights [4]. Firefox may show an offer to turn them on again.
+
+                            Suggestions from your bookmarks, history and open tabs stay. What you type can still go to your
+                            search engine, which *Disable Firefox search suggestions* turns off.
+
+                            If you do not run this script, Firefox can send what you type to Mozilla where online suggestions
+                            are available.
+
+                            [1]: https://github.com/mozilla-firefox/firefox/blob/release/browser/components/urlbar/QuickSuggest.sys.mjs "firefox/browser/components/urlbar/QuickSuggest.sys.mjs at release · mozilla-firefox/firefox | github.com"
+                            [2]: https://web.archive.org/web/20261219065343/https://firefox-admin-docs.mozilla.org/reference/policies/firefoxsuggest/ "FirefoxSuggest | Firefox for Enterprise | firefox-admin-docs.mozilla.org"
+                            [3]: https://github.com/mozilla-firefox/firefox/blob/release/browser/app/profile/firefox.js "firefox/browser/app/profile/firefox.js at release · mozilla-firefox/firefox | github.com"
+                            [4]: https://github.com/mozilla-firefox/firefox/blob/release/browser/components/urlbar/private/RealtimeSuggestProvider.sys.mjs "firefox/browser/components/urlbar/private/RealtimeSuggestProvider.sys.mjs at release · mozilla-firefox/firefox | github.com"
+                        call:
+                            function: AddFirefoxPrefs
+                            parameters:
+                                prefName: browser.urlbar.quicksuggest.online.enabled
+                                jsonValue: 'false'
+                    -
+                        name: Disable Firefox search suggestions (removes search suggestions in the address bar)
+                        recommend: strict
+                        docs: |-
+                            This script stops Firefox from sending what you type to your search engine before you press Enter.
+
+                            To suggest searches, Firefox sends the text you type in the address bar and the search bar to your
+                            default search engine while you type it. The preference `browser.search.suggest.enabled` controls
+                            this and is on by default [1]. This script sets it to `false`. Restart Firefox to apply it.
+
+                            > **Consideration:** Firefox no longer suggests popular searches. Suggestions from your bookmarks,
+                            > history and open tabs stay.
+
+                            If you do not run this script, your search engine receives what you type, even if you never start
+                            the search.
+
+                            [1]: https://github.com/mozilla-firefox/firefox/blob/release/modules/libpref/init/all.js "firefox/modules/libpref/init/all.js at release · mozilla-firefox/firefox | github.com"
+                        call:
+                            function: AddFirefoxPrefs
+                            parameters:
+                                prefName: browser.search.suggest.enabled
+                                jsonValue: 'false'
+                    -
+                        name: Disable AI features in Firefox (removes the AI chatbot, link summaries and tab suggestions)
+                        recommend: strict
+                        docs: |-
+                            This script turns off the AI features of Firefox, and blocks new ones that Mozilla adds later.
+
+                            Firefox has one main switch for its AI features and separate switches for each of them [1] [2]. This
+                            script sets the preferences below. Restart Firefox to apply them.
+
+                            - `browser.ai.control.default` to `"blocked"`: the main switch. It sets the default for all AI
+                              features [1], so it also covers features added later. It blocks Smart Window, generated widgets and
+                              the built-in speech recognition as well [1].
+                            - `extensions.ml.enabled` to `false`: the AI interface for extensions [2].
+                            - `browser.ml.linkPreview.enabled` to `false`: summaries of linked pages [3].
+                            - `browser.tabs.groups.smart.userEnabled` to `false`: suggested tab groups and names [3].
+                            - `pdfjs.enableAltText` to `false`: generated descriptions for images that you add to PDF files [3].
+                            - `browser.ml.chat.enabled` [3] and `browser.ml.chat.page` [4] to `false`: the AI chatbot in the
+                              sidebar and its menu entries. The chatbot sends the text and pages you choose to the company you
+                              select [4].
+
+                            Firefox counts page translation as an AI feature too. It runs on your computer and does not send
+                            pages to a server, so this script keeps it with `browser.ai.control.translations` set to
+                            `"available"`.
+
+                            > **Caution:** The AI chatbot, link previews, suggested tab groups and generated image descriptions
+                            > disappear. Websites can no longer use the speech recognition built into Firefox, for example for
+                            > voice typing.
+
+                            If you do not run this script, Firefox offers these features, and new AI features can appear with
+                            updates.
+
+                            [1]: https://web.archive.org/web/20261219062320/https://firefox-admin-docs.mozilla.org/reference/policies/aicontrols/ "AIControls | Firefox for Enterprise | firefox-admin-docs.mozilla.org"
+                            [2]: https://github.com/mozilla-firefox/firefox/blob/release/browser/components/preferences/config/aiFeatures.mjs "firefox/browser/components/preferences/config/aiFeatures.mjs at release · mozilla-firefox/firefox | github.com"
+                            [3]: https://github.com/mozilla-firefox/firefox/blob/release/browser/components/preferences/OnDeviceModelManager.mjs "firefox/browser/components/preferences/OnDeviceModelManager.mjs at release · mozilla-firefox/firefox | github.com"
+                            [4]: https://github.com/mozilla-firefox/firefox/blob/release/browser/components/genai/GenAI.sys.mjs "firefox/browser/components/genai/GenAI.sys.mjs at release · mozilla-firefox/firefox | github.com"
+                        call:
+                            -
+                                function: AddFirefoxPrefs
+                                parameters:
+                                    prefName: browser.ai.control.default
+                                    jsonValue: '\"blocked\"' # Escaped, because `AddFirefoxPrefs` places it inside double quotes
+                            -
+                                function: AddFirefoxPrefs
+                                parameters:
+                                    prefName: browser.ai.control.translations
+                                    jsonValue: '\"available\"'
+                            -
+                                function: AddFirefoxPrefs
+                                parameters:
+                                    prefName: browser.ml.chat.enabled
+                                    jsonValue: 'false'
+                            -
+                                function: AddFirefoxPrefs
+                                parameters:
+                                    prefName: browser.ml.chat.page
+                                    jsonValue: 'false'
+                            -
+                                function: AddFirefoxPrefs
+                                parameters:
+                                    prefName: browser.ml.linkPreview.enabled
+                                    jsonValue: 'false'
+                            -
+                                function: AddFirefoxPrefs
+                                parameters:
+                                    prefName: browser.tabs.groups.smart.userEnabled
+                                    jsonValue: 'false'
+                            -
+                                function: AddFirefoxPrefs
+                                parameters:
+                                    prefName: pdfjs.enableAltText
+                                    jsonValue: 'false'
+                            -
+                                function: AddFirefoxPrefs
+                                parameters:
+                                    prefName: extensions.ml.enabled
+                                    jsonValue: 'false'
+                    -
+                        name: Enable HTTPS-Only Mode in Firefox (warns before opening sites without HTTPS)
+                        recommend: strict
+                        docs: |-
+                            This script makes Firefox use encrypted connections for all websites, and ask you before it opens
+                            one without encryption.
+
+                            HTTPS encrypts what you send to and receive from a website. Without it, others on your network and
+                            your internet provider can read and change the pages. HTTPS-Only Mode upgrades all connections to
+                            HTTPS and shows a warning when a website does not support it [1].
+
+                            The script sets `dom.security.https_only_mode` to `true`. The mode is off by default [2]. Restart
+                            Firefox to apply the change.
+
+                            > **Consideration:** Some old websites have no HTTPS. Firefox shows a warning page for them, where
+                            > you can choose to continue. The same happens with devices in your home, such as routers and
+                            > printers, if you open them by name. Addresses such as `192.168.1.1` open without a warning, because
+                            > the mode leaves out local IP addresses [2].
+
+                            If you do not run this script, Firefox can open pages without encryption and without asking you.
+
+                            [1]: https://web.archive.org/web/20261219064554/https://firefox-admin-docs.mozilla.org/reference/policies/httpsonlymode/ "HttpsOnlyMode | Firefox for Enterprise | firefox-admin-docs.mozilla.org"
+                            [2]: https://github.com/mozilla-firefox/firefox/blob/release/modules/libpref/init/StaticPrefList.yaml "firefox/modules/libpref/init/StaticPrefList.yaml at release · mozilla-firefox/firefox | github.com"
+                        call:
+                            function: AddFirefoxPrefs
+                            parameters:
+                                prefName: dom.security.https_only_mode
+                                jsonValue: 'true'
             -
                 category: Configure Brave
                 docs: |-
@@ -1885,6 +2288,9 @@ actions:
 
                     If a configuration profile from your organization (MDM) already manages Brave, the scripts change nothing and
                     report it, so that they never interfere with policies set by an administrator.
+
+                    > **Caution:** macOS may delete this file when you restart. This has not been confirmed on a Mac. After a
+                    > restart, check `brave://policy`. If the policies are gone, run the scripts again.
 
                     > **Note:** While any of these policies is set, Brave shows **Managed by your organization** in its menu and
                     > on `brave://management` [1]. This does not share your data with anyone; it only means that a policy is in
@@ -2020,20 +2426,41 @@ actions:
             -
                 name: Remove Google Software Update service
                 docs: |-
-                    This script removes the per-user copy of Google Software Update (Keystone) by running its own
-                    uninstaller, `ksinstall --nuke`, from `~/Library/Google/GoogleSoftwareUpdate`.
+                    This script removes the per-user copy of the Google updater, which keeps Chrome and other Google apps
+                    up to date.
+
+                    Current Google apps use GoogleUpdater. The script runs its own uninstaller, `GoogleUpdater --uninstall`, from
+                    `~/Library/Application Support/Google/GoogleUpdater`, and then deletes the leftover
+                    `~/Library/Google/GoogleSoftwareUpdate` folder [1].
+                    On Macs that only have the older Google Software Update (Keystone), it runs `ksinstall --nuke` from that
+                    folder instead.
 
                     The uninstaller runs as your user account, not as an administrator: it lives in a folder that any
-                    program running as you can modify. A system-wide copy in `/Library/Google` is not removed.
-                # `ksinstall` lives in the user-writable `~/Library`, so running it as root handed administrator
-                # rights to whatever had replaced it. The per-user install also registers per-user launch agents,
+                    program running as you can modify. A system-wide copy in `/Library` is not removed.
+
+                    > **Caution:** Chrome and other Google apps stop getting security updates until one of them installs the
+                    > updater again.
+
+                    [1]: https://chromium.googlesource.com/chromium/src/+/main/docs/updater/test_migration_instructions.md "Chromium Updater Migration Test Instructions | chromium.googlesource.com"
+                # Both uninstallers live in the user-writable `~/Library`, so running them as root handed administrator
+                # rights to whatever had replaced them. The per-user install also registers per-user launch agents,
                 # which only the user's own `launchctl` session can unload.
+                # Next to GoogleUpdater, `ksinstall` is only a stub that rejects `--nuke` and never removes the updater:
+                # https://chromium.googlesource.com/chromium/src/+/main/docs/updater/functional_spec.md
                 call:
                     function: RunAsTargetUser
                     parameters:
                         code: |-
+                            google_updater="$HOME/Library/Application Support/Google/GoogleUpdater/Current/GoogleUpdater.app/Contents/MacOS/GoogleUpdater"
                             google_update_tool="$HOME/Library/Google/GoogleSoftwareUpdate/GoogleSoftwareUpdate.bundle/Contents/Resources/ksinstall"
-                            if [ ! -f "$google_update_tool" ]; then
+                            if [ -f "$google_updater" ]; then
+                                if run_as_target_user "$google_updater" --uninstall; then
+                                    run_as_target_user rm -rf "$HOME/Library/Google/GoogleSoftwareUpdate"
+                                    echo 'Uninstalled GoogleUpdater.'
+                                else
+                                    >&2 echo 'Failed to uninstall GoogleUpdater.'
+                                fi
+                            elif [ ! -f "$google_update_tool" ]; then
                                 echo 'Skipping, Google Software Update is not installed for this user.'
                             elif run_as_target_user "$google_update_tool" --nuke; then
                                 echo 'Uninstalled Google Software Update.'
@@ -2387,19 +2814,23 @@ actions:
                                 deleteOnRevert: 'true' # The key is absent until the choice is made during setup
                     -
                         name: Disable Spotlight lookup suggestions
-                        recommend: standard
+                        # Not part of a preset: no source shows an effect on macOS 15 or later.
                         docs: |-
-                            This script stops macOS from sending the terms you look up to Apple.
+                            This script sets the older `LookupSuggestionsDisabled` preference, which is meant to stop
+                            macOS from sending the terms you look up to Apple. Its effect on macOS 15 to 27 is not documented.
+                            On macOS 15, Apple's documented control is the *Siri Suggestions* checkbox in the Spotlight settings [4].
 
                             The Look Up feature, and the suggestions shown in Spotlight, send what you selected or typed
                             to Apple so that results from the internet can be returned [1]. The request includes your
                             search text along with your approximate location and device information [1].
 
-                            After running this script, Look Up and Spotlight return results from your Mac only.
-
-                            If you do not run this script, your lookups continue to be sent to Apple.
+                            The *Help Apple Improve Search* option under *Spotlight* in System Settings is a separate setting [2].
+                            It controls whether Apple stores these searches [3].
 
                             [1]: https://web.archive.org/web/20240517021102/https://support.apple.com/guide/mac-help/turn-siri-suggestions-on-or-off-mchl4576ff2b/mac "Turn Siri Suggestions on or off on Mac | Apple Support"
+                            [2]: https://support.apple.com/guide/mac-help/mchl3e00eae9/mac "Select result categories for Spotlight on Mac | Apple Support"
+                            [3]: https://support.apple.com/guide/mac-help/mchl54d95e8a/mac "Spotlight settings on Mac | Apple Support"
+                            [4]: https://support.apple.com/en-ng/guide/mac-help/mchl3e00eae9/15.0/mac/15.0 "Spotlight settings on macOS 15 | Apple Support"
                         call:
                             function: SetUserPreference
                             parameters:
@@ -2455,6 +2886,60 @@ actions:
                                 done
                             fi
                     -
+                        name: Disable search data sharing with Apple
+                        recommend: standard
+                        docs: |-
+                            This script stops Apple from storing your searches to improve its search features.
+
+                            When "Help Apple Improve Search" is on, Apple stores your searches and uses them to improve search
+                            [1]. Searches that you make through Siri depend on a separate option [1], which *Disable Siri data
+                            sharing* turns off.
+
+                            The answer is kept in the `Search Queries Data Sharing Status` preference. This script sets it to
+                            `2`, the opted-out state that security baselines of the U.S. government use [2]. The baselines set
+                            it with a configuration profile, so check the option in System Settings under Spotlight afterwards.
+
+                            Search itself keeps working.
+
+                            If you do not run this script, Apple can store your searches while the option is on.
+
+                            [1]: https://web.archive.org/web/20261117163341/https://www.apple.com/legal/privacy/data/en/siri-suggestions-search/ "Siri Suggestions, Search & Privacy | apple.com"
+                            [2]: https://github.com/usnistgov/macos_security/blob/main/src/mscp/data/rules/system_settings/system_settings_improve_search_disable.yaml "macos_security/src/mscp/data/rules/system_settings/system_settings_improve_search_disable.yaml at main · usnistgov/macos_security | github.com"
+                        call:
+                            function: SetUserPreference
+                            parameters:
+                                domain: com.apple.assistant.support
+                                key: Search Queries Data Sharing Status
+                                valueType: int
+                                value: '2'
+                    -
+                        name: Disable sharing Voice Control recordings with Apple
+                        recommend: standard
+                        docs: |-
+                            This script stops Apple from storing and reviewing what you say to Voice Control and to your vocal
+                            shortcuts.
+
+                            macOS has a separate option for this, "Improve Assistive Voice Features" [1]. While it is on, Apple
+                            can store and review recordings and transcripts [1]. Turning off Siri data sharing does not change
+                            this option.
+
+                            This script sets the preference behind the option, `AXSAudioDonationSiriImprovementEnabled`, to
+                            `false`. Security baselines of the U.S. government set the same value with a configuration profile
+                            [1], so check the option in System Settings under Privacy & Security afterwards.
+
+                            Voice Control and vocal shortcuts keep working.
+
+                            If you do not run this script, Apple can receive these recordings while the option is on.
+
+                            [1]: https://github.com/usnistgov/macos_security/blob/main/src/mscp/data/rules/system_settings/system_settings_improve_assistive_voice_disable.yaml "macos_security/src/mscp/data/rules/system_settings/system_settings_improve_assistive_voice_disable.yaml at main · usnistgov/macos_security | github.com"
+                        call:
+                            function: SetUserPreference
+                            parameters:
+                                domain: com.apple.Accessibility
+                                key: AXSAudioDonationSiriImprovementEnabled
+                                valueType: bool
+                                value: 'false'
+                    -
                         name: Disable Handoff and Continuity
                         recommend: strict # Breaks Handoff, Universal Clipboard and related Continuity features
                         docs: |-
@@ -2469,7 +2954,14 @@ actions:
 
                             If you do not run this script, your Mac continues to advertise your current activity.
 
+                            > **Note:** Apple documents only a configuration profile for turning Handoff off [2]. After running this
+                            > script, check that the Handoff switch is off in System Settings > General > AirDrop & Handoff
+                            > (*AirDrop & Continuity* on newer macOS versions).
+
                             [1]: https://web.archive.org/web/20240517021734/https://support.apple.com/guide/mac-help/use-handoff-mchl732d3c0a/mac "Hand off tasks between your Mac and other devices | Apple Support"
+                            [2]: https://github.com/apple/device-management/blob/release/mdm/profiles/com.apple.applicationaccess.yaml "device-management/mdm/profiles/com.apple.applicationaccess.yaml at release · apple/device-management | github.com"
+                        # The Handoff switch can be stored for this Mac only (`ByHost`), and that value overrides the one for
+                        # all Macs. Both are written: the first two calls stay so that earlier runs can still be reverted.
                         call:
                             -
                                 function: SetUserPreference
@@ -2487,6 +2979,20 @@ actions:
                                     valueType: bool
                                     value: 'false'
                                     defaultValue: 'true'
+                            -
+                                function: SetUserHostPreference
+                                parameters:
+                                    domain: com.apple.coreservices.useractivityd
+                                    key: ActivityAdvertisingAllowed
+                                    valueType: bool
+                                    value: 'false'
+                            -
+                                function: SetUserHostPreference
+                                parameters:
+                                    domain: com.apple.coreservices.useractivityd
+                                    key: ActivityReceivingAllowed
+                                    valueType: bool
+                                    value: 'false'
             -
                 category: Configure Apple Remote Desktop
                 children:
@@ -2553,7 +3059,16 @@ actions:
                             rm -r ~/Library/Application\ Support/Remote\ Desktop/
                             rm -r ~/Library/Containers/com.apple.RemoteDesktop
             -
-                name: Disable online spell correction
+                name: Disable automatic spelling correction in web text fields
+                docs: |-
+                    This script stops Safari and other apps that show web pages with WebKit from replacing words while you type in
+                    web text fields [1].
+
+                    Misspelled words are still underlined.
+                    This is a convenience choice, not a privacy one: the correction runs on your Mac and uses the system spell
+                    checker.
+
+                    [1]: https://github.com/WebKit/WebKit/blob/main/Source/WebKit/UIProcess/mac/TextCheckerMac.mm "WebKit/Source/WebKit/UIProcess/mac/TextCheckerMac.mm at main · WebKit/WebKit | github.com"
                 call:
                     function: SetUserPreference
                     parameters:
@@ -2565,17 +3080,32 @@ actions:
             -
                 name: Disable remote Apple events
                 recommend: strict
+                docs: |-
+                    This script turns off remote Apple events, which let AppleScript programs on other computers control this
+                    Mac [1] [2]. System Settings calls this *Remote Application Scripting* [1].
+
+                    Remote Apple events are off by default. The script records whether they were on, and reverting turns them
+                    back on only if this script turned them off.
+
+                    > **Note:** macOS allows this change only if your terminal application has **Full Disk Access** [2].
+                    > You can grant it in System Settings under Privacy & Security.
+
+                    [1]: https://support.apple.com/guide/mac-help/mchlp1398/mac "Allow remote application scripting on Mac | Apple Support"
+                    [2]: https://keith.github.io/xcode-man-pages/systemsetup.8.html "systemsetup(8) | keith.github.io"
                 code: |-
                     remote_events_state='/var/db/privacy.sexy-remote-apple-events-state'
                     current_state="$(systemsetup -getremoteappleevents 2>/dev/null)"
                     if [[ "$current_state" == *On ]]; then
                         printf 'on\n' > "$remote_events_state"
                         chmod 600 "$remote_events_state"
-                        if systemsetup -setremoteappleevents off; then
+                        # Without Full Disk Access macOS refuses the change, so read the state back instead of trusting the exit code
+                        systemsetup -setremoteappleevents off
+                        if [[ "$(systemsetup -getremoteappleevents 2>/dev/null)" == *Off ]]; then
                             echo 'Disabled remote Apple events.'
                         else
                             rm -f "$remote_events_state"
-                            >&2 echo 'Failed to disable remote Apple events.'
+                            >&2 echo 'Failed to disable remote Apple events. macOS allows this change only if your terminal app has'
+                            >&2 echo 'Full Disk Access (System Settings > Privacy & Security > Full Disk Access).'
                         fi
                     elif [[ "$current_state" == *Off ]]; then
                         echo 'Skipping, remote Apple events are already disabled.'
@@ -2589,11 +3119,15 @@ actions:
                         echo 'Skipping, no remote Apple events state recorded by privacy.sexy was found.'
                     elif [[ "$current_state" != *Off ]]; then
                         >&2 echo 'Skipping revert because remote Apple events changed after privacy.sexy disabled them.'
-                    elif systemsetup -setremoteappleevents on; then
-                        rm -f "$remote_events_state"
-                        echo 'Restored remote Apple events to their original enabled state.'
                     else
-                        >&2 echo 'Failed to restore remote Apple events.'
+                        systemsetup -setremoteappleevents on
+                        if [[ "$(systemsetup -getremoteappleevents 2>/dev/null)" == *On ]]; then
+                            rm -f "$remote_events_state"
+                            echo 'Restored remote Apple events to their original enabled state.'
+                        else
+                            >&2 echo 'Failed to restore remote Apple events. macOS allows this change only if your terminal app has'
+                            >&2 echo 'Full Disk Access (System Settings > Privacy & Security > Full Disk Access).'
+                        fi
                     fi
             -
                 name: Disable Apple content caching
@@ -2741,7 +3275,20 @@ actions:
                                 fi
             -
                 name: Disable AirDrop file sharing
-                recommend: strict
+                # Not part of a preset: no source shows that this preference still works on macOS 15 and later. CIS says that
+                # AirDrop can only be turned off through a configuration profile there.
+                docs: |-
+                    This script sets the older `DisableAirDrop` preference, which is meant to turn off AirDrop, the feature that
+                    sends files to nearby Apple devices and receives files from them.
+
+                    You need to sign out and in again before the change can take effect.
+
+                    > **Note:** The effect of this preference on macOS 15 and later is not documented. The Center for Internet
+                    > Security (CIS) describes only a configuration profile for turning AirDrop off [1].
+                    > You can also stop receiving files yourself: set AirDrop to *No One* (receiving off) in
+                    > System Settings > General > AirDrop & Handoff (*AirDrop & Continuity* on newer macOS versions).
+
+                    [1]: https://www.tenable.com/audits/items/CIS_Apple_macOS_26_Tahoe_v1.1.0_L1.audit:aed40a248a323f5490cc44dfb9962d9a "2.3.1.1 Ensure AirDrop Is Disabled When Not Actively Transferring Files | CIS Apple macOS 26 Tahoe v1.1.0 L1 | Tenable® | tenable.com"
                 call:
                     function: SetUserPreference
                     parameters:
@@ -2766,7 +3313,11 @@ actions:
                             -
                                 name: Disable "Ask Siri"
                                 recommend: strict
-                                docs: https://web.archive.org/web/20250313121650/https://derflounder.wordpress.com/2016/09/20/blocking-siri-on-macos-sierra/
+                                docs: |-
+                                    This script turns off Siri for your user account, by setting the `Assistant Enabled` preference to
+                                    `false` [1]. You can no longer ask Siri anything on this Mac until you turn it on again.
+
+                                    [1]: https://web.archive.org/web/20250313121650/https://derflounder.wordpress.com/2016/09/20/blocking-siri-on-macos-sierra/ "Blocking Siri on macOS Sierra | Der Flounder | derflounder.wordpress.com"
                                 call:
                                     function: SetUserPreference
                                     parameters:
@@ -2777,10 +3328,14 @@ actions:
                                         defaultValue: 'true'
                             -
                                 name: Disable Siri voice feedback
-                                recommend: strict
-                                docs:
-                                    - https://web.archive.org/web/20250313121706/https://github.com/privacysexy-forks/starter/blob/master/system/siri.sh
-                                    - https://web.archive.org/web/20201002133713/https://machippie.github.io/system/
+                                # Not part of a preset: it does not reduce what Siri records or sends.
+                                docs: |-
+                                    This script stops Siri from speaking its answers [1] [2].
+
+                                    Siri still works and still sends your requests to Apple. To turn Siri off, use *Disable "Ask Siri"*.
+
+                                    [1]: https://web.archive.org/web/20250313121706/https://github.com/privacysexy-forks/starter/blob/master/system/siri.sh "starter/system/siri.sh at master · privacysexy-forks/starter | github.com"
+                                    [2]: https://web.archive.org/web/20201002133713/https://machippie.github.io/system/ "machippie.github.io/system"
                                 call:
                                     function: SetUserPreference
                                     parameters:
@@ -3149,41 +3704,6 @@ actions:
                                 fi
                             fi
                     -
-                        name: Enable firewall logging
-                        recommend: standard
-                        docs: |-
-                            This script turns on logging for the macOS application firewall, so blocked and
-                            allowed connection decisions are recorded.
-
-                            Apple removed the logging options from `socketfilterfw` in recent macOS releases:
-                            `--setloggingmode` and `--getloggingmode` are no longer listed in its usage output
-                            and calling them fails. The script therefore checks whether the option still exists
-                            before using it, and reports that it skipped when it does not, instead of failing.
-
-                            If you do not run this script, firewall logging stays at its default state, which is
-                            off on releases that still expose the option.
-
-                            [1]: https://web.archive.org/web/20241125065107/https://www.stigviewer.com/stig/apple_os_x_10.13/2018-10-01/finding/V-81671 "Apple OS X 10.13 STIG V-81671 | www.stigviewer.com"
-                            [2]: https://web.archive.org/web/20250313120219/https://daiderd.com/nix-darwin/manual/index.html "nix-darwin manual | daiderd.com"
-                        code: |-
-                            firewall_tool='/usr/libexec/ApplicationFirewall/socketfilterfw'
-                            if ! "$firewall_tool" -h 2>&1 | grep -q -- '--setloggingmode'; then
-                                echo 'Skipping, this macOS version no longer supports firewall logging configuration.'
-                            elif sudo "$firewall_tool" --setloggingmode on; then
-                                echo 'Successfully enabled firewall logging.'
-                            else
-                                >&2 echo 'Failed to enable firewall logging.'
-                            fi
-                        revertCode: |-
-                            firewall_tool='/usr/libexec/ApplicationFirewall/socketfilterfw'
-                            if ! "$firewall_tool" -h 2>&1 | grep -q -- '--setloggingmode'; then
-                                echo 'Skipping, this macOS version no longer supports firewall logging configuration.'
-                            elif sudo "$firewall_tool" --setloggingmode off; then
-                                echo 'Successfully disabled firewall logging.'
-                            else
-                                >&2 echo 'Failed to disable firewall logging.'
-                            fi
-                    -
                         name: Enable stealth mode
                         recommend: standard
                         docs: |-
@@ -3374,21 +3894,6 @@ actions:
                 revertCode: >- # Missing by default since macOS (≥ 14.3)
                     sudo defaults delete '/Library/Preferences/SystemConfiguration/com.apple.captive.control.plist' Active
             -
-                category: Enable protective screen saver
-                children:
-                    -
-                        name: Enable password requirement for waking from sleep or screen saver
-                        # The screen saver acts as a session lock and prevents unauthorized users from accessing the current user's account.
-                        docs: https://web.archive.org/web/20241125172512/https://www.stigviewer.com/stig/apple_macos_11_big_sur/2020-11-27/finding/V-230744
-                        code: sudo defaults write /Library/Preferences/com.apple.screensaver askForPassword -bool true
-                        revertCode: sudo defaults delete /Library/Preferences/com.apple.screensaver askForPassword
-                    -
-                        name: Enable session lock five seconds after screen saver initiation
-                        docs: https://web.archive.org/web/20241125172513/https://www.stigviewer.com/stig/apple_macos_11_big_sur/2020-11-27/finding/V-230745
-                        # An unattended system with an excessive grace period is vulnerable to a malicious user.
-                        code: sudo defaults write /Library/Preferences/com.apple.screensaver 'askForPasswordDelay' -int 5
-                        revertCode: sudo defaults delete /Library/Preferences/com.apple.screensaver 'askForPasswordDelay'
-            -
                 name: Disable password hints on the login window
                 recommend: strict
                 docs: |-
@@ -3562,6 +4067,8 @@ actions:
                               `sysadminctl` is a tool used to administer system user accounts [9].
                               `-guestAccount Off` option disables the guest account [9].
 
+                            The script records whether the guest account was on. Reverting turns it on again only if this script turned it off.
+
                             This script does not modify `/Library/Preferences/com.apple.loginwindow!Hide500Users` because this setting would
                             affect both guest accounts and other system accounts [10] [11].
 
@@ -3579,25 +4086,39 @@ actions:
                             [9]: https://web.archive.org/web/20241125024856/https://ss64.com/mac/sysadminctl.html "bg Man Page - macOS - SS64.com | ss64.com"
                             [10]: https://web.archive.org/web/20200418000246/https://stackoverflow.com/questions/17543231/hidden-accounts-on-osx#answer-17552759 "macos - Hidden accounts on OSX - Stack Overflow | stackoverflow.com"
                             [11]: https://archive.ph/2025.01.12-204235/https://github.com/privacysexy-forks/atomic-red-team/blob/master/atomics/T1564.002/T1564.002.md "atomic-red-team/atomics/T1564.002/T1564.002.md at master · privacysexy-forks/atomic-red-team · GitHub | github.com"
+                        # The guest account is off by default, so revert turns it on only where this script turned it off.
                         call:
-                            -
-                                function: RunInlineCode
-                                parameters:
-                                    code: sudo defaults write '/Library/Preferences/com.apple.loginwindow' 'GuestEnabled' -bool NO
-                                    revertCode: |- # Does not exist by default since macOS Sonoma 14.5
-                                        sudo defaults delete '/Library/Preferences/com.apple.loginwindow' 'GuestEnabled'
-                            -
-                                function: RunIfCommandExists
-                                parameters:
-                                    command: sysadminctl
-                                    code: sudo sysadminctl -guestAccount off
-                                    # Do not set `on` revert as this is not the default OS state.
+                            function: RunIfCommandExists
+                            parameters:
+                                command: sysadminctl
+                                code: |-
+                                    guest_state='/var/db/privacy.sexy-guest-account-state'
+                                    if [ "$(defaults read '/Library/Preferences/com.apple.loginwindow' 'GuestEnabled' 2>/dev/null)" = '1' ]; then
+                                        printf 'on\n' > "$guest_state"
+                                        chmod 600 "$guest_state"
+                                    fi
+                                    defaults write '/Library/Preferences/com.apple.loginwindow' 'GuestEnabled' -bool false
+                                    sysadminctl -guestAccount off
+                                revertCode: |-
+                                    guest_state='/var/db/privacy.sexy-guest-account-state'
+                                    if [ ! -e "$guest_state" ]; then
+                                        echo 'Skipping, no guest account state recorded by privacy.sexy was found.'
+                                    else
+                                        sysadminctl -guestAccount on
+                                        if [ "$(defaults read '/Library/Preferences/com.apple.loginwindow' 'GuestEnabled' 2>/dev/null)" = '1' ]; then
+                                            rm -f "$guest_state"
+                                            echo 'Turned the guest account on again.'
+                                        else
+                                            >&2 echo 'Failed to turn the guest account on again.'
+                                        fi
+                                    fi
                     -
                         name: Disable guest file sharing over SMB
                         docs: |-
                             This script prevents anonymous (guest) users from accessing files shared over the SMB protocol.
 
-                            By default, macOS allows guest users to access shared folders without authentication [1] [2].
+                            The script first checks whether guest access is on, and does nothing if it is not [1]. It records that it was
+                            on, and reverting turns it back on only if this script turned it off.
 
                             macOS allows users to share entire systems or specific folders with others on a network [3].
                             This script impacts only SMB sharing [4], meaning that it has no impact on other file sharing alternatives.
@@ -3637,11 +4158,11 @@ actions:
 
                             - Configures the system preference for guest access
                               (`/Library/Preferences/SystemConfiguration/com.apple.smb.server!AllowGuestAccess`) [4] [9]
-                            - Disables SMB guest access using the `sysadminctl` with `-smbGuestAccess off` option [10]
-                              `sysadminctl` is a tool used to administer system user accounts [10].
+                            - Disables SMB guest access using the `sysadminctl` with `-smbGuestAccess off` option [1] [2]
+                              `sysadminctl` is a tool used to administer system user accounts [2].
 
-                            [1]: https://web.archive.org/web/20250123200241/https://www.tenable.com/audits/items/CIS_Apple_macOS_11_v1.1.0_L1.audit:153219403c9d852b574cc5ef59902392 "6.1.3 Disable guest account login | Tenable® | www.tenable.com"
-                            [2]: https://archive.ph/2025.01.12-201010/https://www.scaprepo.com/view.jsp?id=CCE-50057-9 "SecPod SCAP Repo, a repository of SCAP Content (CVE, CCE, CPE, CWE, OVAL and XCCDF) | www.scaprepo.com"
+                            [1]: https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_guest_access_smb_disable.yaml "macos_security/rules/system_settings/system_settings_guest_access_smb_disable.yaml at tahoe · usnistgov/macos_security | github.com"
+                            [2]: https://web.archive.org/web/20241125024856/https://ss64.com/mac/sysadminctl.html "bg Man Page - macOS - SS64.com | ss64.com"
                             [3]: https://web.archive.org/web/20240728041621/https://support.apple.com/en-gb/guide/mac-help/mh17131/mac "Set up file sharing on Mac | support.apple.com"
                             [4]: https://web.archive.org/web/20250113201942/https://www.scaprepo.com/control.jsp?command=relation&relationId=CCE-50149-4 "SecPod SCAP Repo, a repository of SCAP Content (CVE, CCE, CPE, CWE, OVAL and XCCDF) | scaprepo.com"
                             [5]: https://web.archive.org/web/20241125012504/https://learn.microsoft.com/en-gb/windows/win32/fileio/microsoft-smb-protocol-and-cifs-protocol-overview "Microsoft SMB Protocol and CIFS Protocol Overview | learn.microsoft.com"
@@ -3649,106 +4170,66 @@ actions:
                             [7]: https://web.archive.org/web/20250113191313/https://www.apple.com/server/docs/File_Services_TB_v10.4.pdf "File Services | High-performance workgroup and Internet file sharingfor Mac, Windows, and Linux clients. | www.apple.com"
                             [8]: https://archive.ph/2025.01.12-195712/https://support.apple.com/guide/mac-help/aside/glos8c20ac45/15.0/mac/15.0 "Guest user - Apple Support | support.apple.com"
                             [9]: https://web.archive.org/web/20240928201604/https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-179.pdf "NIST Special Publication 800-179 (December 2016) | nvlpubs.nist.gov"
-                            [10]: https://web.archive.org/web/20241125024856/https://ss64.com/mac/sysadminctl.html "bg Man Page - macOS - SS64.com | ss64.com"
+                        # Revert used to run `-smbGuestAccess on` unconditionally, which opened the shared folders to guests on
+                        # Macs where guest access had been off. `sysadminctl` reports the state on stderr, not stdout.
                         call:
-                            -
-                                function: RunInlineCode
-                                parameters:
-                                    code: sudo defaults write '/Library/Preferences/SystemConfiguration/com.apple.smb.server' 'AllowGuestAccess' -bool NO
-                                    revertCode: |- # Does not exist by default since macOS Sonoma 14.5
-                                        sudo defaults delete '/Library/Preferences/SystemConfiguration/com.apple.smb.server' 'AllowGuestAccess'
-                            -
-                                function: RunIfCommandExists
-                                parameters:
-                                    command: sysadminctl
-                                    code: sudo sysadminctl -smbGuestAccess off
-                                    revertCode: sudo sysadminctl -smbGuestAccess on
-                    -
-                        name: Disable guest file sharing over AFP
-                        docs: |-
-                            This script prevents anonymous users from accessing shared files through the Apple Filing Protocol (AFP).
-
-                            AFP (Apple Filing Protocol) is a file-sharing protocol designed for Macs to facilitate network file sharing [1].
-
-                            By default, macOS enables guest access to sharing services [2] [3].
-                            It allows you to share files and folders with others on your network [4].
-                            This configuration allows anyone to access specific shared folders without requiring permission [5] [6].
-
-                            This script improves your privacy by preventing unauthorized users from accessing your shared files through AFP sharing.
-                            It also protects your Mac from potential attacks where malicious users can store data in your system [5] or
-                            gain increased system access through guest sharing vulnerabilities [7].
-
-                            Guest access introduces multiple security risks:
-
-                            - Unauthorized users may access shared files [7]
-                            - Attackers may fill your hard drive by writing excessive data to guest-accessible folders,
-                              potentially causing system crashes [5]
-                            - The system may be vulnerable to reconnaissance and privilege escalation attacks [7]
-
-                            This script exclusively affects AFP file sharing [7] and does not impact:
-
-                            - File sharing through other protocols [1] [8]
-                            - Local guest user account functionality [9]
-                            - The **Find My app**'s ability to locate your Mac [9]
-                            - FileVault encryption [9]
-
-                            This security measure is recommended by:
-
-                            - The U.S. National Institute of Standards and Technology (NIST) [8]
-                            - The Center for Internet Security (CIS), that provides best practices for securing IT systems [7]
-
-                            After running this script, configure access via System Settings to share files with specific users.
-
-                            > **Caution:** After running this script, users on your network will require explicit permission to access files shared from your Mac.
-
-                            ### Technical Details
-
-                            The script:
-
-                            - Disables guest access in AFP server preferences:
-                              `/Library/Preferences/com.apple.AppleFileServer!guestAccess` [5] [6] [7] [8] [10].
-                            - Disables AFP guest access using the `sysadminctl` utility with the `-afpGuestAccess off` option [11]
-                              `sysadminctl` is a tool used to administer system user accounts [11].
-                            - Restarts the file sharing service (`AppleFileServer`) to apply changes [5] [10]
-
-                            [1]: https://web.archive.org/web/20250113191313/https://www.apple.com/server/docs/File_Services_TB_v10.4.pdf "File Services | High-performance workgroup and Internet file sharingfor Mac, Windows, and Linux clients. | www.apple.com"
-                            [2]: https://web.archive.org/web/20250123200241/https://www.tenable.com/audits/items/CIS_Apple_macOS_11_v1.1.0_L1.audit:153219403c9d852b574cc5ef59902392 "6.1.3 Disable guest account login | Tenable® | www.tenable.com"
-                            [3]: https://archive.ph/2025.01.12-201010/https://www.scaprepo.com/view.jsp?id=CCE-50057-9 "SecPod SCAP Repo, a repository of SCAP Content (CVE, CCE, CPE, CWE, OVAL and XCCDF) | www.scaprepo.com"
-                            [4]: https://web.archive.org/web/20240728041621/https://support.apple.com/en-gb/guide/mac-help/mh17131/mac "Set up file sharing on Mac | support.apple.com"
-                            [5]: https://web.archive.org/web/20240421151410/https://events.ccc.de/congress/2004/fahrplan/files/95-macosx-insecurity-paper.pdf "Practical Mac OS X Insecurity Security Concepts, Problems, and Exploits on Your Mac | cdn2.qualys.com/docs/release-notes | events.ccc.de"
-                            [6]: https://web.archive.org/web/20071102090442/http://www.princeton.edu:80/~psg/unix/osx/osxsecurity.html "OS X Security | www.princeton.edu"
-                            [7]: https://web.archive.org/web/20250113201942/https://www.scaprepo.com/control.jsp?command=relation&relationId=CCE-50149-4 "SecPod SCAP Repo, a repository of SCAP Content (CVE, CCE, CPE, CWE, OVAL and XCCDF) | scaprepo.com"
-                            [8]: https://web.archive.org/web/20240928201604/https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-179.pdf "NIST Special Publication 800-179 (December 2016) | nvlpubs.nist.gov"
-                            [9]: https://archive.ph/2025.01.12-195712/https://support.apple.com/guide/mac-help/aside/glos8c20ac45/15.0/mac/15.0 "Guest user - Apple Support | support.apple.com"
-                            [10]: https://web.archive.org/web/20250123203912/https://cdn2.qualys.com/docs/release-notes/qualys-api-rti.pdf "Qualys API Release Notes | cdn2.qualys.com"
-                            [11]: https://web.archive.org/web/20241125024856/https://ss64.com/mac/sysadminctl.html "bg Man Page - macOS - SS64.com | ss64.com"
-                        call:
-                            -
-                                function: RunInlineCode
-                                parameters:
-                                    code: sudo defaults write '/Library/Preferences/com.apple.AppleFileServer' 'guestAccess' -bool NO
-                                    revertCode: |- # Does not exist by default since macOS Sonoma 14.5
-                                        sudo defaults delete '/Library/Preferences/com.apple.AppleFileServer' 'guestAccess'
-                            -
-                                function: RunIfCommandExists
-                                parameters:
-                                    command: sysadminctl
-                                    code: sudo sysadminctl -afpGuestAccess off
-                                    revertCode: sudo sysadminctl -afpGuestAccess on
-                            -
-                                function: RunInlineCode
-                                parameters:
-                                    # Service needs restart to apply changes in both enable/disable cases
-                                    # sudo required to kill a process that's not owned by the user
-                                    code: sudo killall -HUP AppleFileServer
-                                    revertCode: sudo killall -HUP AppleFileServer
+                            function: RunIfCommandExists
+                            parameters:
+                                command: sysadminctl
+                                code: |-
+                                    smb_guest_state='/var/db/privacy.sexy-smb-guest-access-state'
+                                    current_state="$(sysadminctl -smbGuestAccess status 2>&1)"
+                                    if [[ "$current_state" == *'guest access'*'disabled'* ]]; then
+                                        echo 'Skipping, SMB guest access is already disabled.'
+                                    elif [[ "$current_state" == *'guest access'*'enabled'* ]]; then
+                                        printf 'on\n' > "$smb_guest_state"
+                                        chmod 600 "$smb_guest_state"
+                                        sysadminctl -smbGuestAccess off
+                                        if [[ "$(sysadminctl -smbGuestAccess status 2>&1)" == *'guest access'*'disabled'* ]]; then
+                                            defaults write '/Library/Preferences/SystemConfiguration/com.apple.smb.server' 'AllowGuestAccess' -bool false
+                                            echo 'Disabled SMB guest access.'
+                                        else
+                                            rm -f "$smb_guest_state"
+                                            >&2 echo 'Failed to disable SMB guest access.'
+                                        fi
+                                    else
+                                        >&2 echo "Could not determine the SMB guest access state: $current_state"
+                                    fi
+                                revertCode: |-
+                                    smb_guest_state='/var/db/privacy.sexy-smb-guest-access-state'
+                                    if [ ! -e "$smb_guest_state" ]; then
+                                        echo 'Skipping, no SMB guest access state recorded by privacy.sexy was found.'
+                                    else
+                                        # `-smbGuestAccess on` comes last, because it writes the same preference
+                                        defaults delete '/Library/Preferences/SystemConfiguration/com.apple.smb.server' 'AllowGuestAccess' 2>/dev/null
+                                        sysadminctl -smbGuestAccess on
+                                        if [[ "$(sysadminctl -smbGuestAccess status 2>&1)" == *'guest access'*'enabled'* ]]; then
+                                            rm -f "$smb_guest_state"
+                                            echo 'Restored SMB guest access to its original enabled state.'
+                                        else
+                                            >&2 echo 'Failed to restore SMB guest access.'
+                                        fi
+                                    fi
             -
                 category: Disable unauthorized connections
                 children:
                     -
                         name: Disable incoming SSH and SFTP remote logins
-                        recommend: standard
-                        docs: https://web.archive.org/web/20250313121640/https://osxdaily.com/2016/08/16/enable-ssh-mac-command-line/
+                        # Not part of a preset: Remote Login is off by default, so a Mac that has it on uses it on purpose, and a
+                        # Mac without a monitor and keyboard can become unreachable.
+                        docs: |-
+                            This script turns off Remote Login, which lets other computers sign in to this Mac over SSH and SFTP [1].
+
+                            The script first checks whether Remote Login is on, and does nothing if it is not. It records that it was on,
+                            and reverting turns it back on only if this script turned it off.
+
+                            > **Caution:** You can no longer reach this Mac over SSH. If it has no monitor and keyboard, you need to
+                            > connect them to turn Remote Login on again [2].
+                            > On macOS 26 and later, you can also no longer unlock FileVault over SSH after a restart [3].
+
+                            [1]: https://web.archive.org/web/20250313121640/https://osxdaily.com/2016/08/16/enable-ssh-mac-command-line/ "How to Enable SSH on a Mac from the Command Line - OS X Daily | osxdaily.com"
+                            [2]: https://keith.github.io/xcode-man-pages/systemsetup.8.html "systemsetup(8) | keith.github.io"
+                            [3]: https://support.apple.com/en-us/124963 "What's new for enterprise in macOS Tahoe 26 - Apple Support | support.apple.com"
                         # Check if enabled: sudo systemsetup -getremotelogin, returns "Remote Login: On" or "Off"
                         code: |-
                             remote_login_state='/var/db/privacy.sexy-remote-login-state'
@@ -3777,11 +4258,15 @@ actions:
                                 echo 'Skipping, no remote-login state recorded by privacy.sexy was found.'
                             elif [[ "$current_state" != *Off ]]; then
                                 >&2 echo 'Skipping revert because remote login changed after privacy.sexy disabled it.'
-                            elif systemsetup -setremotelogin on; then
-                                rm -f "$remote_login_state"
-                                echo 'Restored remote login to its original enabled state.'
                             else
-                                >&2 echo 'Failed to restore remote login.'
+                                systemsetup -setremotelogin on
+                                if [[ "$(systemsetup -getremotelogin 2>/dev/null)" == *On ]]; then
+                                    rm -f "$remote_login_state"
+                                    echo 'Restored remote login to its original enabled state.'
+                                else
+                                    >&2 echo 'Failed to restore remote login. macOS allows this change only if your terminal app has'
+                                    >&2 echo 'Full Disk Access (System Settings > Privacy & Security > Full Disk Access).'
+                                fi
                             fi
                     -
                         name: Disable the insecure TFTP service
@@ -3802,16 +4287,9 @@ actions:
                         code: sudo defaults write /Library/Preferences/com.apple.mDNSResponder.plist NoMulticastAdvertisements -bool true
                         revertCode: sudo defaults write /Library/Preferences/com.apple.mDNSResponder.plist NoMulticastAdvertisements -bool false
                     -
-                        name: Disable insecure telnet protocol
-                        docs:
-                            - https://web.archive.org/web/20241125065154/https://www.stigviewer.com/stig/apple_os_x_10.13/2020-09-11/finding/V-214882
-                            - https://web.archive.org/web/20241125030109/https://www.stigviewer.com/stig/apple_os_x_10.10_yosemite_workstation/2017-04-06/finding/V-59671
-                        code: sudo launchctl disable system/com.apple.telnetd
-                        revertCode: sudo launchctl enable system/com.apple.telnetd
-                    -
                         name: Disable Screen Sharing
                         # No recommendation: it ends a running Screen Sharing session, and together with
-                        # "Disable incoming SSH and SFTP remote logins" (standard) it can leave a headless Mac unreachable.
+                        # "Disable incoming SSH and SFTP remote logins" it can leave a headless Mac unreachable.
                         docs: |-
                             This script turns off Screen Sharing, which lets other computers see and control the screen of this Mac [1].
 
@@ -3906,13 +4384,15 @@ actions:
                 children:
                     -
                         name: Disable local printer sharing with other computers
-                        recommend: standard
+                        recommend: strict # Other computers can no longer print through this Mac
                         docs: |-
                             This script stops this Mac from sharing its printers with other computers on the network, using
                             `cupsctl --no-share-printers` [1].
 
                             Printer sharing is off by default. The script records whether it was on, and reverting turns it
                             back on only if this script turned it off.
+
+                            > **Caution:** Other computers can no longer print through this Mac.
 
                             [1]: https://web.archive.org/web/20250313120855/https://www.cups.org/doc/man-cupsctl.html "cupsctl(8) | CUPS | www.cups.org"
                         call:
@@ -3949,6 +4429,58 @@ actions:
                             function: DisableCupsSetting
                             parameters:
                                 setting: remote_admin
+            -
+                name: Enable location icon for system services
+                recommend: standard
+                docs: |-
+                    This script makes macOS show the location icon in the menu bar when a part of the system uses your
+                    location.
+
+                    macOS shows this icon when an app asks for your location, but not when a system service does, unless
+                    you turn that on. The security benchmark of the Center for Internet Security (CIS) requires this
+                    setting [1].
+
+                    The script sets `ShowSystemServices` to `true` in `/Library/Preferences/com.apple.locationmenu` [1].
+                    It does not change which apps and services can use your location.
+
+                    If you do not run this script, system services can use your location without showing the icon.
+
+                    [1]: https://github.com/usnistgov/macos_security/blob/main/src/mscp/data/rules/system_settings/system_settings_location_services_menu_enforce.yaml "macos_security/src/mscp/data/rules/system_settings/system_settings_location_services_menu_enforce.yaml at main · usnistgov/macos_security | github.com"
+                call:
+                    function: SetSystemPreference
+                    parameters:
+                        plistPath: /Library/Preferences/com.apple.locationmenu
+                        key: ShowSystemServices
+                        valueType: bool
+                        value: 'true'
+            -
+                name: Enable secure keyboard entry in Terminal (text expanders and similar tools stop working in it)
+                recommend: strict
+                docs: |-
+                    This script stops other apps from reading what you type in Terminal.
+
+                    What you type in Terminal can include passwords and keys. With "Secure Keyboard Entry" on, other
+                    apps on your Mac cannot detect or record these keystrokes [1]. The option is off by default.
+
+                    The script sets the `SecureKeyboardEntry` preference of Terminal to `true` [2]. Restart Terminal to
+                    apply it. A checkmark next to *Secure Keyboard Entry* in the Terminal menu then shows that it is on
+                    [1]. Other terminal apps have their own setting.
+
+                    > **Caution:** Apps that need to see your keystrokes [1], such as text expanders and some keyboard
+                    > shortcut tools, do not work while you type in Terminal.
+
+                    If you do not run this script, apps with permission to monitor your keyboard can read what you type
+                    in Terminal.
+
+                    [1]: https://support.apple.com/guide/terminal/trml109/mac "Use secure keyboard entry in Terminal on Mac | Apple Support | support.apple.com"
+                    [2]: https://github.com/usnistgov/macos_security/blob/main/src/mscp/data/rules/os/os_terminal_secure_keyboard_enable.yaml "macos_security/src/mscp/data/rules/os/os_terminal_secure_keyboard_enable.yaml at main · usnistgov/macos_security | github.com"
+                call:
+                    function: SetUserPreference
+                    parameters:
+                        domain: com.apple.Terminal
+                        key: SecureKeyboardEntry
+                        valueType: bool
+                        value: 'true'
     -
         category: Privacy over security
         docs: |-
@@ -4091,24 +4623,47 @@ actions:
                     > **Note:** Since macOS Ventura, `spctl --master-disable` no longer takes effect on its own. The
                     > *Anywhere* option has to be confirmed once in *System Settings > Privacy & Security* before the
                     > change applies.
+                    > Since macOS Sequoia 15, the command can no longer turn Gatekeeper off [1]. It only makes the *Anywhere*
+                    > option appear there [2]. After you choose it, apps that are not notarized by Apple can open, but the
+                    > Gatekeeper and XProtect checks stay on [3].
+
+                    [1]: https://support.apple.com/en-us/121011 "What's new for enterprise in macOS Sequoia - Apple Support | support.apple.com"
+                    [2]: https://keith.github.io/xcode-man-pages/spctl.8.html "spctl(8) | keith.github.io"
+                    [3]: https://eclecticlight.co/2026/08/06/can-you-disable-gatekeeper-and-xprotect/ "Can you disable Gatekeeper and XProtect? | The Eclectic Light Company | eclecticlight.co"
                 children:
                     -
                         name: Disable Gatekeeper's automatic reactivation
-                        docs:
-                            - https://web.archive.org/web/20250313121531/https://osxdaily.com/2015/11/05/stop-gatekeeper-auto-rearm-mac-os-x/
-                            - https://web.archive.org/web/20230327050142/https://www.cnet.com/tech/computing/how-to-disable-gatekeeper-permanently-on-os-x/
+                        docs: |-
+                            This script stops macOS from turning Gatekeeper on again 30 days after it was turned off [1] [2].
+
+                            On macOS 15 and later, the effect of this setting is not demonstrated. Gatekeeper can no longer be turned off
+                            with `spctl` there [3].
+
+                            [1]: https://web.archive.org/web/20250313121531/https://osxdaily.com/2015/11/05/stop-gatekeeper-auto-rearm-mac-os-x/ "How to Prevent Gatekeeper Turning Back On Automatically in Mac OS X | osxdaily.com"
+                            [2]: https://web.archive.org/web/20230327050142/https://www.cnet.com/tech/computing/how-to-disable-gatekeeper-permanently-on-os-x/ "How to disable Gatekeeper permanently on OS X | CNET | cnet.com"
+                            [3]: https://support.apple.com/en-us/121011 "What's new for enterprise in macOS Sequoia - Apple Support | support.apple.com"
                         # `GKAutoRearm` defaults to enabled; setting it to `false` is what stops the
                         # 30-day automatic re-enabling of Gatekeeper.
                         code: sudo defaults write /Library/Preferences/com.apple.security GKAutoRearm -bool false
                         revertCode: sudo defaults write /Library/Preferences/com.apple.security GKAutoRearm -bool true
                     -
-                        name: Disable Gatekeeper
-                        docs:
-                            # References for spctl --master-disable
-                                - https://web.archive.org/web/20240523173608/https://www.manpagez.com/man/8/spctl/
-                            # References for /var/db/SystemPolicy-prefs.plist
-                                - https://web.archive.org/web/20240810103202/https://krypted.com/mac-security/manage-gatekeeper-from-the-command-line-in-mountain-lion/
-                                - https://web.archive.org/web/20250313121525/https://community.jamf.com/t5/jamf-pro/users-can-t-change-password-greyed-out/m-p/54228
+                        name: Allow apps from anywhere (weakens Gatekeeper)
+                        docs: |-
+                            This script asks macOS to allow apps from anywhere, with `spctl --master-disable` [1] and the `enabled` value in
+                            `/var/db/SystemPolicy-prefs.plist` [2] [3].
+
+                            On macOS 14 and earlier, this turns the Gatekeeper checks off [4]. On macOS 13 and 14, you need to confirm the
+                            *Anywhere* option once in System Settings > Privacy & Security.
+
+                            On macOS 15 and later, the command only makes the *Anywhere* option appear in System Settings >
+                            Privacy & Security [5]. After you choose it, apps that are not notarized by Apple can open, but the
+                            Gatekeeper and XProtect checks stay on [4].
+
+                            [1]: https://web.archive.org/web/20240523173608/https://www.manpagez.com/man/8/spctl/ "man page spctl section 8 | manpagez.com"
+                            [2]: https://web.archive.org/web/20240810103202/https://krypted.com/mac-security/manage-gatekeeper-from-the-command-line-in-mountain-lion/ "Manage Gatekeeper from the Command Line in Mountain Lion - krypted | krypted.com"
+                            [3]: https://web.archive.org/web/20250313121525/https://community.jamf.com/t5/jamf-pro/users-can-t-change-password-greyed-out/m-p/54228 "Users can't change password - greyed out - Jamf Nation Community | community.jamf.com"
+                            [4]: https://eclecticlight.co/2026/08/06/can-you-disable-gatekeeper-and-xprotect/ "Can you disable Gatekeeper and XProtect? | The Eclectic Light Company | eclecticlight.co"
+                            [5]: https://keith.github.io/xcode-man-pages/spctl.8.html "spctl(8) | keith.github.io"
                         code: |-
                             os_major_ver=$(sw_vers -productVersion | awk -F "." '{print $1}')
                             gatekeeper_status="$(spctl --status | awk '/assessments/ {print $2}')"
@@ -4117,8 +4672,12 @@ actions:
                             elif [ "$gatekeeper_status" = "enabled" ]; then
                                 sudo spctl --master-disable
                                 sudo defaults write '/var/db/SystemPolicy-prefs' 'enabled' -string 'no'
-                                echo "Requested that Gatekeeper be disabled"
-                                if [ "$os_major_ver" -ge 13 ]; then
+                                echo "Requested that apps from anywhere be allowed"
+                                if [ "$os_major_ver" -ge 15 ]; then
+                                    >&2 echo 'Not applied yet: since macOS Sequoia this only makes the "Anywhere" option appear in'
+                                    >&2 echo 'System Settings > Privacy & Security. After you choose it, apps that are not notarized'
+                                    >&2 echo 'can open, but the Gatekeeper and XProtect checks stay on.'
+                                elif [ "$os_major_ver" -ge 13 ]; then
                                     >&2 echo 'Not applied yet: since macOS Ventura this change only takes effect after you open'
                                     >&2 echo 'System Settings > Privacy & Security and confirm the "Anywhere" option once.'
                                 fi
@@ -4160,6 +4719,12 @@ actions:
                     > Disabling automatic updates can leave your system vulnerable to unpatched exploits.
                     > Manually check and apply updates to stay protected. None of these scripts are part of a
                     > recommendation preset.
+
+                    > **Note:** Apple removed the `com.apple.SoftwareUpdate` configuration profile, which has the same settings, in
+                    > macOS 27 [1]. Whether the preferences that these scripts write still work there is not documented, so check
+                    > System Settings > General > Software Update after running them.
+
+                    [1]: https://github.com/apple/device-management/blob/release/mdm/profiles/com.apple.SoftwareUpdate.yaml "device-management/mdm/profiles/com.apple.SoftwareUpdate.yaml at release · apple/device-management | github.com"
                 children:
                     -
                         name: Disable automatic checks for updates
@@ -4197,9 +4762,8 @@ actions:
                                 By doing this, updates will only be installed when you decide, giving you a chance to check them first [1] [2] [3] [4] [5] [6] [7] [8].
                                 This setting applies to OS X Yosemite through macOS High Sierra [7] [9].
 
-                            2. `/Library/Preferences/com.apple.commerce!AutomaticallyInstallMacOSUpdates`:
+                            2. `/Library/Preferences/com.apple.SoftwareUpdate!AutomaticallyInstallMacOSUpdates`:
                                 Changing this setting stops macOS from installing updates automatically [3] [5] [9] [10], giving you control over when to update.
-                                If restricts the *Install macOS Updates* option and prevents the user from changing the option [10].
                                 While this setting enhances privacy, it's generally not advised by NIST due to potential security risks [9].
                                 This setting applies to macOS Mojave and newer versions [9].
 
@@ -4235,7 +4799,6 @@ actions:
 
                             Disabling automatic updates prevents unexpected app behavior or settings changes.
                             It helps you to maintain your current app configurations and privacy settings.
-                            It also protects against potential zero-day vulnerabilities in your apps.
                             This gives you the ability to choose which updates to install and when, enabling you to review the details of updates before deciding to proceed.
 
                             The script modifies the following settings:
@@ -4245,7 +4808,7 @@ actions:
                                 This setting applies to OS X Yosemite and newer versions [1].
                             2. `/Library/Preferences/com.apple.SoftwareUpdate!AutomaticallyInstallAppUpdates`:
                                 Stops the automatic installation of app updates [1] [4] from App Store [9] [10] [11] [12] [13].
-                                It deselects the *Install app updates from the App Store* option and prevents the user from changing the option [10].
+                                It deselects the *Install app updates from the App Store* option [10].
                                 While this setting enhances privacy, it's generally not advised by NIST due to potential security risks [4].
                                 This setting applies to macOS Mojave and newer versions [1].
 
@@ -4310,7 +4873,6 @@ actions:
 
                             The script configures the `/Library/Preferences/com.apple.SoftwareUpdate!CriticalUpdateInstall` setting [1] [4] [5] [7] [8].
                             This action prevents automatic downloads and installations of updates [1].
-                            It also prevents users from changing the Install system data files and security updates option manually [1].
                             This script is compatible with OS X Yosemite and later versions [6] [8].
 
                             The revert script triggers `softwareupdate --background-critical` to install any pending critical updates directly [2] [9].
@@ -4322,8 +4884,11 @@ actions:
                             > This script disables:
                             >
                             > - Definition updates for **XProtect** and **Gatekeeper** that keep your computer safe from new threats [5].
-                            > - **Rapid Security Response** [10] [11].
+                            > - **Rapid Security Response** on macOS 13 to 15 [10] [11].
                             >   **Rapid Security Responses** are software releases providing important security improvements between standard updates [12].
+                            >
+                            > From macOS 26.1, **Background Security Improvements** have their own switch in System Settings under
+                            > Privacy & Security [13]. This script is not confirmed to control it.
 
                             [1]: https://archive.ph/2024.03.21-180353/https://developer.apple.com/documentation/devicemanagement/softwareupdate "SoftwareUpdate | Apple Developer Documentation | developer.apple.com"
                             [2]: https://web.archive.org/web/20240321201417/https://derflounder.wordpress.com/2014/12/24/managing-os-xs-automatic-security-updates/ "Managing OS X’s automatic security updates | Der Flounder | derflounder.wordpress.com"
@@ -4337,6 +4902,7 @@ actions:
                             [10]: https://web.archive.org/web/20240321201558/https://www.intuneirl.com/rapid-security-response/ "Managing Rapid Security Response on Apple Devices | www.intuneirl.com"
                             [11]: https://web.archive.org/web/20240321201614/https://onsitegroup.co.za/rapid-security-response/ "Rapid security response - Onsite | onsitegroup.co.za"
                             [12]: https://web.archive.org/web/20240321201623/https://support.apple.com/en-us/102657 "About Rapid Security Responses for iOS, iPadOS, and macOS - Apple Support | support.apple.com"
+                            [13]: https://support.apple.com/en-us/102657 "About Background Security Improvements for iOS, iPadOS, and macOS - Apple Support | support.apple.com"
                         code: |-
                             # For OS X Yosemite and newer (>= 10.10)
                             sudo defaults write /Library/Preferences/com.apple.SoftwareUpdate 'CriticalUpdateInstall' -bool false
@@ -4707,6 +5273,8 @@ functions:
         #   a subshell with an empty `IFS` (no word splitting) and `nullglob` (no match deletes nothing,
         #   instead of passing the literal pattern), and `--` stops a match that starts with `-` from being
         #   read as an option.
+        # ❗ macOS lets even root see a protected folder, such as the container of another app, without listing it. With
+        #   `nullglob` that looked like an empty folder, so the listing is tested first.
         parameters:
             - name: pathGlob            # Absolute path. Only its last component may contain `*`, `?` or `[...]`.
             - name: grantPermissions    # Grants permission on items of the parent directory recursively (including all files and directories) to be able to delete them.
@@ -4725,6 +5293,9 @@ functions:
                             >&2 echo "Skipping, \"$glob_pattern\" is not an absolute path to delete."
                         elif [ ! -d "$glob_directory" ]; then
                             echo "Skipping, \"$glob_directory\" does not exist."
+                        elif ! ls "$glob_directory" > /dev/null 2>&1; then
+                            >&2 echo "Failed to read \"$glob_directory\". If macOS denied access, your terminal app needs Full Disk Access"
+                            >&2 echo '(System Settings > Privacy & Security > Full Disk Access).'
                         else
                             IFS=''
                             shopt -s nullglob
@@ -5196,6 +5767,8 @@ functions:
         #   the Command Line Tools on Macs that do not have them.
         # ❗ Lines are matched with `index()`, a literal prefix comparison, because preference names contain `.`, which a
         #   regular expression would treat as "any character".
+        # ❗ Profile folder names start with eight letters or digits and a dot. The profile manager that Firefox has since
+        #   version 144 also uses uppercase letters (`c7IZaLu7.Work`), which the older one does not.
         # ❗ Revert accepts a `prefs.js` without the preference while `user.js` still sets it: Firefox leaves a preference
         #   out of `prefs.js` when its value equals the default, as `network.cookie.cookieBehavior` = `5` does.
         # References:
@@ -5225,7 +5798,7 @@ functions:
                         firefox_profile="${firefox_profile%/}"
                         firefox_profile_name="${firefox_profile##*/}"
                         if [ ! -d "$firefox_profile" ] || [ -L "$firefox_profile" ] \
-                            || [[ ! "$firefox_profile_name" =~ ^[a-z0-9]{8}\..+ ]]; then
+                            || [[ ! "$firefox_profile_name" =~ ^[A-Za-z0-9]{8}\..+ ]]; then
                             continue
                         fi
                         firefox_profile_found='true'
@@ -5290,7 +5863,7 @@ functions:
                         firefox_profile="${firefox_profile%/}"
                         firefox_profile_name="${firefox_profile##*/}"
                         if [ ! -d "$firefox_profile" ] || [ -L "$firefox_profile" ] \
-                            || [[ ! "$firefox_profile_name" =~ ^[a-z0-9]{8}\..+ ]]; then
+                            || [[ ! "$firefox_profile_name" =~ ^[A-Za-z0-9]{8}\..+ ]]; then
                             continue
                         fi
                         firefox_state_id="$(printf '%s\0%s' "$firefox_profile" "$firefox_pref_name" | shasum -a 256 | awk '{ print $1 }')"

@@ -21,7 +21,7 @@ Related documentation:
   - Operating system for the collection.
   - 📖 See [`OperatingSystem.ts`](./../src/domain/OperatingSystem.ts) for possible values.
 - `actions: [` ***[`Category`](#category)*** `, ... ]` **(required)**
-  - Renders each parent category as cards in the user interface.
+  - Shows each parent category in the category list of the user interface.
   - ❗ A [Collection](#collection) must consist of at least one category.
 - `functions: [` ***[`Function`](#function)*** `, ... ]`
   - Optional for code reuse.

@@ -1,0 +1,162 @@
+# Names and presets of macOS scripts that changed, oldest first. The site uses them to open older saved scripts.
+# Every change of a name or of `recommend` in ../macos.yaml needs an entry here. See docs/application.md#catalog-changes.
+baseline:
+  version: v0.14.0
+  date: 2026-11-09
+
+changes:
+  - date: 2026-11-09
+    added:
+      - name: Clear zsh session history
+      - name: Clear Python history
+      - name: Clear Vim history
+      - name: Clear less history
+      - name: Clear Node.js REPL history
+      - name: Clear MySQL client history
+      - name: Clear PostgreSQL client history
+      - name: Clear SQLite shell history
+      - name: Clear Ruby interactive shell (irb) history
+      - name: Clear wget HSTS host list
+      - name: Clear saved application state
+      - name: Clear Quick Look thumbnail cache
+      - name: Clear recently used items lists
+      - name: Clear Finder recent folders history
+      - name: Enable full website address in Safari
+        recommend: strict
+      - name: Enable dynamic First-Party Isolation (dFPI)
+        recommend: standard
+      - name: Disable outdated Firefox First-Party Isolation (FPI)
+        recommend: strict
+      - name: Enable Firefox tracking protection
+        recommend: standard
+      - name: Enable Firefox anti-fingerprinting (may break some websites)
+        recommend: strict
+      - name: Disable WebRTC exposure of your private IP address in Firefox
+        recommend: standard
+      - name: Disable Brave product analytics
+        recommend: standard
+      - name: Disable Brave usage ping
+        recommend: standard
+      - name: Disable Brave Web Discovery Project
+        recommend: standard
+      - name: Disable Brave Rewards
+        recommend: strict
+      - name: Disable Brave Wallet
+        recommend: strict
+      - name: Disable Brave VPN
+        recommend: strict
+      - name: Disable Brave Leo AI assistant
+        recommend: strict
+      - name: Disable Next.js telemetry
+        recommend: standard
+      - name: Disable Nuxt telemetry
+        recommend: standard
+      - name: Disable Astro telemetry
+        recommend: standard
+      - name: Disable Angular CLI analytics
+        recommend: standard
+      - name: Disable Storybook telemetry
+        recommend: standard
+      - name: Disable Turborepo telemetry
+        recommend: standard
+      - name: Disable HashiCorp Checkpoint data collection
+        recommend: strict
+      - name: Disable Azure CLI telemetry
+        recommend: standard
+      - name: Disable Google Cloud CLI usage statistics
+        recommend: standard
+      - name: Disable Hugging Face Hub telemetry
+        recommend: standard
+      - name: Disable vcpkg telemetry
+        recommend: standard
+      - name: Disable zsh session history
+      - name: Disable less history
+      - name: Disable Node.js REPL history
+      - name: Disable MySQL client history
+      - name: Disable password hints on the login window
+        recommend: strict
+      - name: Disable user list on the login window (show name and password fields)
+      - name: Disable Screen Sharing
+      - name: Disable file sharing over SMB
+      - name: Disable Bluetooth file sharing
+        recommend: strict
+
+  - date: 2026-12-25
+    renamed:
+      - from: Clear Google Drive File Stream cache
+        to: Clear Google Drive cache
+      - from: Disable online spell correction
+        to: Disable automatic spelling correction in web text fields
+      - from: Disable Gatekeeper
+        to: Allow apps from anywhere (weakens Gatekeeper)
+      - from: Enable Firefox tracking protection
+        to: Enable Firefox tracking protection in all windows (may break some websites)
+    removed:
+      - name: Enable firewall logging
+        reason: macOS 15 and later log application firewall decisions by default and no longer have this option.
+      - name: Enable password requirement for waking from sleep or screen saver
+        reason: macOS has ignored this preference since 10.13, so set it in System Settings > Lock Screen instead.
+      - name: Enable session lock five seconds after screen saver initiation
+        reason: macOS has ignored this preference since 10.13, so set it in System Settings > Lock Screen instead.
+      - name: Disable guest file sharing over AFP
+        reason: macOS 11 and later cannot share files over AFP, so there is no guest access to turn off.
+      - name: Disable insecure telnet protocol
+        reason: macOS has not included a telnet server since 10.13, so there is nothing to disable.
+    added:
+      - name: Clear Time Machine local snapshots (deletes backups on this disk)
+      - name: Enable status bar in Safari
+        recommend: standard
+      - name: Enable Global Privacy Control in Firefox
+        recommend: standard
+      - name: Disable Firefox sponsored content on the new tab page
+        recommend: standard
+      - name: Disable Firefox sponsored address bar suggestions
+        recommend: standard
+      - name: Disable Firefox online address bar suggestions (removes live stock, sports and flight results)
+        recommend: strict
+      - name: Disable Firefox search suggestions (removes search suggestions in the address bar)
+        recommend: strict
+      - name: Disable AI features in Firefox (removes the AI chatbot, link summaries and tab suggestions)
+        recommend: strict
+      - name: Enable HTTPS-Only Mode in Firefox (warns before opening sites without HTTPS)
+        recommend: strict
+      - name: Disable search data sharing with Apple
+        recommend: standard
+      - name: Disable sharing Voice Control recordings with Apple
+        recommend: standard
+      - name: Enable location icon for system services
+        recommend: standard
+      - name: Enable secure keyboard entry in Terminal (text expanders and similar tools stop working in it)
+        recommend: strict
+    leftPresets:
+      - name: Enable dynamic First-Party Isolation (dFPI)
+        reason: It writes Firefox's default and can loosen a stricter cookie setting that you chose.
+      - name: Disable outdated Firefox First-Party Isolation (FPI)
+        reason: It writes Firefox's default, so it only acts on a setting that was changed.
+      - name: Enable Firefox anti-fingerprinting (may break some websites)
+        reason: Mozilla does not advise it for most users, and YouTube playback can currently stop after about a minute.
+      - name: Disable Spotlight lookup suggestions
+        reason: No source shows that it has an effect on macOS 15 or later.
+      - name: Disable AirDrop file sharing
+        reason: No source shows that this preference still works on macOS 15 and later.
+      - name: Disable Siri voice feedback
+        reason: It only mutes spoken answers and does not reduce what Siri records or sends.
+      - name: Disable incoming SSH and SFTP remote logins
+        reason: It can make a Mac without a monitor and keyboard unreachable.
+    levelChanged:
+      - name: Disable Safari search engine suggestions
+        from: standard
+        to: strict
+        reason: Safari no longer shows search completions while you type in the address bar.
+      - name: Disable Safari Spotlight suggestions
+        from: standard
+        to: strict
+        reason: Safari no longer shows results from Apple while you type in the address bar.
+      - name: Enable Firefox tracking protection in all windows (may break some websites)
+        from: standard
+        to: strict
+        reason: Embedded posts and comments on some websites load only after a click.
+      - name: Disable local printer sharing with other computers
+        from: standard
+        to: strict
+        reason: Other computers can no longer print through this Mac.

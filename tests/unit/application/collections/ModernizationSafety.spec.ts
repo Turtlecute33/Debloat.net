@@ -40,6 +40,7 @@ const optInOnlyCategories: Readonly<Record<number, readonly string[]>> = {
     'Disable Dropbox background automatic updates',
     'Disable connectivity checks',
     'Disable Windows Global Device ID',
+    'Remove OneDrive', // Can make files that are only in the cloud impossible to open.
   ],
   [OperatingSystem.macOS]: [
     'Privacy over security',
@@ -130,14 +131,16 @@ describe('modernized collection safety boundaries', () => {
   });
 
   describe('keeps Windows upgrade eligibility checks out of presets', () => {
-    // Windows Update offers a feature update only after the Compatibility Appraiser has assessed the
-    // device. Blocking it does not look like "disable updates", but it is: when the installed version
-    // reaches end of servicing, Windows Update never moves the device on, and monthly security
-    // updates silently stop.
+    // Windows Update offers a feature update only after the Compatibility Appraiser has assessed
+    // the device. Blocking it does not look like "disable updates", but it is: when the installed
+    // version reaches end of servicing, Windows Update never moves the device on, and monthly
+    // security updates silently stop.
     const upgradeEligibilityScripts = [
       'Disable daily compatibility data collection ("Microsoft Compatibility Appraiser" task)',
       'Disable telemetry collector and sender process (`CompatTelRunner.exe`)',
       'Disable device and configuration data collection tool',
+      'Disable application backup data gathering (`MareBackup`)',
+      'Block remote configuration sync hosts', // Windows clears outdated safeguard holds through them
     ];
 
     for (const scriptName of upgradeEligibilityScripts) {
@@ -210,6 +213,11 @@ describe('modernized collection safety boundaries', () => {
       'Disable outdated Edge metrics data sending',
       'Disable outdated Edge site information sending',
       'Disable outdated Edge automatic image enhancement',
+      'Clear Webpage Icons',
+      'Clear Safari cache',
+      'Clear Safari cookies',
+      'Clear all Safari data (user profiles, settings, and data)',
+      'Clear Google\'s "Software Reporter Tool" logs',
       'Disable Edge (Legacy) Live Tile data collection',
       'Disable Edge (Legacy) search suggestions',
       'Disable Edge (Legacy) Books telemetry',

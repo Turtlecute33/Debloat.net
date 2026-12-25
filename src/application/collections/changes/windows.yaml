@@ -1,0 +1,595 @@
+# Names and presets of Windows scripts that changed, oldest first. The site uses them to open older saved scripts.
+# Every change of a name or of `recommend` in ../windows.yaml needs an entry here. See docs/application.md#catalog-changes.
+baseline:
+  version: v0.14.0
+  date: 2026-11-09
+
+changes:
+  - date: 2026-11-09
+    added:
+      - name: Clear PowerShell command history
+      - name: Clear Remote Desktop connection history
+      - name: Clear File Explorer folder view history
+      - name: Clear program usage history
+      - name: Clear Delivery Optimization cache
+      - name: Clear superseded Windows component versions
+      - name: Disable Find My Device
+        recommend: strict
+      - name: Disable personalized website recommendations in Start menu
+        recommend: strict
+      - name: Disable Next.js telemetry
+        recommend: standard
+      - name: Disable Nuxt telemetry
+        recommend: standard
+      - name: Disable Astro telemetry
+        recommend: standard
+      - name: Disable Angular CLI analytics
+        recommend: standard
+      - name: Disable Storybook telemetry
+        recommend: standard
+      - name: Disable Turborepo telemetry
+        recommend: standard
+      - name: Disable HashiCorp Checkpoint data collection
+        recommend: strict
+      - name: Disable Azure CLI telemetry
+        recommend: standard
+      - name: Disable Google Cloud CLI usage statistics
+        recommend: standard
+      - name: Disable Hugging Face Hub telemetry
+        recommend: standard
+      - name: Disable vcpkg telemetry
+        recommend: standard
+      - name: Disable Edge running in the background
+        recommend: strict
+      - name: Disable Chrome running in the background
+        recommend: strict
+      - name: Disable Brave product analytics
+        recommend: standard
+      - name: Disable Brave usage ping
+        recommend: standard
+      - name: Disable Brave Web Discovery Project
+        recommend: standard
+      - name: Disable Brave Rewards
+        recommend: strict
+      - name: Disable Brave Wallet
+        recommend: strict
+      - name: Disable Brave VPN
+        recommend: strict
+      - name: Disable Brave Leo AI assistant
+        recommend: strict
+      - name: Disable automatic proxy discovery (WPAD)
+        recommend: strict
+      - name: Disable network device discovery (SSDP and UPnP)
+      - name: Disable IPv6 transition technologies
+      - name: Disable IP source routing
+        recommend: standard
+      - name: Disable ICMP redirects
+        recommend: standard
+      - name: Maximize User Account Control notification level
+        recommend: strict
+      - name: Disable account details on sign-in screen
+        recommend: standard
+      - name: Disable display of last signed-in user name
+      - name: Disable password reveal button
+        recommend: strict
+      - name: Enable potentially unwanted app blocking in Defender
+        recommend: strict
+      - name: Enable page file clearing at shutdown
+      - name: Disable macros in Office files from the internet
+        recommend: standard
+      - name: Disable unsigned Office macros
+
+  - date: 2026-11-10
+    renamed:
+      - from: Clear Quick Access recent files
+        to: Clear Quick Access recent files (also unpins Quick Access folders)
+      - from: Disable app access to location
+        to: Disable app access to location (breaks Wi-Fi network lists in apps)
+      - from: Disable location
+        to: Disable location (breaks Wi-Fi network lists in apps, automatic time zone)
+      - from: Disable device sensors
+        to: Disable device sensors (breaks screen auto-rotation)
+      - from: Disable Bing search and recent search suggestions (breaks search history)
+        to: Disable Bing search and recent search suggestions (hides recent searches in File Explorer)
+      - from: Disable Edge Bing ads
+        to: Disable Edge Bing ads (school accounts only)
+      - from: Remove "Microsoft Accounts Control" app
+        to: Remove "Microsoft Accounts Control" app (breaks Microsoft account sign-in in apps)
+      - from: Remove outdated "Snipping Tool" app
+        to: Remove "Snipping Tool" app (breaks Win+Shift+S screenshots)
+    removed:
+      - name: Disable iFilters and protocol handlers
+        reason: It has no effect on current Windows versions.
+      - name: Disable Edge Follow feature
+        reason: Microsoft removed this policy from Edge.
+      - name: Disable Edge Bing suggestions in address bar
+        reason: Microsoft removed this policy from Edge.
+      - name: Disable Edge "Find on Page" data collection
+        reason: Microsoft removed this policy from Edge.
+      - name: Disable Edge sign-in prompt on new tab page
+        reason: It has no effect on current Edge versions.
+      - name: Disable Edge Collections feature
+        reason: Microsoft removed this policy from Edge.
+      - name: Disable Edge site information gathering from Bing
+        reason: Microsoft removed this policy from Edge.
+      - name: Disable sharing scanned software data with Google
+        reason: Google removed this policy from Chrome.
+      - name: Disable Chrome system cleanup scans
+        reason: Google removed this policy from Chrome.
+      - name: Disable outdated non-administrator access to Defender threat history
+        reason: It has no effect on current Defender versions.
+    added:
+      - name: Disable online speech recognition by policy (breaks voice typing and dictation)
+        recommend: strict
+    leftPresets:
+      - name: Remove "OneSync" capability (breaks Mail, People, and Calendar)
+        reason: Presets do not remove Windows components.
+      - name: Disable Edge Bing ads (school accounts only)
+        reason: The policy only works with school accounts.
+    levelChanged:
+      - name: Disable app access to location (breaks Wi-Fi network lists in apps)
+        from: standard
+        to: strict
+        reason: Since Windows 11 24H2, apps cannot list Wi-Fi networks while location is off.
+      - name: Disable location (breaks Wi-Fi network lists in apps, automatic time zone)
+        from: standard
+        to: strict
+        reason: Since Windows 11 24H2, apps cannot list Wi-Fi networks while location is off.
+      - name: Disable device sensors (breaks screen auto-rotation)
+        from: standard
+        to: strict
+        reason: It turns off every sensor, also the one that rotates the screen.
+      - name: Disable Application Compatibility Engine
+        from: standard
+        to: strict
+        reason: Older apps and installers may stop working.
+
+  - date: 2026-11-18
+    renamed:
+      - from: Disable hibernation for faster startup and to avoid sensitive data storage
+        to: Disable hibernation to avoid sensitive data storage
+      - from: Remove "Videos"folder from This PC in File Explorer
+        to: Remove "Videos" folder from This PC in File Explorer
+      - from: Automatically check extensions from Microsoft online service
+        to: Disable Visual Studio Code automatic extension update checks
+    leftPresets:
+      - name: Disable Update Compliance processing of diagnostics data
+        reason: The policy only works on Windows 10 version 1809.
+      - name: Disable commercial usage of collected data
+        reason: The policy only works on Windows 10 version 1809.
+
+  - date: 2026-11-29
+    leftPresets:
+      - name: Disable telemetry collector and sender process (`CompatTelRunner.exe`)
+        reason: It can stop Windows feature updates, and later also security updates.
+      - name: Disable device and configuration data collection tool
+        reason: It can stop Windows feature updates, and later also security updates.
+
+  - date: 2026-12-25
+    renamed:
+      - from: Disable outdated "Windows Defender Security Center" interface
+        to: Disable Defender user session agent and outdated "Windows Defender Security Center" interface
+      - from: Clear system temp folder when not logged in
+        to: Clear temporary folders of Windows service accounts
+      - from: Clear volume backups (shadow copies)
+        to: Clear volume backups (deletes all System Restore and point-in-time restore points)
+      - from: Clear credentials in Windows Credential Manager
+        to: Clear credentials in Windows Credential Manager (deletes saved sign-ins for apps and network computers)
+      - from: Clear previous Windows installations
+        to: Clear previous Windows installations (removes the option to go back)
+      - from: Clear Chrome user data
+        to: Clear Chrome user data (deletes bookmarks, passwords and extensions)
+      - from: Disable Recall
+        to: Disable Recall (removes the component and deletes saved snapshots)
+      - from: Disable app access to "Videos" folder
+        to: Disable app access to "Videos" folder (may break the Media Player library)
+      - from: Disable app access to "Music" folder
+        to: Disable app access to "Music" folder (may break the Media Player library)
+      - from: Disable app access to screen capture
+        to: Disable app access to screen capture (may break screen recording and sharing apps)
+      - from: Disable app access to background activity (breaks Cortana, Search, live tiles, notifications)
+        to: Disable app access to background activity (breaks Search, notifications, live tiles on Windows 10)
+      - from: Disable Cortana's access to cloud services such as OneDrive and SharePoint
+        to: Disable Windows Search access to cloud files such as OneDrive and SharePoint
+      - from: Disable use of biometrics
+        to: Disable use of biometrics (breaks fingerprint and face sign-in)
+      - from: Disable biometric logon
+        to: Disable biometric logon (breaks fingerprint and face sign-in)
+      - from: Disable game screen recording
+        to: Disable game screen recording (breaks Xbox Game Bar recording)
+      - from: Disable Activity Feed feature
+        to: Disable Activity Feed feature (may break Windows settings backup)
+      - from: Disable receipt of Windows preview builds
+        to: Disable receipt of Windows preview builds (stops Windows Insider updates)
+      - from: Disable all settings synchronization
+        to: Disable all settings synchronization (stops Windows Backup from saving settings)
+      - from: Disable Nvidia telemetry drivers
+        to: Disable Nvidia telemetry drivers (modifies the driver store)
+      - from: Disable Edge payment data storage and ads
+        to: Disable Edge payment data storage and ads (stops saved cards from filling in)
+      - from: Disable Chrome metrics reporting
+        to: Disable Chrome metrics reporting (managed devices only)
+      - from: Disable Edge Copilot browsing data collection
+        to: Disable Edge Copilot browsing data collection (work or school accounts only)
+      - from: Disable NET Core CLI telemetry
+        to: Disable .NET CLI telemetry
+      - from: Enable Edge tracking prevention
+        to: Set Edge tracking prevention to Strict (may break some websites)
+      - from: Block Edge third party cookies
+        to: Block Edge third party cookies (may break some websites)
+      - from: Disable OneDrive usage
+        to: Disable OneDrive usage (stops file sync and folder backup)
+      - from: Remove "Quick Assist" capability
+        to: Remove "Quick Assist" capability (Windows 10 only)
+      - from: Disable lock screen app notifications
+        to: Disable lock screen app notifications (hides messages and reminders on the lock screen)
+      - from: Disable outdated Snipping Tool
+        to: Disable outdated Snipping Tool (Windows 10 only)
+      - from: Remove "Microsoft 365 (Office)" app
+        to: Remove "Microsoft Copilot" app (formerly Microsoft 365 Copilot and Office)
+      - from: Disable insecure "SHA-1" hash
+        to: Disable insecure "SHA-1" hash (breaks Battle.net sign-in)
+      - from: Disable clipboard history
+        to: Disable clipboard history (breaks Win + V history)
+      - from: Enable Data Execution Prevention (DEP)
+        to: Keep Data Execution Prevention (DEP) on for File Explorer and HTML Help
+      - from: Disable "Windows Connect Now" wizard
+        to: Disable "Windows Connect Now" wizard (breaks the wireless router setup wizard)
+      - from: Block telemetry and user experience hosts
+        to: Block telemetry and user experience hosts (may break saving Office documents to the cloud)
+      - from: Block Spotify Live Tile hosts
+        to: Block Spotify service host (breaks Spotify)
+      - from: Block location data sharing hosts
+        to: Block location data sharing hosts (breaks location in apps)
+      - from: Block maps data and updates hosts
+        to: Block maps data and updates hosts (breaks Bing Maps in other apps and websites)
+      - from: Block Spotlight ads and suggestions hosts
+        to: Block Spotlight ads and suggestions hosts (breaks MSN content and the Edge new tab feed)
+      - from: Block Cortana and Live Tiles hosts
+        to: Block Cortana and Live Tiles hosts (breaks images in Bing results)
+      - from: Block Edge experimentation hosts
+        to: Block Edge and Microsoft 365 experimentation hosts
+      - from: Block OneNote Live Tile hosts
+        to: Block OneNote content host (breaks OneNote add-ins)
+      - from: Block Weather Live Tile hosts
+        to: Block Weather Live Tile hosts (may break Weather app)
+      - from: Disable Visual Studio Code crash reporting
+        to: Disable Visual Studio Code telemetry
+      - from: Disable Application Compatibility Engine
+        to: Disable Application Compatibility Engine (may break older apps, games and installers)
+      - from: Disable automatic cloud configuration downloads
+        to: Disable automatic cloud configuration downloads (may break some apps and stops some Microsoft fixes)
+      - from: Disable cloud-based speech recognition
+        to: Disable cloud-based speech recognition (breaks voice typing and dictation)
+      - from: Disable app usage tracking
+        to: Disable app usage tracking (hides most-used apps)
+      - from: Disable app access to "Documents" folder
+        to: Disable app access to "Documents" folder (may break Sound Recorder)
+      - from: Disable "Program Compatibility Assistant (PCA)" feature
+        to: Disable "Program Compatibility Assistant (PCA)" feature (older games and installers may stop working)
+      - from: Disable AutoPlay and AutoRun
+        to: Disable AutoPlay and AutoRun (no prompt when you connect a USB drive, phone or disc)
+      - from: Block Windows error reporting hosts
+        to: Block Windows error reporting hosts (Microsoft Defender may report a threat)
+    removed:
+      - name: Clear Internet Explorer cache
+        reason: '"Clear "Temporary Internet Files" (browser cache)" and "Clear user web cache database" already clear the same folders.'
+      - name: Clear Internet Explorer DOMStore
+        reason: '"Clear Internet Explorer usage data" already clears the folder that holds it.'
+      - name: Clear Google's "Software Reporter Tool" logs
+        reason: Chrome removed this tool in version 111 (March 2023).
+      - name: Clear Webpage Icons
+        reason: Apple stopped making Safari for Windows in 2012.
+      - name: Clear Safari cache
+        reason: Apple stopped making Safari for Windows in 2012.
+      - name: Clear Safari cookies
+        reason: Apple stopped making Safari for Windows in 2012.
+      - name: Clear all Safari data (user profiles, settings, and data)
+        reason: Apple stopped making Safari for Windows in 2012.
+      - name: Disable Customer Experience Improvement Program data uploads
+        reason: Microsoft does not document the value it set, and "Disable Customer Experience Improvement Program data collection" already sets the documented one.
+      - name: Disable kernel-level customer experience data collection
+        reason: The KernelCeipTask scheduled task no longer exists in Windows 10 or 11.
+      - name: Disable Bluetooth usage data collection
+        reason: The BthSQM scheduled task no longer exists in Windows 10 or 11.
+      - name: Disable customer experience data uploads
+        reason: The Uploader scheduled task no longer exists in Windows 10 or 11.
+      - name: Disable server customer experience data assistant
+        reason: The ServerCeipAssistant scheduled task no longer exists, not even on Windows Server 2022.
+      - name: Disable server role telemetry collection
+        reason: The ServerRoleCollector scheduled task no longer exists, not even on Windows Server 2022.
+      - name: Disable server role usage data collection
+        reason: The ServerRoleUsageCollector scheduled task no longer exists, not even on Windows Server 2022.
+      - name: Disable application usage tracking (`AitAgent`)
+        reason: The AitAgent scheduled task no longer exists in Windows 10 or 11.
+      - name: Disable collection of Edge browsing data for Desktop Analytics
+        reason: It wrote the value under the wrong registry key, and the policy covers only old Edge and Internet Explorer.
+      - name: Disable Windows Location Provider
+        reason: The policy works only on Windows 8 and 8.1; "Disable location" covers current Windows.
+      - name: Disable enabling of Cortana
+        reason: Current Windows does not read the value it set.
+      - name: Disable Cortana voice support during Windows setup
+        reason: The value matters only during Windows setup, so it does nothing after installation.
+      - name: Disable automatic language detection when indexing
+        reason: It wrote the default value, so nothing changed.
+      - name: Disable sharing personal search data with Microsoft
+        reason: The policy works only on Windows 8.1.
+      - name: Disable automatic installation of Edge
+        reason: It only blocked the 2020 rollout of the new Edge to Windows 10 versions that are no longer supported.
+      - name: Disable Internet Explorer InPrivate logging
+        reason: The policy applies to Internet Explorer 8 only, which no supported Windows version includes.
+      - name: Disable definition updates via WSUS and Microsoft Malware Protection Center
+        reason: It set a Windows 7 policy that current Defender does not read, so it did nothing.
+      - name: Disable definition updates through both WSUS and Windows Update
+        reason: It set a Windows 7 policy that current Defender does not read, so it did nothing.
+      - name: Remove "Microsoft Text Input Application" app
+        reason: No supported Windows version contains this app.
+      - name: Remove "Microsoft PPI Projection" app
+        reason: No supported Windows version contains this app.
+      - name: Remove "Holographic First Run" app
+        reason: No supported Windows version contains this app.
+      - name: Remove "Secondary Tile Experience" app
+        reason: No supported Windows version contains this app.
+      - name: Remove "Windows Feedback" app
+        reason: No supported Windows version contains this app.
+      - name: Remove "Contact Support" app
+        reason: No supported Windows version contains this app.
+      - name: Disable automatic OneDrive installation
+        reason: It only worked on Windows 10 version 1909, which is no longer supported.
+      - name: Disable "XPS Viewer" feature
+        reason: Windows 10 22H2 and Windows 11 23H2 or later do not have this feature; the script that removes the XPS Viewer capability stays.
+      - name: Disable "Scan Management" feature
+        reason: Windows 10 22H2 and Windows 11 23H2 or later do not have this feature.
+      - name: Disable "Windows Fax and Scan" feature
+        reason: Windows 10 22H2 and Windows 11 23H2 or later do not have this feature; the script that removes the capability stays.
+    added:
+      - name: Disable AI features in Notepad (removes Rewrite, Summarize and Write)
+        recommend: strict
+      - name: Disable AI agent in Windows Settings (breaks natural language search in Settings)
+      - name: Disable AI agent connectors
+      - name: Disable app access to text and image generation (breaks AI features in some apps)
+        recommend: strict
+      - name: Disable app access to on-screen text (breaks apps that read other windows)
+        recommend: strict
+      - name: Disable app installation and usage tracing
+        recommend: standard
+      - name: Minimize diagnostic log and crash dump collection
+        recommend: standard
+      - name: Disable account notifications in Start menu (hides backup and sign-in reminders)
+        recommend: strict
+      - name: Disable cross-device experiences (breaks Phone Link, Nearby sharing and resume from phone)
+        recommend: strict
+      - name: Disable "Accessibility" setting synchronization
+        recommend: strict
+      - name: Disable Microsoft 365 Apps diagnostic data
+        recommend: standard
+      - name: Disable Microsoft Office features that analyze your content (breaks Copilot, Dictation, Designer and Translator)
+        recommend: strict
+      - name: Disable Microsoft Office optional connected experiences (breaks online pictures and 3D Maps)
+        recommend: strict
+      - name: Disable Edge search and visited page telemetry
+        recommend: standard
+      - name: Disable Copilot browsing actions and suggestions in Edge (stops Copilot from browsing for you)
+        recommend: strict
+      - name: Disable on-device AI models in Edge (breaks built-in AI features of Edge and websites)
+        recommend: strict
+      - name: Disable Edge default browser and PDF reader prompts
+        recommend: standard
+      - name: Disable Edge online writing assistance (removes grammar checks and text predictions)
+        recommend: strict
+      - name: Disable Edge import of Chrome data on each launch
+        recommend: standard
+      - name: Disable Chrome visited page reporting
+        recommend: standard
+      - name: Disable Chrome online spell check
+        recommend: standard
+      - name: Disable Chrome search suggestions (removes search suggestions in the address bar)
+        recommend: strict
+      - name: Block Chrome third party cookies (breaks some sign-ins and embedded content)
+        recommend: strict
+      - name: Disable Chrome promotions and surveys
+        recommend: standard
+      - name: Disable Gemini in Chrome (removes the assistant and its browsing actions)
+        recommend: strict
+      - name: Disable AI search in Chrome (removes AI Mode and Google Lens from the browser)
+        recommend: strict
+      - name: Disable generative AI tools in Chrome (removes Help me write and other AI tools)
+        recommend: strict
+      - name: Disable on-device AI models in Chrome (breaks built-in AI features of Chrome and websites)
+        recommend: strict
+      - name: Disable Firefox studies
+        recommend: standard
+      - name: Disable Firefox sponsored content on the new tab page
+        recommend: standard
+      - name: Disable Firefox sponsored address bar suggestions
+        recommend: standard
+      - name: Disable Firefox online address bar suggestions (removes live stock, sports and flight results)
+        recommend: strict
+      - name: Disable AI features in Firefox (removes the AI chatbot, link summaries and tab suggestions)
+        recommend: strict
+      - name: Disable remote connections to Print Spooler (breaks sharing the printers of this computer)
+        recommend: strict
+      - name: Remove "Bing Search" app
+      - name: Remove "Quick Assist" app
+      - name: Remove "Microsoft Copilot" app (former consumer app)
+      - name: Remove "Clipchamp" app
+      - name: Remove "Microsoft Teams" app
+      - name: Remove "Power Automate" app
+      - name: Remove "Dev Home" app (discontinued)
+      - name: Remove "Widgets Platform Runtime" app (breaks Widgets)
+    leftPresets:
+      - name: Disable Recall (removes the component and deletes saved snapshots)
+        reason: It deletes saved snapshots that a revert cannot bring back, and Recall saves nothing until you opt in.
+      - name: Disable Application Compatibility Engine (may break older apps, games and installers)
+        reason: Microsoft warns that older apps and installers may stop working without it.
+      - name: Remove "Program Compatibility" tab from file properties (context menu)
+        reason: It only hides settings and stops no data collection.
+      - name: Disable processing of Desktop Analytics
+        reason: The policy works only on Windows 10 version 1809.
+      - name: Disable diagnostics data processing for Business cloud
+        reason: The policy works only on Windows 10 version 1809.
+      - name: Disable internet access for Windows DRM
+        reason: It controls only the deprecated Windows Media DRM and has no known effect on current Windows 11.
+      - name: Disable receipt of Windows preview builds (stops Windows Insider updates)
+        reason: A device in the Windows Insider Program stops getting updates until the public release, and other devices gain nothing.
+      - name: Remove Nvidia telemetry components (breaks the NVIDIA app)
+        reason: It stops the NVIDIA app from working.
+      - name: Disable Nvidia telemetry drivers (modifies the driver store)
+        reason: It renames files of the signed driver package, which Microsoft says must not be changed.
+      - name: Disable Edge Copilot browsing data collection (work or school accounts only)
+        reason: The policies do not apply to personal Microsoft accounts.
+      - name: Disable Edge Family Safety settings
+        reason: It removes a child protection feature and has no documented privacy gain.
+      - name: Disable Chrome metrics reporting (managed devices only)
+        reason: Chrome ignores this policy on computers that no organization manages.
+      - name: Disable legacy WCM policy calls
+        reason: The effect of this undocumented registry value is unknown.
+      - name: Block remote configuration sync hosts
+        reason: Windows needs these hosts to clear outdated safeguard holds, which block feature updates.
+      - name: Block OneNote content host (breaks OneNote add-ins)
+        reason: Live Tiles do not exist on Windows 11, and Microsoft 365 lists this host as required.
+      - name: Disable "Internet File Association" service
+        reason: Microsoft documents this policy only for Windows XP to Windows 7.
+      - name: Clear recently opened document history upon exit
+        reason: It deletes your lists of recent files each time you sign out.
+      - name: Disable Live Tiles push notifications
+        reason: Windows 11 has no Live Tiles, and on Windows 10 the Start menu tiles stop updating.
+      - name: Disable recent apps
+        reason: It only controls the app switcher of Windows 8 and 8.1.
+      - name: Disable backtracking
+        reason: It only controls the app switcher of Windows 8 and 8.1.
+      - name: Kill OneDrive process
+        reason: Files that OneDrive keeps only in the cloud do not open while OneDrive is not running.
+      - name: Remove OneDrive from startup
+        reason: Files that OneDrive keeps only in the cloud do not open while OneDrive is not running.
+      - name: Remove OneDrive through official installer
+        reason: Removing OneDrive stops file sync and folder backup, so it is your choice.
+      - name: Remove OneDrive shortcuts
+        reason: The OneDrive scripts are no longer part of a preset.
+      - name: Disable OneDrive usage (stops file sync and folder backup)
+        reason: It stops file sync and folder backup for every user of the computer.
+      - name: Remove OneDrive folder from File Explorer
+        reason: The OneDrive scripts are no longer part of a preset.
+      - name: Clear OneDrive environment variable
+        reason: The OneDrive scripts are no longer part of a preset.
+      - name: Remove "Meet Now" icon from taskbar
+        reason: The icon exists only on Windows 10, and Skype, the service behind it, was retired in May 2025.
+      - name: Request removal of the Microsoft Copilot app
+        reason: Presets no longer remove components.
+    levelChanged:
+      - name: Disable app access to "Documents" folder (may break Sound Recorder)
+        from: standard
+        to: strict
+        reason: Sound Recorder saves its recordings in this folder.
+      - name: Disable app access to "Videos" folder (may break the Media Player library)
+        from: standard
+        to: strict
+        reason: Media Player may no longer show your videos.
+      - name: Disable app access to "Music" folder (may break the Media Player library)
+        from: standard
+        to: strict
+        reason: Media Player may no longer show your music.
+      - name: Disable app access to screen capture (may break screen recording and sharing apps)
+        from: standard
+        to: strict
+        reason: On current Windows 11 the permission also covers desktop apps, so recording and screen sharing can fail.
+      - name: Disable "Program Compatibility Assistant (PCA)" feature (older games and installers may stop working)
+        from: standard
+        to: strict
+        reason: Windows no longer fixes problems with older games and programs.
+      - name: Disable cloud-based speech recognition (breaks voice typing and dictation)
+        from: standard
+        to: strict
+        reason: Voice typing stops working.
+      - name: Disable game screen recording (breaks Xbox Game Bar recording)
+        from: standard
+        to: strict
+        reason: Game clips and screen recording from Xbox Game Bar stop working.
+      - name: Disable Activity Feed feature (may break Windows settings backup)
+        from: standard
+        to: strict
+        reason: Microsoft lists this policy among those that Windows settings backup needs.
+      - name: Disable all settings synchronization (stops Windows Backup from saving settings)
+        from: standard
+        to: strict
+        reason: You can no longer set up a new PC from saved settings.
+      - name: Disable "Application" setting synchronization
+        from: standard
+        to: strict
+        reason: Windows Backup no longer saves this group of settings.
+      - name: Disable "App Sync" setting synchronization
+        from: standard
+        to: strict
+        reason: Windows Backup no longer saves this group of settings.
+      - name: Disable "Credentials" setting synchronization
+        from: standard
+        to: strict
+        reason: Windows Backup no longer saves this group of settings.
+      - name: Disable "Desktop Theme" setting synchronization
+        from: standard
+        to: strict
+        reason: Windows Backup no longer saves this group of settings.
+      - name: Disable "Personalization" setting synchronization
+        from: standard
+        to: strict
+        reason: Windows Backup no longer saves this group of settings.
+      - name: Disable "Start Layout" setting synchronization
+        from: standard
+        to: strict
+        reason: Windows Backup no longer saves this group of settings.
+      - name: Disable "Web Browser" setting synchronization
+        from: standard
+        to: strict
+        reason: Windows Backup no longer saves this group of settings.
+      - name: Disable "Windows" setting synchronization
+        from: standard
+        to: strict
+        reason: Windows Backup no longer saves this group of settings.
+      - name: Disable "Language" setting synchronization
+        from: standard
+        to: strict
+        reason: Windows Backup no longer saves this group of settings.
+      - name: Disable Edge payment data storage and ads (stops saved cards from filling in)
+        from: standard
+        to: strict
+        reason: Cards saved in Edge no longer fill in at checkout.
+      - name: Disable Edge experimentation and remote configuration
+        from: standard
+        to: strict
+        reason: Edge also stops receiving temporary fixes for broken websites.
+      - name: Disable clipboard history (breaks Win + V history)
+        from: standard
+        to: strict
+        reason: Clipboard history is off until you turn it on, so only people who chose to use it lose it.
+      - name: Disable AutoPlay and AutoRun (no prompt when you connect a USB drive, phone or disc)
+        from: standard
+        to: strict
+        reason: Windows no longer asks what to do when you connect a USB drive, phone or disc.
+      - name: Disable "Windows Connect Now" wizard (breaks the wireless router setup wizard)
+        from: standard
+        to: strict
+        reason: It turns off the Windows wizard that sets up a wireless router.
+      - name: Block Windows error reporting hosts (Microsoft Defender may report a threat)
+        from: standard
+        to: strict
+        reason: Microsoft Defender may report the changed hosts file as a threat and reset it.
+      - name: Block telemetry and user experience hosts (may break saving Office documents to the cloud)
+        from: standard
+        to: strict
+        reason: Microsoft says that blocking one of these hosts can stop users from saving Office documents to the cloud.
+      - name: Block Edge and Microsoft 365 experimentation hosts
+        from: standard
+        to: strict
+        reason: Office and Azure Rights Management use the same host. To stop only Edge, use "Disable Edge experimentation and remote configuration".
+      - name: Disable lock screen app notifications (hides messages and reminders on the lock screen)
+        from: standard
+        to: strict
+        reason: It hides messages and reminders that many people want to see on the lock screen.
+      - name: Disable sync provider notifications
+        from: none
+        to: standard
+        reason: It turns off suggestions from sync providers such as OneDrive in File Explorer.
+      - name: Disable app usage tracking (hides most-used apps)
+        from: standard
+        to: strict
+        reason: Start no longer shows your most used apps.

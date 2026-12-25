@@ -1,0 +1,200 @@
+# Names and presets of Linux scripts that changed, oldest first. The site uses them to open older saved scripts.
+# Every change of a name or of `recommend` in ../linux.yaml needs an entry here. See docs/application.md#catalog-changes.
+baseline:
+  version: v0.14.0
+  date: 2026-11-09
+
+changes:
+  - date: 2026-11-09
+    added:
+      - name: Clear Vim history
+      - name: Clear less history
+      - name: Clear Node.js REPL history
+      - name: Clear MySQL client history
+      - name: Clear PostgreSQL client history
+      - name: Clear SQLite shell history
+      - name: Clear Ruby interactive shell (irb) history
+      - name: Clear wget HSTS host list
+      - name: Clear Chrome cache
+      - name: Clear Chrome browsing history
+      - name: Clear Chrome cookies
+      - name: Clear Chromium cache
+      - name: Clear Chromium browsing history
+      - name: Clear Chromium cookies
+      - name: Clear Brave cache
+      - name: Clear Brave browsing history
+      - name: Clear Brave cookies
+      - name: Clear KDE activity history
+      - name: Disable KDE activity tracking
+        recommend: strict
+      - name: Disable participation in Ubuntu Insights
+        recommend: standard
+      - name: Disable less history
+      - name: Disable Node.js REPL history
+      - name: Disable MySQL client history
+      - name: Disable Next.js telemetry
+        recommend: standard
+      - name: Disable Nuxt telemetry
+        recommend: standard
+      - name: Disable Astro telemetry
+        recommend: standard
+      - name: Disable Angular CLI analytics
+        recommend: standard
+      - name: Disable Storybook telemetry
+        recommend: standard
+      - name: Disable Turborepo telemetry
+        recommend: standard
+      - name: Disable HashiCorp Checkpoint data collection
+        recommend: strict
+      - name: Disable Azure CLI telemetry
+        recommend: standard
+      - name: Disable Google Cloud CLI usage statistics
+        recommend: standard
+      - name: Disable Hugging Face Hub telemetry
+        recommend: standard
+      - name: Disable vcpkg telemetry
+        recommend: standard
+      - name: Disable Chrome metrics reporting
+        recommend: standard
+      - name: Disable Chrome running in the background
+        recommend: strict
+      - name: Disable Brave product analytics
+        recommend: standard
+      - name: Disable Brave usage ping
+        recommend: standard
+      - name: Disable Brave Web Discovery Project
+        recommend: standard
+      - name: Disable Brave Rewards
+        recommend: strict
+      - name: Disable Brave Wallet
+        recommend: strict
+      - name: Disable Brave Leo AI assistant
+        recommend: strict
+      - name: Disable Thunderbird telemetry
+        recommend: standard
+      - name: Disable automatic loading of TTY line disciplines
+        recommend: standard
+      - name: Disable core dumps of privileged programs
+        recommend: strict
+      - name: Disable loading a new kernel at runtime
+      - name: Disable FireWire direct memory access
+        recommend: strict
+      - name: Disable rarely used filesystems
+        recommend: strict
+      - name: Disable automatic running of software from removable media in GNOME
+        recommend: standard
+      - name: Disable automatic mounting of removable media in GNOME
+        recommend: strict
+      - name: Disable notifications on the GNOME lock screen
+        recommend: strict
+      - name: Enable firewall to block incoming connections
+    leftPresets:
+      - name: Enable Firefox network partitioning
+        reason: It has no effect since Firefox 141, which removed the setting.
+
+  - date: 2026-11-18
+    removed:
+      - name: Disable synchronization of Visual Studio Code extensions
+        reason: It had no effect. Visual Studio Code does not support the value that it set.
+      - name: Disable synchronization of Visual Studio Code settings
+        reason: It had no effect. Visual Studio Code does not support the value that it set.
+      - name: Disable crash report submissions
+        reason: It had no effect. Whoopsie no longer reads this setting.
+
+  - date: 2026-12-25
+    renamed:
+      - from: Disable GNOME location services
+        to: Disable GNOME location services (breaks automatic time zone)
+      - from: Disable Visual Studio Code Edit Sessions
+        to: Disable Visual Studio Code Cloud Changes (Edit Sessions)
+      - from: Enable Firefox tracking protection
+        to: Enable Firefox tracking protection in all windows (may break some websites)
+    removed:
+      - name: Disable synchronization of Visual Studio Code keybindings
+        reason: The setting does not stop the sync. It made all platforms share one set of keybindings, which shares more.
+      - name: Enable Firefox network partitioning
+        reason: Firefox 141 removed the preference and always partitions network state.
+      - name: Disable detailed telemetry collection in Firefox
+        reason: Firefox sets and locks this preference itself, so the script had no effect.
+      - name: Minimize Firefox telemetry logging verbosity
+        reason: It only changed how much Firefox writes to its own console, not what it sends.
+      - name: Disable Firefox telemetry log output
+        reason: This log output is already off by default, so the script had no effect.
+      - name: Clear Firefox telemetry user ID
+        reason: Firefox rejects the empty value and loads the ID again from its own file, so the ID was never cleared.
+      - name: Disable Firefox prio ping
+        reason: Firefox no longer has this ping.
+      - name: Disable blocking of unstable plugins in Firefox
+        reason: Firefox no longer supports plugins, so there is nothing to block.
+    added:
+      - name: Disable GNOME file indexing (search no longer finds files by content)
+      - name: Disable KDE file indexing (Plasma search no longer finds files by content)
+      - name: Disable Fedora system counting
+        recommend: standard
+      - name: Disable Ubuntu Pro news in APT
+        recommend: standard
+      - name: Disable sending system information to Flatpak repositories
+        recommend: standard
+      - name: Disable saving memory of crashed programs (crash reports lack details)
+        recommend: strict
+      - name: Minimize system log retention to one month (deletes older logs)
+      - name: Enable Global Privacy Control in Firefox
+        recommend: standard
+      - name: Disable Firefox studies
+        recommend: standard
+      - name: Disable Firefox extension and feature recommendations
+        recommend: standard
+      - name: Disable Firefox sponsored content on the new tab page
+        recommend: standard
+      - name: Disable Firefox sponsored address bar suggestions
+        recommend: standard
+      - name: Disable Firefox online address bar suggestions (removes live stock, sports and flight results)
+        recommend: strict
+      - name: Disable Firefox search suggestions (removes search suggestions in the address bar)
+        recommend: strict
+      - name: Disable AI features in Firefox (removes the AI chatbot, link summaries and tab suggestions)
+        recommend: strict
+      - name: Enable HTTPS-Only Mode in Firefox (warns before opening sites without HTTPS)
+        recommend: strict
+      - name: Disable Chrome visited page reporting
+        recommend: standard
+      - name: Disable Chrome online spell check
+        recommend: standard
+      - name: Disable Chrome search suggestions (removes search suggestions in the address bar)
+        recommend: strict
+      - name: Disable Chrome page preloading (pages may open slightly slower)
+        recommend: strict
+      - name: Block Chrome third party cookies (breaks some sign-ins and embedded content)
+        recommend: strict
+      - name: Disable AI features in Chrome (removes AI Mode buttons, Help me write and other AI tools)
+        recommend: strict
+      - name: Disable on-device AI models in Chrome (breaks built-in AI features of Chrome and websites)
+        recommend: strict
+      - name: Disable ICMP redirects
+        recommend: standard
+      - name: Disable local name lookups over multicast (names of nearby devices may stop working)
+      - name: Disable network device discovery with Avahi (network printers and speakers may disappear)
+      - name: Improve protection against file tricks in shared folders
+        recommend: standard
+      - name: Disable rarely used network protocols
+        recommend: standard
+    leftPresets:
+      - name: Enable dynamic First-Party Isolation (dFPI)
+        reason: It writes Firefox's default, and would loosen a stricter choice such as blocking all third-party cookies.
+      - name: Disable outdated Firefox First-Party Isolation (FPI)
+        reason: It writes Firefox's default, so it only acts on a setting that you changed.
+      - name: Enable Firefox anti-fingerprinting (may break some websites)
+        reason: YouTube can stop playing after about a minute with it, and Mozilla advises most users to use the built-in protection.
+    levelChanged:
+      - name: Disable GNOME location services (breaks automatic time zone)
+        from: standard
+        to: strict
+        reason: The automatic time zone stops working when location is off.
+      - name: Disable PowerShell Core telemetry
+        from: none
+        to: standard
+        reason: It is Microsoft's documented opt-out, has no side effects, and is already in Standard on Windows and macOS.
+      - name: Enable Firefox tracking protection in all windows (may break some websites)
+        from: standard
+        to: strict
+        reason: Embedded posts and comments on some websites load only after a click.
