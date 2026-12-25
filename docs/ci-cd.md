@@ -35,12 +35,14 @@ Two weekly checks can still turn red without a commit, because reporting that is
   at that moment do not fail it. The summary of the run lists them.
 - `checks.security.dependencies` found a new advisory. Run `npm audit fix` and commit the lockfile. If
   that does not fix it, update the dependency by hand, or force a newer version of the affected package
-  with `overrides` in [`package.json`](./../package.json).
+  with `overrides` in [`package.json`](./../package.json). It also fails when npm's audit service does not
+  answer after three attempts. The log then says that nothing was checked. Run it again later.
 
 A job that ends with "The job was not acquired by Runner" did not run: GitHub had no machine for it.
 `maintenance.rerun-unstarted-jobs` starts it again, up to three times. This happens often with macOS,
-so no push depends on a macOS machine. The weekly run, pull requests that change the tooling scripts and
-runs on demand cover macOS.
+so no push depends on a macOS machine. The weekly run covers tests and builds on macOS. After a push that
+changes the tooling scripts, start `checks.scripts` by hand to test them on macOS. Pull requests that change
+them are tested on macOS too.
 
 GitHub turns off the weekly runs of a public repository after 60 days without a commit. Turn them on
 again in the *Actions* tab.

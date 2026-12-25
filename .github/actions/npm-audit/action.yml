@@ -23,6 +23,10 @@ runs:
             exit 1
           fi
           echo "Attempt $attempt: the registry did not answer."
-          sleep 30
+          if [ "$attempt" -lt 3 ]; then
+            sleep 30
+          fi
         done
+        # Still a failure: a green result would claim that the dependencies were checked.
+        echo '::error::The npm audit service did not answer after three attempts. Nothing was checked, run this again.'
         exit 1
