@@ -33,6 +33,9 @@ If you ran an older version, check these:
   Intune synchronization. Run the script again, or revert it, to repair this.
 - "Remove OneDrive" was in "Strict". If you miss files that were only in the cloud, revert the OneDrive
   scripts.
+- "Disable guest file sharing over SMB" and "Disable guest account login" (macOS) did not record whether
+  guest access was on, so a revert now changes nothing for you. If you want guest access back, turn it on
+  yourself in System Settings > Users & Groups > Guest User.
 
 New scripts (42 for Windows, 13 for macOS, 28 for Linux):
 
@@ -158,7 +161,7 @@ macOS:
 - "Disable Gatekeeper" is now "Allow apps from anywhere (weakens Gatekeeper)", because that is all the
   command does since macOS 15.
 - Reverting works when an on/off setting already had a value before the script ran. This affected
-  23 scripts, for example "Disable AirDrop file sharing" and several for Siri and Safari. If a revert
+  19 scripts, for example "Disable AirDrop file sharing" and several for Siri and Safari. If a revert
   failed for you, run it again.
 - Five scripts are removed because current macOS ignores them: firewall logging, guest sharing over AFP,
   telnet, and the two screen lock scripts. Set the lock in System Settings > Lock Screen.
@@ -197,8 +200,8 @@ Project:
   a reason.
 - The automatic checks should no longer fail for reasons outside the project. The weekly link check fails
   only for pages that are gone, and lists sites that are down or refuse it. No push waits for a
-  macOS machine any more, because GitHub often has none. Weekly runs still cover macOS, and a job without a
-  machine starts again by itself. Failed downloads are tried again.
+  macOS machine any more, because GitHub often has none. The tests and the build still run on macOS every
+  week, and a job without a machine starts again by itself. Failed downloads are tried again.
 - A browser test that failed at random is fixed. It also could not notice when the page jumps while it
   loads, and now it does.
 - The build, the deploy and the Docker image use Node 26. Node 22 gets no updates after April 2027.
@@ -430,8 +433,8 @@ Known limitations:
   the state from before the script ran.
 - While Tamper Protection is on, Windows refuses most of the opt-in "Disable Defender" scripts. They
   report the refusal.
-- Windows 11 refuses changes to the default app for PDF files and web links, so "Remove Edge user
-  associations" reports a failure for those.
+- Windows 11 25H2 does not let "Remove Edge user associations" remove Edge as the default app for PDF files.
+  The script reports a failure for `.pdf`. Choose another app for PDF files in Settings.
 - Reinstalling a removed Windows capability depends on Windows Update and can take a long time.
 - Some opt-in scripts that disable Windows Security components rename the files in `System32` only.
   Current Windows 11 builds keep further copies in a versioned `SecurityHealth` folder.
