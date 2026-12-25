@@ -30,7 +30,7 @@ describe('TheCodeButtons', () => {
         },
       });
       // assert
-      expect(wrapper.findComponent(OpenSavedScriptButton).exists()).to.equal(true);
+      expect(wrapper.getComponent(OpenSavedScriptButton).props('iconOnly')).to.equal(hasCodeActions);
       expect(wrapper.findComponent(CodeCopyButton).exists()).to.equal(hasCodeActions);
       expect(wrapper.findComponent(CodeSaveButton).exists()).to.equal(hasCodeActions);
     });

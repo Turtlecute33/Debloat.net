@@ -11,6 +11,8 @@ import { ScriptStub } from '@tests/unit/shared/Stubs/ScriptStub';
 
 type Restore = ReturnType<typeof useSavedScriptRestore>;
 
+const DOM_CLASS_ICON_ONLY = 'icon-only';
+
 describe('OpenSavedScriptButton', () => {
   it('opens the file picker', async () => {
     // arrange
@@ -23,6 +25,23 @@ describe('OpenSavedScriptButton', () => {
     await wrapper.get('button').trigger('click');
     // assert
     expect(isPickerOpen).to.equal(true);
+  });
+  it('marks only its own button as icon-only, not the buttons of the dialog', async () => {
+    // arrange
+    const { wrapper } = mountComponent({ plan: createPlan() }, { iconOnly: true });
+    // act
+    await chooseFile(wrapper);
+    // assert
+    const iconOnlyElements = wrapper.findAll(`.${DOM_CLASS_ICON_ONLY}`);
+    expect(iconOnlyElements.map((element) => element.text())).to.deep.equal(['Open saved script']);
+    expect(wrapper.getComponent(RestorePreviewDialog).element.closest(`.${DOM_CLASS_ICON_ONLY}`))
+      .to.equal(null);
+  });
+  it('shows its text by default', () => {
+    // act
+    const { wrapper } = mountComponent();
+    // assert
+    expect(wrapper.find(`.${DOM_CLASS_ICON_ONLY}`).exists()).to.equal(false);
   });
   it('shows the plan and does not change the selection yet', async () => {
     // arrange
@@ -98,7 +117,10 @@ async function chooseFile(wrapper: VueWrapper) {
   await flushPromises();
 }
 
-function mountComponent(outcome: OpenSavedScriptOutcome = { errorType: 'NoKnownScript' }) {
+function mountComponent(
+  outcome: OpenSavedScriptOutcome = { errorType: 'NoKnownScript' },
+  props: { readonly iconOnly?: boolean } = {},
+) {
   const dialog = new DialogStub();
   const openedFiles = new Array<Parameters<Restore['openFile']>[0]>();
   const restoredPlans = new Array<Parameters<Restore['restoreSelection']>>();
@@ -112,6 +134,7 @@ function mountComponent(outcome: OpenSavedScriptOutcome = { errorType: 'NoKnownS
     },
   };
   const wrapper = mount(OpenSavedScriptButton, {
+    props,
     global: {
       provide: {
         [InjectionKeys.useSavedScriptRestore.key]: () => restore,

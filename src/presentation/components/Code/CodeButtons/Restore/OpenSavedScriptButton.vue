@@ -1,6 +1,7 @@
 <template>
   <div>
     <IconButton
+      :class="{ 'icon-only': iconOnly }"
       text="Open saved script"
       icon-name="folder-open"
       title="Open saved script"
@@ -38,6 +39,12 @@ export default defineComponent({
   components: {
     IconButton,
     RestorePreviewDialog,
+  },
+  props: {
+    iconOnly: {
+      type: Boolean,
+      default: false,
+    },
   },
   setup() {
     const { openFile, restoreSelection } = injectKey((keys) => keys.useSavedScriptRestore);
@@ -92,7 +99,7 @@ export default defineComponent({
 </script>
 
 <style scoped lang="scss">
-.status {
+@mixin visually-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -100,5 +107,17 @@ export default defineComponent({
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/*
+  The text stays in the page as the name of the button for screen readers. The class is on the
+  button itself, because the dialog is also inside this component and its buttons need their text.
+*/
+.icon-only :deep(.button__text) {
+  @include visually-hidden;
+}
+
+.status {
+  @include visually-hidden;
 }
 </style>
