@@ -16,8 +16,8 @@ links, preferring archived copies, when an entry is moved into a collection.
   and still have the documented effect on current OS versions, and reviewed for safety and working
   code.
 - **Unvetted** - researched but not yet put through that second pass. Do not merge an unvetted entry
-  without checking it: the vetting pass rejected 6 of the 41 entries it reviewed, including one that
-  was already covered more completely by an existing script.
+  without checking it: many entries were rejected when they were vetted, including one that was
+  already covered more completely by an existing script.
 
 ## Rules these proposals follow
 
