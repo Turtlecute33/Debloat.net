@@ -673,6 +673,19 @@ describe('compiled collection regressions', () => {
       expect(script.code.execute).to.include('GKAutoRearm -bool false');
       expect(script.code.revert).to.include('GKAutoRearm -bool true');
     });
+
+    it('restores recorded Booleans as words', () => {
+      // `defaults read` prints a Boolean as `1` or `0`, but `defaults write -bool 0` prints its
+      // help and fails, so a preference that had a value before the script ran was not restored.
+      const offenders = getScripts(OperatingSystem.macOS)
+        .filter((script) => /-bool "\$\w+"/.test(script.code.revert ?? ''))
+        .map((script) => script.name);
+
+      expect(offenders).to.deep.equal([], formatAssertionMessage([
+        'A recorded value is passed to `defaults write -bool` without turning it into a word:',
+        ...offenders,
+      ]));
+    });
   });
 
   describe('Linux', () => {

@@ -5466,7 +5466,8 @@ functions:
                                 run_as_target_user defaults delete "$preference_domain" "$preference_key" 2>/dev/null \
                                     && restore_succeeded='true' # The key was originally absent.
                             elif [ "$original_type" = 'boolean' ]; then
-                                run_as_target_user defaults write "$preference_domain" "$preference_key" -bool "$original_value" \
+                                # A Boolean is read as 1 or 0, but `-bool` accepts only words.
+                                run_as_target_user defaults write "$preference_domain" "$preference_key" -bool "$([ "$original_value" = '1' ] && echo 'true' || echo 'false')" \
                                     && restore_succeeded='true' # Restored a Boolean.
                             elif [ "$original_type" = 'integer' ]; then
                                 run_as_target_user defaults write "$preference_domain" "$preference_key" -int "$original_value" \
@@ -5568,7 +5569,8 @@ functions:
                                     run_as_target_user defaults -currentHost delete "$preference_domain" "$preference_key" 2>/dev/null \
                                         && restore_succeeded='true' ;;
                                 boolean)
-                                    run_as_target_user defaults -currentHost write "$preference_domain" "$preference_key" -bool "$original_value" \
+                                    # A Boolean is read as 1 or 0, but `-bool` accepts only words.
+                                    run_as_target_user defaults -currentHost write "$preference_domain" "$preference_key" -bool "$([ "$original_value" = '1' ] && echo 'true' || echo 'false')" \
                                         && restore_succeeded='true' ;;
                                 integer)
                                     run_as_target_user defaults -currentHost write "$preference_domain" "$preference_key" -int "$original_value" \
@@ -5659,7 +5661,8 @@ functions:
                         absent) # The key was originally absent.
                             defaults delete "$preference_file" "$preference_key" 2>/dev/null && restore_succeeded='true' ;;
                         boolean)
-                            defaults write "$preference_file" "$preference_key" -bool "$original_value" && restore_succeeded='true' ;;
+                            # A Boolean is read as 1 or 0, but `-bool` accepts only words.
+                            defaults write "$preference_file" "$preference_key" -bool "$([ "$original_value" = '1' ] && echo 'true' || echo 'false')" && restore_succeeded='true' ;;
                         integer)
                             defaults write "$preference_file" "$preference_key" -int "$original_value" && restore_succeeded='true' ;;
                         float)
