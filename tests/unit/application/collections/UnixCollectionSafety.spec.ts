@@ -225,7 +225,7 @@ describe('compiled Unix collection safety', () => {
           expectInOrder(revert, [
             'if [ ! -e "$cups_state_file" ]; then',
             'if [ "$current_state" != \'0\' ]; then',
-            'cupsctl "--$cups_option"',
+            'switch_cups_setting 1',
           ], cups.name);
         });
       }

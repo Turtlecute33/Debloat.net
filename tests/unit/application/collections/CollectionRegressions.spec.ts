@@ -770,6 +770,37 @@ describe('compiled collection regressions', () => {
         expect(lines, script.name).to.not.include('run_as_target_user install -d -m 700 "$preference_state_dir"');
       }
     });
+
+    it('changes one CUPS setting without losing the other two', () => {
+      /*
+        `cupsctl` writes the network access rules anew from only the options whose value changes.
+        Turning printer sharing off also turned off remote access and remote administration, which
+        the next scripts then skipped as "already off" and did not record.
+      */
+      const names = [
+        'Disable local printer sharing with other computers',
+        'Disable printing from external addresses, including the internet',
+        'Disable remote printer administration',
+      ];
+      for (const name of names) {
+        const script = getScript(OperatingSystem.macOS, name);
+        for (const code of [script.code.execute, script.code.revert ?? '']) {
+          expectInOrder(code, [
+            'cups_before="$(read_cups_settings)"',
+            'for cups_name in remote_admin remote_any share_printers; do',
+            'cups_turn_off[@]}" || return 1',
+            // `cupsctl` leaves the administration pages open when only `remote_any` changes.
+            'cupsctl --remote-admin || return 1',
+            "cups_turn_on+=('--no-remote-admin')",
+            'cups_turn_on[@]}" || return 1',
+            '[ "$(read_cups_settings)" = "$cups_target" ]',
+          ], name);
+          expect(code, name).to.not.match(/cupsctl "--(no-)?\$cups_option"/);
+        }
+        expect(script.code.execute, name).to.include('if switch_cups_setting 0; then');
+        expect(script.code.revert, name).to.include('elif switch_cups_setting 1; then');
+      }
+    });
   });
 
   describe('Linux', () => {

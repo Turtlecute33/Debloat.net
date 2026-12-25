@@ -5184,26 +5184,60 @@ functions:
         #   revert that always ran `cupsctl --share-printers` (or `--remote-any`, `--remote-admin`) opened
         #   them on Macs where they had never been on.
         #   `cupsctl` without options prints the current settings as `_share_printers=0` and similar lines.
+        # ❗ The three settings depend on each other. `cupsctl` writes the network access rules anew from only the options
+        #   whose value changes, so turning one setting off also turned the other two off, and they were not recorded.
+        #   `switch_cups_setting` reads all three first, turns off those that are on, and then turns on, in one call, those
+        #   that should be on. It fails if the result differs in any of the three.
+        # ❗ When `remote_any` changes and `remote_admin` does not, `cupsctl` deletes the access rules of the administration
+        #   pages, and CUPS lets every address in where there are none. Only a change of `remote_admin` writes them, so where
+        #   it should end up off, it is turned on first and turned off together with the last change.
         # References:
         #   - https://web.archive.org/web/20250313120855/https://www.cups.org/doc/man-cupsctl.html
+        #   - https://github.com/apple-oss-distributions/cups/blob/cups-522.4/cups/cups/adminutil.c # `cupsAdminSetServerSettings`
+        #   - https://github.com/apple-oss-distributions/cups/blob/cups-522.4/cups/scheduler/auth.c # `cupsdCheckAccess`
         parameters:
             - name: setting # Setting as `cupsctl` prints it, without the leading `_`: `share_printers`, `remote_any` or `remote_admin`.
         code: |-
             cups_setting='{{ $setting }}'
             cups_option="${cups_setting//_/-}"
             cups_state_file="/var/db/privacy.sexy-cups-$cups_option-state"
+            read_cups_settings() { cupsctl 2>/dev/null | grep -E '^_(remote_admin|remote_any|share_printers)='; }
+            switch_cups_setting() { # Parameter: `1` to turn the setting on, `0` to turn it off
+                cups_before="$(read_cups_settings)"
+                cups_target="$(printf '%s\n' "$cups_before" | sed "s/^_$cups_setting=.*/_$cups_setting=$1/")"
+                cups_turn_off=()
+                cups_turn_on=()
+                for cups_name in remote_admin remote_any share_printers; do
+                    if [[ "$cups_before" == *"_$cups_name=1"* ]]; then cups_turn_off+=("--no-${cups_name//_/-}"); fi
+                    if [[ "$cups_target" == *"_$cups_name=1"* ]]; then cups_turn_on+=("--${cups_name//_/-}"); fi
+                done
+                if [ "${#cups_turn_off[@]}" -gt 0 ]; then
+                    cupsctl "${cups_turn_off[@]}" || return 1
+                fi
+                if [[ "$cups_before$cups_target" == *'_remote_any=1'* && "$cups_target" == *'_remote_admin=0'* ]]; then
+                    cupsctl --remote-admin || return 1
+                    cups_turn_on+=('--no-remote-admin')
+                fi
+                if [ "${#cups_turn_on[@]}" -gt 0 ]; then
+                    cupsctl "${cups_turn_on[@]}" || return 1
+                fi
+                [ "$(read_cups_settings)" = "$cups_target" ]
+            }
             if ! command -v cupsctl > /dev/null 2>&1; then
                 echo 'Skipping because "cupsctl" is not found.'
             else
-                current_state="$(cupsctl 2>/dev/null | awk -F= -v key="_$cups_setting" '$1 == key && !found { print $2; found = 1 }')"
+                current_state="$(read_cups_settings | sed -n "s/^_$cups_setting=//p")"
                 if [ "$current_state" = '1' ]; then
                     printf 'on\n' > "$cups_state_file"
                     chmod 600 "$cups_state_file"
-                    if cupsctl "--no-$cups_option"; then
+                    if switch_cups_setting 0; then
                         echo "Disabled the CUPS \"$cups_option\" setting."
                     else
-                        rm -f "$cups_state_file"
-                        >&2 echo "Failed to disable the CUPS \"$cups_option\" setting."
+                        # Keep the record if the setting is off, so that revert can turn it on again.
+                        if read_cups_settings | grep -qx "_$cups_setting=1"; then
+                            rm -f "$cups_state_file"
+                        fi
+                        >&2 echo "Failed to disable only the CUPS \"$cups_option\" setting. Run \"cupsctl\" to see the current settings."
                     fi
                 elif [ "$current_state" = '0' ]; then
                     echo "Skipping, the CUPS \"$cups_option\" setting is already off."
@@ -5215,19 +5249,41 @@ functions:
             cups_setting='{{ $setting }}'
             cups_option="${cups_setting//_/-}"
             cups_state_file="/var/db/privacy.sexy-cups-$cups_option-state"
+            read_cups_settings() { cupsctl 2>/dev/null | grep -E '^_(remote_admin|remote_any|share_printers)='; }
+            switch_cups_setting() { # Parameter: `1` to turn the setting on, `0` to turn it off
+                cups_before="$(read_cups_settings)"
+                cups_target="$(printf '%s\n' "$cups_before" | sed "s/^_$cups_setting=.*/_$cups_setting=$1/")"
+                cups_turn_off=()
+                cups_turn_on=()
+                for cups_name in remote_admin remote_any share_printers; do
+                    if [[ "$cups_before" == *"_$cups_name=1"* ]]; then cups_turn_off+=("--no-${cups_name//_/-}"); fi
+                    if [[ "$cups_target" == *"_$cups_name=1"* ]]; then cups_turn_on+=("--${cups_name//_/-}"); fi
+                done
+                if [ "${#cups_turn_off[@]}" -gt 0 ]; then
+                    cupsctl "${cups_turn_off[@]}" || return 1
+                fi
+                if [[ "$cups_before$cups_target" == *'_remote_any=1'* && "$cups_target" == *'_remote_admin=0'* ]]; then
+                    cupsctl --remote-admin || return 1
+                    cups_turn_on+=('--no-remote-admin')
+                fi
+                if [ "${#cups_turn_on[@]}" -gt 0 ]; then
+                    cupsctl "${cups_turn_on[@]}" || return 1
+                fi
+                [ "$(read_cups_settings)" = "$cups_target" ]
+            }
             if [ ! -e "$cups_state_file" ]; then
                 echo "Skipping, no CUPS \"$cups_option\" state recorded by privacy.sexy was found."
             elif ! command -v cupsctl > /dev/null 2>&1; then
                 >&2 echo 'Cannot revert because "cupsctl" is not found.'
             else
-                current_state="$(cupsctl 2>/dev/null | awk -F= -v key="_$cups_setting" '$1 == key && !found { print $2; found = 1 }')"
+                current_state="$(read_cups_settings | sed -n "s/^_$cups_setting=//p")"
                 if [ "$current_state" != '0' ]; then
                     >&2 echo "Skipping revert because the CUPS \"$cups_option\" setting changed after privacy.sexy applied it."
-                elif cupsctl "--$cups_option"; then
+                elif switch_cups_setting 1; then
                     rm -f "$cups_state_file"
                     echo "Restored the CUPS \"$cups_option\" setting to its original enabled state."
                 else
-                    >&2 echo "Failed to restore the CUPS \"$cups_option\" setting."
+                    >&2 echo "Failed to restore only the CUPS \"$cups_option\" setting. Run \"cupsctl\" to see the current settings."
                 fi
             fi
     -
