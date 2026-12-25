@@ -788,7 +788,7 @@ describe('compiled collection regressions', () => {
         const script = getScript(OperatingSystem.macOS, name);
         for (const code of [script.code.execute, script.code.revert ?? '']) {
           expectInOrder(code, [
-            'cups_before="$(read_cups_settings)"',
+            'cups_before="$(read_cups_settings)" || return 1',
             'for cups_name in remote_admin remote_any share_printers; do',
             'cups_turn_off[@]}" || return 1',
             // `cupsctl` leaves the administration pages open when only `remote_any` changes.

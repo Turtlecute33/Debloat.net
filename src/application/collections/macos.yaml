@@ -5210,7 +5210,7 @@ functions:
             cups_state_file="/var/db/privacy.sexy-cups-$cups_option-state"
             read_cups_settings() { cupsctl 2>/dev/null | grep -E '^_(remote_admin|remote_any|share_printers)='; }
             switch_cups_setting() { # Parameter: `1` to turn the setting on, `0` to turn it off
-                cups_before="$(read_cups_settings)"
+                cups_before="$(read_cups_settings)" || return 1
                 cups_target="$(printf '%s\n' "$cups_before" | sed "s/^_$cups_setting=.*/_$cups_setting=$1/")"
                 cups_turn_off=()
                 cups_turn_on=()
@@ -5244,7 +5244,7 @@ functions:
                         if read_cups_settings | grep -qx "_$cups_setting=1"; then
                             rm -f "$cups_state_file"
                         fi
-                        >&2 echo "Failed to disable only the CUPS \"$cups_option\" setting. Run \"cupsctl\" to see the current settings."
+                        >&2 echo "Failed to disable the CUPS \"$cups_option\" setting without changing others. Run \"cupsctl\" to see the current settings."
                     fi
                 elif [ "$current_state" = '0' ]; then
                     echo "Skipping, the CUPS \"$cups_option\" setting is already off."
@@ -5258,7 +5258,7 @@ functions:
             cups_state_file="/var/db/privacy.sexy-cups-$cups_option-state"
             read_cups_settings() { cupsctl 2>/dev/null | grep -E '^_(remote_admin|remote_any|share_printers)='; }
             switch_cups_setting() { # Parameter: `1` to turn the setting on, `0` to turn it off
-                cups_before="$(read_cups_settings)"
+                cups_before="$(read_cups_settings)" || return 1
                 cups_target="$(printf '%s\n' "$cups_before" | sed "s/^_$cups_setting=.*/_$cups_setting=$1/")"
                 cups_turn_off=()
                 cups_turn_on=()
@@ -5290,7 +5290,7 @@ functions:
                     rm -f "$cups_state_file"
                     echo "Restored the CUPS \"$cups_option\" setting to its original enabled state."
                 else
-                    >&2 echo "Failed to restore only the CUPS \"$cups_option\" setting. Run \"cupsctl\" to see the current settings."
+                    >&2 echo "Failed to restore the CUPS \"$cups_option\" setting without changing others. Run \"cupsctl\" to see the current settings."
                 fi
             fi
     -
