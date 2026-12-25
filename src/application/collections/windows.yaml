@@ -18447,6 +18447,11 @@ actions:
                     However, the scripts may impact additional Defender products not included in the standard Windows
                     installation, such as **Defender for Endpoint**.
 
+                    **Tamper Protection** is on by default [14]. While it is on, Windows refuses many of the changes that these scripts make
+                    to **Defender Antivirus**, and the scripts show an error or a warning (tested on Windows 11 25H2).
+                    Turn it off first in **Windows Security** > **Virus & threat protection** > **Manage settings** [14].
+                    The script "Disable Tamper Protection" cannot do this for you on current Windows 11.
+
                     > **Caution**:
                     > These scripts **may reduce your security** and **cause issues with software** relying on them.
                     > Consider an alternative security solution or careful security practices to maintain protection.
@@ -18464,6 +18469,7 @@ actions:
                     [11]: https://web.archive.org/web/20240830100517/https://skanthak.hier-im-netz.de/offender.html "Vulnerabilities Introduced by Windows Defender | skanthak.hier-im-netz.de"
                     [12]: https://web.archive.org/web/20240830101341/https://www.cvedetails.com/vulnerability-list/vendor_id-26/product_id-9767/Microsoft-Windows-Defender.html "Microsoft Windows Defender : Security vulnerabilities, CVEs | www.cvedetails.com"
                     [13]: https://web.archive.org/web/20240326143148/https://learn.microsoft.com/en-us/windows/security/operating-system-security/network-security/windows-firewall/configure-with-command-line?tabs=powershell#disable-windows-firewall "Manage Windows Firewall with the command line - Windows Security | Microsoft Learn | learn.microsoft.com"
+                    [14]: https://web.archive.org/web/20231006115719/https://support.microsoft.com/en-us/windows/prevent-changes-to-security-settings-with-tamper-protection-31d51aaa-645d-408e-6ce7-8d7f8e593f87 "Prevent changes to security settings with Tamper Protection - Microsoft Support | support.microsoft.com"
                 children:
                     -
                         category: Disable Defender data collection
@@ -19774,7 +19780,11 @@ actions:
                             -
                                 name: Disable Tamper Protection
                                 docs: |-
-                                    This script disables the **Tamper Protection** feature.
+                                    This script sets the registry values that turn off **Tamper Protection**.
+
+                                    Current Windows 11 refuses this change while **Tamper Protection** is on, which is the default [1].
+                                    The script then shows an error and changes nothing (tested on Windows 11 25H2).
+                                    Turn **Tamper Protection** off in **Windows Security** > **Virus & threat protection** > **Manage settings** instead [1].
 
                                     **Tamper Protection** is a security feature that blocks unauthorized changes to key **Defender Antivirus** settings [1] [2].
                                     These settings include real-time protection [1] [2], behavior monitoring [2], and cloud-delivered protection [1].
