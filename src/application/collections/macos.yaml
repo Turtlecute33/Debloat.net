@@ -5971,8 +5971,12 @@ functions:
                     brave_file_created='true'
                 fi
                 if [ ! -e "$brave_policy_state" ]; then
+                    # PlistBuddy reports a missing file on stdout, so only `true` and `false` are an original value.
                     brave_original_value="$(/usr/libexec/PlistBuddy -c "Print :$brave_policy_name" "$brave_policy_file" 2>/dev/null)"
-                    printf '%s\n' "${brave_original_value:-absent}" > "$brave_policy_state"
+                    if [ "$brave_original_value" != 'true' ] && [ "$brave_original_value" != 'false' ]; then
+                        brave_original_value='absent'
+                    fi
+                    printf '%s\n' "$brave_original_value" > "$brave_policy_state"
                     chmod 600 "$brave_policy_state"
                     brave_state_created='true'
                 fi
@@ -6015,10 +6019,11 @@ functions:
                 >&2 echo "Skipping revert because Brave policy \"$brave_policy_name\" changed after privacy.sexy set it."
             else
                 brave_original_value="$(cat "$brave_policy_state")"
-                if [ "$brave_original_value" = 'absent' ]; then
-                    brave_policy_command="Delete :$brave_policy_name"
-                else
+                # Versions before 0.19.1 recorded the PlistBuddy message about a missing file instead of `absent`.
+                if [ "$brave_original_value" = 'true' ] || [ "$brave_original_value" = 'false' ]; then
                     brave_policy_command="Set :$brave_policy_name $brave_original_value"
+                else
+                    brave_policy_command="Delete :$brave_policy_name"
                 fi
                 if /usr/libexec/PlistBuddy -c "$brave_policy_command" "$brave_policy_file" > /dev/null; then
                     rm -f "$brave_policy_state"

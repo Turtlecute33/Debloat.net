@@ -686,6 +686,32 @@ describe('compiled collection regressions', () => {
         ...offenders,
       ]));
     });
+
+    it('records only `true` or `false` as the original value of a Brave policy', () => {
+      /*
+        PlistBuddy prints "File Doesn't Exist, Will Create" to stdout when there is no policy file
+        yet. That text was recorded as the original value, so reverting the first policy failed.
+      */
+      const braveScripts = getScripts(OperatingSystem.macOS)
+        .filter((script) => script.code.execute.includes('brave_policy_name='));
+
+      expect(braveScripts.length).to.be.greaterThan(0);
+      for (const script of braveScripts) {
+        expect(script.code.execute, script.name).to.not.include('brave_original_value:-absent');
+        expectInOrder(script.code.execute, [
+          'if [ "$brave_original_value" != \'true\' ] && [ "$brave_original_value" != \'false\' ]; then',
+          "brave_original_value='absent'",
+          'printf \'%s\\n\' "$brave_original_value" > "$brave_policy_state"',
+        ], script.name);
+        // Records that earlier versions wrote hold that text, so anything else means `Delete`.
+        expectInOrder(script.code.revert ?? '', [
+          'if [ "$brave_original_value" = \'true\' ] || [ "$brave_original_value" = \'false\' ]; then',
+          'brave_policy_command="Set :$brave_policy_name $brave_original_value"',
+          'else',
+          'brave_policy_command="Delete :$brave_policy_name"',
+        ], script.name);
+      }
+    });
   });
 
   describe('Linux', () => {
@@ -804,6 +830,18 @@ describe('compiled collection regressions', () => {
     });
   });
 });
+
+function expectInOrder(code: string, snippets: readonly string[], context: string): void {
+  let position = -1;
+  for (const snippet of snippets) {
+    const next = code.indexOf(snippet, position + 1);
+    expect(next, formatAssertionMessage([
+      `${context}: expected "${snippet}" after the previous snippet.`,
+      ...snippets,
+    ])).to.be.greaterThan(position);
+    position = next;
+  }
+}
 
 function describeCompilationFailure(
   collection: CategoryCollection,
