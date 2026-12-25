@@ -1,8 +1,11 @@
 import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
-import { h, nextTick, ref } from 'vue';
+import {
+  h, nextTick, ref, watch,
+} from 'vue';
 import { shallowMount } from '@vue/test-utils';
+import { size, type SizeOptions } from '@floating-ui/vue';
 import { InjectionKeys } from '@/presentation/injectionSymbols';
 import TooltipWrapper from '@/presentation/components/Shared/Tooltip/TooltipWrapper.vue';
 import { UseEventListenerStub } from '@tests/unit/shared/Stubs/UseEventListenerStub';
@@ -25,6 +28,7 @@ vi.mock('@floating-ui/vue', () => ({
   flip: vi.fn(),
   offset: vi.fn(),
   shift: vi.fn(),
+  size: vi.fn(),
   useFloating: (
     _referenceElement: Readonly<Ref<HTMLElement | undefined>>,
     floatingElement: Readonly<Ref<HTMLElement | undefined>>,
@@ -45,6 +49,7 @@ const DOM_SELECTOR_OVERLAY = '.tooltip__overlay';
 const DOM_SELECTOR_DISPLAY = '.tooltip__display';
 const DOM_CLASS_VISIBLE = 'tooltip__overlay--visible';
 const DOM_CLASS_SLOT_STATE = 'slot-state';
+const AVAILABLE_HEIGHT_CSS_VARIABLE = '--tooltip-available-height';
 const POINTER_HANDOFF_DELAY_IN_MS = 300;
 const TRANSITION_UPDATE_THROTTLE_IN_MS = 400;
 
@@ -166,19 +171,56 @@ describe('TooltipWrapper.vue', () => {
     wrapper.unmount();
   });
 
-  it('re-measures the position once the revealed content is rendered', async () => {
+  it('measures the tooltip only once its content is rendered', async () => {
     // arrange
-    const wrapper = mountComponent('Trigger');
-    const updateCallsBeforeFirstOpen = positionUpdate?.mock.calls.length;
+    const wrapper = mountComponent(
+      'Trigger',
+      ({ hasBeenShown }) => h('span', { class: DOM_CLASS_SLOT_STATE }, `${hasBeenShown}`),
+    );
+    const measuredContents = new Array<string | undefined>();
+    watch(() => floatingElementArgument?.value, (element) => {
+      measuredContents.push(element?.querySelector(`.${DOM_CLASS_SLOT_STATE}`)?.textContent ?? undefined);
+    }, { flush: 'sync' });
 
     // act
     await wrapper.find(DOM_SELECTOR_TRIGGER).trigger('mouseenter');
 
     // assert
-    expect(updateCallsBeforeFirstOpen).to.equal(0);
-    expect(positionUpdate).toHaveBeenCalledOnce();
+    expect(measuredContents).to.deep.equal(['true']);
 
     wrapper.unmount();
+  });
+
+  describe('height limit', () => {
+    it('limits the content to the space that is available', async () => {
+      // arrange
+      const wrapper = mountComponent('Trigger');
+      await wrapper.find(DOM_SELECTOR_TRIGGER).trigger('mouseenter');
+
+      // act
+      reportAvailableHeight(wrapper, 123.7);
+
+      // assert
+      expect(getHeightLimit(wrapper)).to.equal('123px');
+
+      wrapper.unmount();
+    });
+
+    it('is gone after closing, so the next open measures the full height', async () => {
+      // arrange
+      const wrapper = mountComponent('Trigger');
+      const tooltipDisplay = wrapper.find(DOM_SELECTOR_DISPLAY);
+      await tooltipDisplay.trigger('mouseenter');
+      reportAvailableHeight(wrapper, 123);
+
+      // act
+      await tooltipDisplay.trigger('mouseleave');
+
+      // assert
+      expect(getHeightLimit(wrapper)).to.equal('');
+
+      wrapper.unmount();
+    });
   });
 
   it('stops positioning the tooltip once it closes', async () => {
@@ -539,6 +581,23 @@ function mountComponent(
       },
     },
   });
+}
+
+/* Does what `size` does after it has measured the window. */
+function reportAvailableHeight(
+  wrapper: ReturnType<typeof mountComponent>,
+  availableHeight: number,
+): void {
+  const options = vi.mocked(size).mock.lastCall?.[0] as SizeOptions;
+  options.apply?.({
+    availableHeight,
+    elements: { floating: wrapper.find(DOM_SELECTOR_DISPLAY).element },
+  } as Parameters<NonNullable<SizeOptions['apply']>>[0]);
+}
+
+function getHeightLimit(wrapper: ReturnType<typeof mountComponent>): string {
+  return wrapper.find<HTMLElement>(DOM_SELECTOR_DISPLAY).element
+    .style.getPropertyValue(AVAILABLE_HEIGHT_CSS_VARIABLE);
 }
 
 function pressKey(key: string): void {

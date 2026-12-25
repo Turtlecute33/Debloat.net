@@ -51,7 +51,8 @@
 
 <script lang="ts">
 import {
-  useFloating, arrow, shift, flip, type Placement, offset, autoUpdate,
+  useFloating, arrow, shift, flip, size, offset, autoUpdate,
+  type MiddlewareState, type Placement,
 } from '@floating-ui/vue';
 import {
   defineComponent, shallowRef, computed, ref, onUnmounted, nextTick, watch,
@@ -65,6 +66,10 @@ import type { CSSProperties, Ref } from 'vue';
 
 const GAP_BETWEEN_TOOLTIP_AND_TRIGGER_IN_PX = 2;
 const ARROW_SIZE_IN_PX = 4;
+const GAP_BETWEEN_TOOLTIP_AND_WINDOW_EDGE_IN_PX = 8;
+
+/* Read by the styles of the scrolling content below. */
+const AVAILABLE_HEIGHT_CSS_VARIABLE = '--tooltip-available-height';
 
 const DEFAULT_PLACEMENT: Placement = 'top';
 
@@ -100,6 +105,7 @@ export default defineComponent({
       stays rendered, so later opens do not rebuild it.
     */
     const hasBeenShown = ref(false);
+    const isBodyRendered = ref(false);
 
     /*
       The tooltip overlay is hidden with `visibility`/`opacity` rather than `display: none`, so its
@@ -116,9 +122,14 @@ export default defineComponent({
       closes. Gating on the first open alone was not enough: every tooltip ever hovered kept
       re-measuring on each scroll and resize for the rest of the visit, so the cost grew the longer
       someone browsed.
+
+      On the first open it also waits for the body. An empty box fits on either side, so measuring
+      it would limit the height to the space on the default side, even if the other has more.
     */
     const floatingElementWhileVisible = computed(
-      () => (isTooltipVisible.value ? tooltipDisplayElement.value : undefined),
+      () => (isTooltipVisible.value && isBodyRendered.value
+        ? tooltipDisplayElement.value
+        : undefined),
     );
 
     const {
@@ -131,10 +142,16 @@ export default defineComponent({
         middleware: [
           offset(ARROW_SIZE_IN_PX + GAP_BETWEEN_TOOLTIP_AND_TRIGGER_IN_PX),
           /* Shifts the element along the specified axes in order to keep it in view. */
-          shift(),
+          shift({ padding: GAP_BETWEEN_TOOLTIP_AND_WINDOW_EDGE_IN_PX }),
           /*  Changes the placement of the floating element in order to keep it in view,
               with the ability to flip to any placement. */
-          flip(),
+          flip({ padding: GAP_BETWEEN_TOOLTIP_AND_WINDOW_EDGE_IN_PX }),
+          /*  Limits the height to the space on the chosen side, because long documentation can be
+              too tall for both. The padding must match `flip`, or the two disagree on what fits. */
+          size({
+            padding: GAP_BETWEEN_TOOLTIP_AND_WINDOW_EDGE_IN_PX,
+            apply: limitHeight,
+          }),
           arrow({ element: arrowElement }),
         ],
         whileElementsMounted: autoUpdate,
@@ -193,6 +210,8 @@ export default defineComponent({
     function hideTooltip() {
       clearScheduledHide();
       isTooltipVisible.value = false;
+      // The next open has to measure the full height, or it can stay on the side with less space.
+      tooltipDisplayElement.value?.style.removeProperty(AVAILABLE_HEIGHT_CSS_VARIABLE);
       if (activeTooltip?.identifier === tooltipIdentifier) {
         activeTooltip = undefined;
       }
@@ -211,13 +230,9 @@ export default defineComponent({
       hasBeenShown.value = true;
       isTooltipVisible.value = true;
       if (isFirstOpen) {
-        /*
-          Opening the gate re-attaches `useFloating` synchronously, which measures the floating
-          element before Vue has rendered the content this same open just revealed. That first
-          measurement sees an empty box and places the tooltip wrongly, so it is re-run once the
-          revealed content is in the DOM.
-        */
-        nextTick(() => update());
+        nextTick(() => {
+          isBodyRendered.value = true;
+        });
       }
     }
 
@@ -297,6 +312,19 @@ export default defineComponent({
     };
   },
 });
+
+/*
+  Sets the style on the element, not through Vue, because `size` measures the element again as soon
+  as this returns.
+*/
+function limitHeight(
+  { elements, availableHeight }: MiddlewareState & { readonly availableHeight: number },
+): void {
+  elements.floating.style.setProperty(
+    AVAILABLE_HEIGHT_CSS_VARIABLE,
+    `${Math.floor(availableHeight)}px`,
+  );
+}
 
 function isKeyboardFocus(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) {
@@ -466,9 +494,10 @@ function dismissOnEscape(
   /*
     Keep long documentation readable without allowing it to cover the page.
     Content remains complete and scrollable, including links and code blocks.
+    The script sets the variable to the space between the trigger and the edge of the window.
   */
   max-width: min(52ch, calc(100vw - #{$spacing-absolute-xx-large}));
-  max-height: min(65vh, 32rem);
+  max-height: min(65vh, 32rem, var(--tooltip-available-height, 100vh));
 
   :deep(a[href]) {
     color: var(--accent-text);
