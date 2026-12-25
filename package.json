@@ -25,11 +25,11 @@
     "check:verify-build-artifacts": "node scripts/verify-build-artifacts",
     "check:windows-scripts:generate": "vitest run --dir tests/checks/windows-scripts --environment node",
     "lint:eslint": "eslint . --max-warnings=0 --ignore-path .gitignore",
-    "lint:md": "markdownlint **/*.md --ignore node_modules",
+    "lint:md": "markdownlint \"**/*.md\" --ignore node_modules",
     "lint:md:consistency": "remark . --frail --use remark-preset-lint-consistent",
     "lint:md:relative-urls": "remark . --frail --use remark-validate-links",
     "lint:yaml": "yamllint **/*.yaml --ignore=node_modules/**/*.yaml",
-    "lint:pylint": "pylint **/*.py"
+    "lint:pylint": "pylint --recursive=y scripts"
   },
   "dependencies": {
     "@floating-ui/vue": "^1.1.11",
