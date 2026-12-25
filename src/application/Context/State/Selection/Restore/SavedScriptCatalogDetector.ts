@@ -18,8 +18,8 @@ export interface SavedScriptCatalogDetector {
 
 /**
  * Finds the catalog that knows most names in the file. macOS and Linux scripts look the same and
- * share some names, so the file type alone does not tell them apart. On a tie the operating system
- * on screen wins, then the first catalog.
+ * share some names, so the file type alone does not tell them apart. On a tie the start code of the
+ * file decides, then the operating system on screen wins, then the first catalog.
  *
  * @returns `undefined` if no catalog knows any of the names.
  */
@@ -35,11 +35,20 @@ export const detectSavedScriptCatalog: SavedScriptCatalogDetector = (
     .filter(({ totalKnownNames }) => totalKnownNames > 0)
     .sort((a, b) => (
       b.totalKnownNames - a.totalKnownNames
-      || Number(b.catalog.collection.os === currentOs)
-        - Number(a.catalog.collection.os === currentOs)
+      || compareOs(a.catalog, b.catalog, savedScript.startCodeOs)
+      || compareOs(a.catalog, b.catalog, currentOs)
     ));
   return bestMatch?.catalog;
 };
+
+/* Sorts the catalog of the preferred system first. */
+function compareOs(
+  a: CatalogHistory,
+  b: CatalogHistory,
+  preferredOs: OperatingSystem | undefined,
+): number {
+  return Number(b.collection.os === preferredOs) - Number(a.collection.os === preferredOs);
+}
 
 function countKnownNames(names: ReadonlySet<string>, catalog: CatalogHistory): number {
   const knownNames = new Set([

@@ -1,5 +1,6 @@
 import type { SavedScript, SavedScriptHeading } from '@/application/Context/State/Selection/Restore/SavedScriptParser';
 import { ScriptLanguage } from '@/domain/ScriptMetadata/ScriptLanguage';
+import { OperatingSystem } from '@/domain/OperatingSystem';
 
 export class SavedScriptStub implements SavedScript {
   public language = ScriptLanguage.batchfile;
@@ -7,6 +8,8 @@ export class SavedScriptStub implements SavedScript {
   public version?: string;
 
   public date?: Date = new Date('2026-11-10T12:00:00Z');
+
+  public startCodeOs?: OperatingSystem;
 
   public headings: readonly SavedScriptHeading[] = [];
 
@@ -22,6 +25,11 @@ export class SavedScriptStub implements SavedScript {
 
   public withVersion(version: string | undefined): this {
     this.version = version;
+    return this;
+  }
+
+  public withStartCodeOs(os: OperatingSystem | undefined): this {
+    this.startCodeOs = os;
     return this;
   }
 

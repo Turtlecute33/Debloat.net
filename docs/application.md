@@ -65,8 +65,8 @@ The script file itself is the save format: every selected script is printed unde
 
 The code is in [`Selection/Restore/`](./../src/application/Context/State/Selection/Restore/):
 
-1. `SavedScriptParser.ts` reads the names, the revert states, the version and the date from the text. It uses the same constants and escape functions as the [code generation](./../src/application/Context/State/Code/Generation/), so a change there needs a look at the parser.
-2. `SavedScriptCatalogDetector.ts` finds the operating system. macOS and Linux files look the same, so the catalog that knows the most names wins.
+1. `SavedScriptParser.ts` reads the names, the revert states, the version, the date and the operating system from the text. It uses the same constants and escape functions as the [code generation](./../src/application/Context/State/Code/Generation/), so a change there needs a look at the parser.
+2. `SavedScriptCatalogDetector.ts` finds the operating system. macOS and Linux files look the same, so the catalog that knows the most names wins. If both know the same number, the start code of the file decides.
 3. `RestorePlanner.ts` compares the names with the current catalog and the [catalog changes](#catalog-changes). The result is a plan that the user sees and confirms.
 4. `RestorePlanApplier.ts` replaces the selection.
 

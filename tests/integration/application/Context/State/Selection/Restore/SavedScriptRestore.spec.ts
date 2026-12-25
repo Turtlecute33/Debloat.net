@@ -13,6 +13,34 @@ import { getBaselineScripts } from '../../../../collections/BaselineScripts';
 
 describe('restoring a saved script', () => {
   const application = loadApplicationComposite();
+  describe('finds the system of a file that has only names shared by macOS and Linux', () => {
+    const { Windows, macOS, Linux } = OperatingSystem;
+    const collections = [macOS, Linux].map((os) => application.getCollection(os));
+    const [macOsNames, linuxNames] = collections.map(
+      (collection) => new Set(collection.getAllScripts().map((script) => script.name)),
+    );
+    collections.forEach((collection) => {
+      [Windows, macOS, Linux].forEach((osOnScreen) => {
+        it(`${OperatingSystem[collection.os]} file, ${OperatingSystem[osOnScreen]} on screen`, async () => {
+          // arrange
+          const sharedScripts = collection.getAllScripts()
+            .filter(({ name }) => macOsNames.has(name) && linuxNames.has(name));
+          const savedState = new CategoryCollectionState(collection);
+          savedState.selection.scripts.processChanges({
+            changes: sharedScripts.map((script) => ({
+              scriptId: script.executableId,
+              newStatus: { isSelected: true, isReverted: false },
+            })),
+          });
+          // act
+          const { plan } = await openSavedScript(savedState.code.current, application, osOnScreen);
+          // assert
+          expect(sharedScripts).to.not.have.lengthOf(0);
+          expect(plan?.os).to.equal(collection.os);
+        });
+      });
+    });
+  });
   application.collections.forEach((collection) => {
     describe(OperatingSystem[collection.os], () => {
       [0, 1].forEach((revertedRemainder) => {

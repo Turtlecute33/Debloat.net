@@ -1,5 +1,6 @@
 import { splitTextIntoLines } from '@/application/Common/Text/SplitTextIntoLines';
 import { ScriptLanguage } from '@/domain/ScriptMetadata/ScriptLanguage';
+import { OperatingSystem } from '@/domain/OperatingSystem';
 import { PrintedNamePrefix } from '@/application/Context/State/Code/Generation/CodeBuilder';
 import { RevertedNameSuffix } from '@/application/Context/State/Code/Generation/UserScriptGenerator';
 import { unescapeFromEcho as unescapeFromBatchEcho } from '@/application/Context/State/Code/Generation/Languages/BatchBuilder';
@@ -10,6 +11,8 @@ export interface SavedScript {
   readonly language: ScriptLanguage;
   readonly version?: string;
   readonly date?: Date;
+  /** Set only if the code before the first script tells macOS and Linux apart. */
+  readonly startCodeOs?: OperatingSystem;
   /** In file order, never empty. */
   readonly headings: readonly SavedScriptHeading[];
 }
@@ -25,7 +28,7 @@ export interface SavedScriptParser {
 
 /**
  * Reads the names of the scripts in a generated `.bat` or `.sh` file. It reads only names, the
- * version and the date, and never uses the code in the file.
+ * version, the date and the operating system, and never uses the code in the file.
  *
  * @returns `undefined` if the text has no section written by this site.
  */
@@ -35,6 +38,7 @@ export const parseSavedScript: SavedScriptParser = (text) => {
     .map((syntax): SavedScript => ({
       language: syntax.language,
       ...readHeader(lines),
+      startCodeOs: readStartCodeOs(lines, syntax),
       headings: readHeadings(lines, syntax),
     }))
     .filter((candidate) => candidate.headings.length > 0)
@@ -98,6 +102,29 @@ function readHeadings(
     }
   }
   return headings;
+}
+
+/*
+  Text in the start code of the collection files that only one of the systems has. It has been there
+  since v0.14.0. An integration test fails if a start code loses it.
+*/
+const StartCodeMarkers: ReadonlyMap<OperatingSystem, string> = new Map([
+  [OperatingSystem.macOS, 'dscl . -read'],
+  [OperatingSystem.Linux, 'sudo is unavailable'],
+]);
+
+function readStartCodeOs(
+  lines: readonly string[],
+  syntax: FileSyntax,
+): OperatingSystem | undefined {
+  const firstHeadingIndex = lines.findIndex(
+    (line) => syntax.readPrintedText(line.trimEnd())?.startsWith(PrintedNamePrefix),
+  );
+  const startCode = lines.slice(0, Math.max(firstHeadingIndex, 0)).join('\n');
+  const candidates = [...StartCodeMarkers]
+    .filter(([, marker]) => startCode.includes(marker))
+    .map(([os]) => os);
+  return candidates.length === 1 ? candidates[0] : undefined;
 }
 
 function parseHeading(heading: string): SavedScriptHeading {

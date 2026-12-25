@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { parseSavedScript } from '@/application/Context/State/Selection/Restore/SavedScriptParser';
 import { UserScriptGenerator } from '@/application/Context/State/Code/Generation/UserScriptGenerator';
 import { ScriptLanguage } from '@/domain/ScriptMetadata/ScriptLanguage';
+import { OperatingSystem } from '@/domain/OperatingSystem';
 import { ScriptMetadataStub } from '@tests/unit/shared/Stubs/ScriptMetadataStub';
 import { ScriptStub } from '@tests/unit/shared/Stubs/ScriptStub';
 import { UserSelectedScript } from '@/application/Context/State/Selection/Script/UserSelectedScript';
@@ -105,6 +106,31 @@ describe('parseSavedScript', () => {
     const savedScript = parseSavedScript(text);
     // assert
     expect(savedScript?.headings).to.deep.equal([{ name: 'Remove "Movies & TV" app', isReverted: false }]);
+  });
+  describe('operating system in the start code', () => {
+    const macOsCode = 'target_home="$(dscl . -read "/Users/$target_user" NFSHomeDirectory)"';
+    const linuxCode = 'echo \'Administrator privileges are required, but sudo is unavailable.\' >&2';
+    const heading = ['# Clear', 'echo \'--- Clear\''];
+    const testScenarios: Record<string, {
+      readonly lines: readonly string[];
+      readonly expectedOs: OperatingSystem | undefined;
+    }> = {
+      macOS: { lines: [macOsCode, ...heading], expectedOs: OperatingSystem.macOS },
+      Linux: { lines: [linuxCode, ...heading], expectedOs: OperatingSystem.Linux },
+      'no start code': { lines: heading, expectedOs: undefined },
+      'other start code': { lines: ['#!/usr/bin/env bash', ...heading], expectedOs: undefined },
+      'two files in one': { lines: [linuxCode, macOsCode, ...heading], expectedOs: undefined },
+      'code of a script': { lines: [...heading, macOsCode, ...heading], expectedOs: undefined },
+    };
+    Object.entries(testScenarios).forEach(([description, { lines, expectedOs }]) => {
+      it(description, () => {
+        // act
+        const savedScript = parseSavedScript(lines.join('\n'));
+        // assert
+        expect(savedScript).to.not.equal(undefined);
+        expect(savedScript?.startCodeOs).to.equal(expectedOs);
+      });
+    });
   });
   describe('header', () => {
     const headings = [':: Clear', 'echo --- Clear'];

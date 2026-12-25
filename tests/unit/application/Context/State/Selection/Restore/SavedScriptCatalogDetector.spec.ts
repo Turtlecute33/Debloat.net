@@ -27,6 +27,7 @@ describe('detectSavedScriptCatalog', () => {
   const testScenarios: Record<string, {
     readonly language: ScriptLanguage;
     readonly names: readonly string[];
+    readonly startCodeOs?: OperatingSystem;
     readonly currentOs: OperatingSystem;
     readonly expectedOs: OperatingSystem | undefined;
   }> = {
@@ -54,6 +55,27 @@ describe('detectSavedScriptCatalog', () => {
       currentOs: OperatingSystem.macOS,
       expectedOs: OperatingSystem.Linux,
     },
+    'most known names win over the start code': {
+      language: ScriptLanguage.shellscript,
+      names: ['shared', 'mac'],
+      startCodeOs: OperatingSystem.Linux,
+      currentOs: OperatingSystem.Linux,
+      expectedOs: OperatingSystem.macOS,
+    },
+    'tie: start code wins over the system on screen': {
+      language: ScriptLanguage.shellscript,
+      names: ['shared'],
+      startCodeOs: OperatingSystem.Linux,
+      currentOs: OperatingSystem.macOS,
+      expectedOs: OperatingSystem.Linux,
+    },
+    'tie: start code wins over the first catalog': {
+      language: ScriptLanguage.shellscript,
+      names: ['shared'],
+      startCodeOs: OperatingSystem.Linux,
+      currentOs: OperatingSystem.Windows,
+      expectedOs: OperatingSystem.Linux,
+    },
     'tie: system on screen': {
       language: ScriptLanguage.shellscript,
       names: ['shared'],
@@ -74,11 +96,14 @@ describe('detectSavedScriptCatalog', () => {
     },
   };
   Object.entries(testScenarios).forEach(([description, {
-    language, names, currentOs, expectedOs,
+    language, names, startCodeOs, currentOs, expectedOs,
   }]) => {
     it(description, () => {
       // arrange
-      const savedScript = new SavedScriptStub().withLanguage(language).withHeadings(...names);
+      const savedScript = new SavedScriptStub()
+        .withLanguage(language)
+        .withStartCodeOs(startCodeOs)
+        .withHeadings(...names);
       // act
       const catalog = detectSavedScriptCatalog(savedScript, catalogs, currentOs);
       // assert
