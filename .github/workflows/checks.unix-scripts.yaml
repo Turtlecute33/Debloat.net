@@ -1,0 +1,181 @@
+# Runs every macOS and Linux script on disposable machines: each one is applied twice and, when it is
+# reversible, reverted twice, while settings, services, packages and files are recorded before and after
+# (see `tests/checks/unix-scripts`). The `presets` jobs apply the whole "Standard" and "Strict" presets
+# together and fail if a basic function stops working.
+# On demand only: the result for the single scripts is a report to read, not a pass or fail.
+name: checks.unix-scripts
+
+on:
+  push: # Temporary, removed before the pull request
+    branches: [ review/2026-12-audit ]
+    paths: [ tests/checks/unix-scripts/**, .github/workflows/checks.unix-scripts.yaml ]
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Script numbers to run (comma-separated, from manifest.json). Empty runs all.
+        required: false
+        default: ''
+
+permissions:
+  contents: read # No job writes to the repository
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      CYPRESS_INSTALL_BINARY: '0'
+    steps:
+      -
+        name: Checkout
+        uses: actions/checkout@v7
+      -
+        name: Setup node
+        uses: ./.github/actions/setup-node
+      -
+        name: Install dependencies
+        uses: ./.github/actions/npm-install-dependencies
+      -
+        name: Generate script files
+        run: npm run check:unix-scripts:generate
+        env:
+          UNIX_SCRIPTS_DIR: dist-unix-scripts
+      -
+        name: Upload script files
+        uses: ./.github/actions/upload-artifact
+        with:
+          name: unix-scripts
+          path: dist-unix-scripts
+
+  scripts:
+    needs: generate
+    strategy:
+      fail-fast: false # A script that breaks one machine must not cancel the others
+      matrix:
+        # The Intel types: GitHub often has no ARM machine free (see docs/ci-cd.md).
+        os: [ macos-26-intel, macos-15-intel, ubuntu-26.04, ubuntu-24.04 ]
+        shard: [ 0, 1, 2 ]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      -
+        name: Checkout
+        uses: actions/checkout@v7
+      -
+        name: Setup node
+        uses: ./.github/actions/setup-node
+        with:
+          cache: ''
+      -
+        name: Download script files
+        uses: actions/download-artifact@v8
+        with:
+          name: unix-scripts
+          path: dist-unix-scripts
+      -
+        name: Install what the scripts look for
+        if: ${{ runner.os == 'Linux' }}
+        run: >-
+          sudo apt-get update && sudo apt-get install --yes
+          dconf-cli gsettings-desktop-schemas popularity-contest avahi-daemon network-manager
+      -
+        name: Run scripts
+        env:
+          ONLY: ${{ inputs.only }} # Not inside `run`, where the input would become part of the code
+          SHARD: ${{ matrix.shard }}/3
+        run: >-
+          node tests/checks/unix-scripts/run.mjs --input dist-unix-scripts --output unix-script-results
+          --shard "$SHARD" --only "$ONLY"
+      -
+        name: Upload results
+        if: ${{ !cancelled() }} # Keep what was recorded before a failure
+        uses: ./.github/actions/upload-artifact
+        with:
+          name: unix-results-${{ matrix.os }}-${{ matrix.shard }}
+          path: unix-script-results
+
+  containers:
+    needs: generate
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [ 'fedora:latest', 'debian:stable', 'archlinux:latest', 'opensuse/tumbleweed:latest' ]
+        shard: [ 0, 1 ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      -
+        name: Checkout
+        uses: actions/checkout@v7
+      -
+        name: Setup node
+        uses: ./.github/actions/setup-node
+        with:
+          cache: ''
+      -
+        name: Download script files
+        uses: actions/download-artifact@v8
+        with:
+          name: unix-scripts
+          path: dist-unix-scripts
+      -
+        name: Run scripts
+        shell: bash
+        env:
+          IMAGE: ${{ matrix.image }}
+          ONLY: ${{ inputs.only }}
+          SHARD: ${{ matrix.shard }}/2
+        run: |-
+          echo "IMAGE_NAME=${IMAGE//[:\/]/-}" >> "$GITHUB_ENV"
+          ./tests/checks/unix-scripts/start-container.sh "$IMAGE" \
+            node tests/checks/unix-scripts/run.mjs --input dist-unix-scripts --output unix-script-results \
+            --shard "$SHARD" --only "$ONLY"
+      -
+        name: Upload results
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/upload-artifact
+        with:
+          name: unix-results-${{ env.IMAGE_NAME }}-${{ matrix.shard }}
+          path: unix-script-results
+
+  presets:
+    needs: generate
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ macos-26-intel, macos-15-intel, ubuntu-26.04, ubuntu-24.04 ]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      -
+        name: Checkout
+        uses: actions/checkout@v7
+      -
+        name: Setup node
+        uses: ./.github/actions/setup-node
+        with:
+          cache: ''
+      -
+        name: Download script files
+        uses: actions/download-artifact@v8
+        with:
+          name: unix-scripts
+          path: dist-unix-scripts
+      -
+        name: Install what the scripts look for
+        if: ${{ runner.os == 'Linux' }}
+        run: >-
+          sudo apt-get update && sudo apt-get install --yes
+          dconf-cli gsettings-desktop-schemas popularity-contest avahi-daemon network-manager
+      -
+        name: Apply and revert the presets
+        run: >-
+          node tests/checks/unix-scripts/run.mjs --input dist-unix-scripts --output unix-preset-results --presets
+      -
+        name: Upload results
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/upload-artifact
+        with:
+          name: unix-presets-${{ matrix.os }}
+          path: unix-preset-results

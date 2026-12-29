@@ -8,6 +8,7 @@ import { OperatingSystem } from '@/domain/OperatingSystem';
 import { RecommendationLevel } from '@/domain/Executables/Script/RecommendationLevel';
 import type { Category } from '@/domain/Executables/Category/Category';
 import type { Script } from '@/domain/Executables/Script/Script';
+import type { ScriptMetadata } from '@/domain/ScriptMetadata/ScriptMetadata';
 
 /*
   Writes every Windows script as the batch file the site would hand a visitor who selected only
@@ -28,6 +29,8 @@ interface ManifestEntry {
   readonly level: string | null;
   readonly reversible: boolean;
   readonly registryKeys: readonly string[];
+  /* Keys whose subkeys a script goes through in a loop, so it names only their parent. */
+  readonly registryParentKeys: readonly string[];
 }
 
 test('writes one apply and one revert file per Windows script', () => {
@@ -58,13 +61,34 @@ test('writes one apply and one revert file per Windows script', () => {
       path,
       level: script.level === undefined ? null : RecommendationLevel[script.level],
       reversible: script.canRevert(),
-      registryKeys: extractRegistryKeys(`${applyCode}\n${revertCode}`),
+      ...extractRegistryKeys(`${applyCode}\n${revertCode}`),
     } satisfies ManifestEntry;
   });
   writeFileSync(join(outputDirectory, 'manifest.json'), JSON.stringify(manifest), 'utf-8');
+  writePresetFiles(collection.getAllScripts(), collection.scriptMetadata);
   // assert
   expect(manifest.length).to.be.greaterThan(0);
 });
+
+/* Writes the files a visitor gets who selects a whole preset, for `run-presets.ps1`. */
+function writePresetFiles(scripts: readonly Script[], metadata: ScriptMetadata) {
+  const generator = new UserScriptGenerator();
+  const directory = join(outputDirectory, 'presets');
+  mkdirSync(directory, { recursive: true });
+  const presets = {
+    standard: scripts.filter((script) => script.level === RecommendationLevel.Standard),
+    strict: scripts.filter((script) => script.level !== undefined),
+  };
+  for (const [name, selected] of Object.entries(presets)) {
+    const build = (selection: readonly Script[], revert: boolean) => generator.buildCode(
+      selection.map((script) => new UserSelectedScript(script, revert)),
+      metadata,
+    ).code;
+    writeFileSync(join(directory, `${name}.apply.bat`), build(selected, false), 'utf-8');
+    const revertable = selected.filter((script) => script.canRevert());
+    writeFileSync(join(directory, `${name}.revert.bat`), build(revertable, true), 'utf-8');
+  }
+}
 
 function listScriptsWithPaths(
   categories: readonly Category[],
@@ -93,11 +117,17 @@ const RegistryHives: Readonly<Record<string, string>> = {
 /*
   Lists the registry keys a script names, so the runner can record them before and after each
   run. A path that continues into a PowerShell variable or a wildcard is cut at the last complete
-  key, which still shows whether its subkeys appeared or disappeared.
+  key and also listed as a parent key, so that the runner records the values in its subkeys too.
+  The same goes for the keys of a script that lists subkeys itself.
 */
-function extractRegistryKeys(code: string): string[] {
-  const pattern = /\b(HKLM|HKCU|HKCR|HKU|HKEY_LOCAL_MACHINE|HKEY_CURRENT_USER|HKEY_CLASSES_ROOT|HKEY_USERS):?\\([^'"^!|;,`<>%\r\n]*)/g;
+function extractRegistryKeys(
+  code: string,
+): Pick<ManifestEntry, 'registryKeys' | 'registryParentKeys'> {
+  // PowerShell accepts both `HKLM:\Key` and `HKLM:Key`.
+  const pattern = /\b(HKLM|HKCU|HKCR|HKU|HKEY_LOCAL_MACHINE|HKEY_CURRENT_USER|HKEY_CLASSES_ROOT|HKEY_USERS)(?::\\?|\\)([^'"^!|;,`<>%\r\n]*)/g;
   const keys = new Set<string>();
+  const parentKeys = new Set<string>();
+  const listsSubkeys = code.includes('Get-ChildItem');
   for (const match of code.matchAll(pattern)) {
     const hive = RegistryHives[match[1]];
     let subKey = cutAtUnopenedParenthesis(match[2]);
@@ -108,9 +138,12 @@ function extractRegistryKeys(code: string): string[] {
     subKey = subKey.replace(/\\+/g, '\\').replace(/[\\\s]+$/, '');
     if (subKey.length > 0) {
       keys.add(`${hive}\\${subKey}`);
+      if (dynamicPart !== -1 || listsSubkeys) {
+        parentKeys.add(`${hive}\\${subKey}`);
+      }
     }
   }
-  return [...keys].sort();
+  return { registryKeys: [...keys].sort(), registryParentKeys: [...parentKeys].sort() };
 }
 
 /*
