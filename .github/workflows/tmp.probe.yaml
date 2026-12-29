@@ -1,0 +1,131 @@
+# Temporary: records the defaults of clean runner machines as evidence for the review. Removed before the pull request.
+name: tmp-probe
+
+on:
+  push:
+    branches: [ review/2026-12-audit ]
+    paths: [ .github/workflows/tmp.probe.yaml ]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ windows-11-arm, windows-2025 ]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      -
+        name: Record defaults
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\probe"
+          Set-Location $out
+          Copy-Item "$env:SystemRoot\PolicyDefinitions" .\PolicyDefinitions -Recurse
+          Get-ChildItem .\PolicyDefinitions -Directory | Where-Object Name -ne 'en-US' | Remove-Item -Recurse -Force
+          Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' | Out-File version.txt -Encoding utf8
+          Get-CimInstance Win32_Service | Sort-Object Name | ForEach-Object { "$($_.Name)|$($_.StartMode)|delayed=$($_.DelayedAutoStart)|$($_.State)|$($_.DisplayName)|$($_.PathName)" } | Out-File services.txt -Encoding utf8
+          Get-ScheduledTask | ForEach-Object { "$($_.TaskPath)$($_.TaskName)|$($_.State)" } | Out-File tasks.txt -Encoding utf8
+          Get-AppxPackage -AllUsers | ForEach-Object { "$($_.Name)|$($_.PublisherId)|$($_.Version)|$($_.SignatureKind)|NonRemovable=$($_.NonRemovable)|$($_.InstallLocation)" } | Out-File appx.txt -Encoding utf8
+          Get-AppxProvisionedPackage -Online | ForEach-Object { "$($_.DisplayName)|$($_.PackageName)" } | Out-File provisioned.txt -Encoding utf8
+          Get-WindowsCapability -Online | ForEach-Object { "$($_.Name)|$($_.State)" } | Out-File capabilities.txt -Encoding utf8
+          Get-WindowsOptionalFeature -Online | ForEach-Object { "$($_.FeatureName)|$($_.State)" } | Out-File features.txt -Encoding utf8
+          Get-ChildItem "$env:SystemRoot\System32\*.exe" | ForEach-Object Name | Out-File system32-exe.txt -Encoding utf8
+          Get-ChildItem "$env:SystemRoot\SystemApps" | ForEach-Object Name | Out-File systemapps.txt -Encoding utf8
+          Get-MpPreference | Out-File mppreference.txt -Encoding utf8
+          $keys = [ordered]@{
+            'hklm-policies' = 'HKLM\SOFTWARE\Policies'
+            'hklm-policymanager-default' = 'HKLM\SOFTWARE\Microsoft\PolicyManager\default'
+            'hklm-windows-currentversion-policies' = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies'
+            'hklm-cv-explorer' = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer'
+            'hklm-cv-consentstore' = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager'
+            'hklm-cv-datacollection' = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Diagnostics'
+            'hklm-services' = 'HKLM\SYSTEM\CurrentControlSet\Services'
+            'hklm-control' = 'HKLM\SYSTEM\CurrentControlSet\Control'
+            'hklm-ntcv' = 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+            'hklm-windowsupdate' = 'HKLM\SOFTWARE\Microsoft\WindowsUpdate'
+            'hkcu-cv' = 'HKCU\Software\Microsoft\Windows\CurrentVersion'
+            'hkcu-policies' = 'HKCU\Software\Policies'
+            'hkcu-controlpanel' = 'HKCU\Control Panel'
+            'hkcu-other' = 'HKCU\Software\Microsoft'
+          }
+          foreach ($k in $keys.Keys) { reg.exe export $keys[$k] "$k.reg" /y | Out-Null }
+          Get-ChildItem *.reg | ForEach-Object { $t = [IO.File]::ReadAllText($_.FullName); [IO.File]::WriteAllText($_.FullName, $t, (New-Object Text.UTF8Encoding $false)) }
+          Get-ChildItem | Select-Object Name, Length | Format-Table
+          exit 0
+      -
+        uses: actions/upload-artifact@v7
+        with:
+          name: probe-${{ matrix.os }}
+          path: ${{ runner.temp }}/probe
+          retention-days: 2
+
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ macos-26-intel, macos-15-intel, macos-26 ]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      -
+        name: Record defaults
+        run: |
+          mkdir -p "$RUNNER_TEMP/probe" && cd "$RUNNER_TEMP/probe"
+          sw_vers > version.txt
+          defaults domains | tr ',' '\n' > domains.txt
+          defaults read > defaults-user.txt 2>&1 || true
+          sudo defaults read > defaults-root.txt 2>&1 || true
+          for f in /Library/Preferences/*.plist /Library/Preferences/SystemConfiguration/*.plist; do echo "== $f"; sudo plutil -p "$f"; done > library-preferences.txt 2>&1 || true
+          sudo launchctl print-disabled system > launchctl-disabled-system.txt 2>&1 || true
+          sudo launchctl print-disabled "gui/$(id -u)" > launchctl-disabled-gui.txt 2>&1 || true
+          sudo launchctl list > launchctl-list-system.txt 2>&1 || true
+          launchctl list > launchctl-list-user.txt 2>&1 || true
+          ls /System/Library/LaunchDaemons /System/Library/LaunchAgents /Library/LaunchDaemons /Library/LaunchAgents > launch-files.txt 2>&1 || true
+          spctl --status > spctl.txt 2>&1 || true
+          ls -la /etc /private/var/log ~ ~/Library > ls.txt 2>&1 || true
+          for c in tmutil socketfilterfw systemsetup softwareupdate spctl csrutil cupsctl AssetCacheManagerUtil networksetup scutil; do command -v "$c" || echo "missing $c"; done > commands.txt
+          /usr/libexec/ApplicationFirewall/socketfilterfw -h > socketfilterfw-help.txt 2>&1 || true
+          exit 0
+      -
+        uses: actions/upload-artifact@v7
+        with:
+          name: probe-${{ matrix.os }}
+          path: ${{ runner.temp }}/probe
+          retention-days: 2
+
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [ 'ubuntu:24.04', 'ubuntu:26.04', 'debian:stable', 'fedora:latest', 'archlinux:latest', 'opensuse/tumbleweed:latest' ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      -
+        name: Record package data
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          mkdir -p probe
+          docker run --rm -v "$PWD/probe:/probe" "$IMAGE" sh -c '
+            cat /etc/os-release > /probe/os-release.txt
+            ls -la /etc /etc/sysctl.d /usr/lib/sysctl.d /etc/profile.d > /probe/ls.txt 2>&1
+            cat /usr/lib/sysctl.d/*.conf /etc/sysctl.conf /etc/sysctl.d/*.conf > /probe/sysctl.txt 2>&1
+            if command -v apt-get; then apt-get update -qq; apt-cache pkgnames | sort > /probe/packages.txt; fi
+            if command -v dnf; then dnf -q list --all > /probe/packages.txt 2>/dev/null || dnf -q repoquery --qf "%{name}\n" > /probe/packages.txt; fi
+            if command -v pacman; then pacman -Syq --noconfirm >/dev/null; pacman -Ssq | sort > /probe/packages.txt; fi
+            if command -v zypper; then zypper -q se > /probe/packages.txt; fi
+            chmod -R a+rX /probe
+          ' || true
+          echo "NAME=$(echo "$IMAGE" | tr ':/' '--')" >> "$GITHUB_ENV"
+      -
+        uses: actions/upload-artifact@v7
+        with:
+          name: probe-${{ env.NAME }}
+          path: probe
+          retention-days: 2
