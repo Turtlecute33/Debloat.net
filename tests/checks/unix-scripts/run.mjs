@@ -31,13 +31,15 @@ import {
   appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { homedir, platform, userInfo } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import {
+  basename, dirname, join, resolve,
+} from 'node:path';
 
 const SCRIPT_TIMEOUT_IN_MS = 5 * 60 * 1000;
 const PRESET_TIMEOUT_IN_MS = 30 * 60 * 1000;
 // Longest a basic function may be interrupted, for example while macOS starts its firewall.
 const LONGEST_INTERRUPTION_IN_MS = 60 * 1000;
-const END_MARKER = 'Your privacy and security is now hardened';
+const END_MARKER = 'Finished. Check the messages above';
 
 const options = process.argv.slice(2);
 const option = (name) => {
@@ -319,7 +321,7 @@ function readMacOsSettings(state) {
   readDefaults('defaults (this host)', 'defaults -currentHost read');
   readDefaults('defaults (root)', 'sudo -H defaults read');
   // One shell for all files: starting one for each file takes most of the time of a run.
-  const readPlists = `find /Library/Preferences "/Library/Managed Preferences" /private/var/db/SystemPolicy-prefs.plist -name "*.plist" -type f 2>/dev/null | while IFS= read -r file; do echo "@file $file"; defaults read "\${file%.plist}" 2>/dev/null; done`;
+  const readPlists = 'find /Library/Preferences "/Library/Managed Preferences" /private/var/db/SystemPolicy-prefs.plist -name "*.plist" -type f 2>/dev/null | while IFS= read -r file; do echo "@file $file"; defaults read "${file%.plist}" 2>/dev/null; done';
   let file = '';
   for (const line of shell(`sudo bash -c '${readPlists}'`, 3 * 60 * 1000).stdout.split('\n')) {
     const match = /^ {4}(\S.*?) = +(.*)$/.exec(line);

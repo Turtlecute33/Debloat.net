@@ -58,6 +58,15 @@ describe('compiled collection regressions', () => {
     ]));
   });
 
+  it('does not claim that the computer is now protected', () => {
+    // The end message appeared after any script, also when some of them had failed.
+    for (const os of [OperatingSystem.macOS, OperatingSystem.Linux]) {
+      const { startCode, endCode } = getCollection(os).scriptMetadata;
+
+      expect(`${startCode}${endCode}`, OperatingSystem[os]).to.not.match(/now hardened/i);
+    }
+  });
+
   it('never ends the generated file from inside a selected script', () => {
     /*
       Every selected script is pasted inline into one file, so an `exit` in one of them ends the
@@ -422,6 +431,75 @@ describe('compiled collection regressions', () => {
       expect(script.code.execute).to.include(
         '-not ($linkPaths | Where-Object { $foundPath.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) })',
       );
+      // `Get-Item` with a pattern skips hidden junctions unless it is forced.
+      expect(script.code.execute).to.include(
+        '$linkItems += @(Get-Item -Path $expandedPath -Force -ErrorAction SilentlyContinue)',
+      );
+    });
+
+    it('finds the current user by its session, not by its name', () => {
+      // A computer or another account can have the same name as the user.
+      const offenders = getScripts(OperatingSystem.Windows)
+        .filter((script) => [script.code.execute, script.code.revert ?? '']
+          .some((code) => code.includes('NTAccount($env:USERNAME)')))
+        .map((script) => script.name);
+
+      expect(offenders).to.deep.equal([]);
+    });
+
+    it('fails when only a part of the items could be changed', () => {
+      // It reported success for the items that worked and said nothing of the others.
+      const script = getScript(OperatingSystem.Windows, 'Disable Defender Antivirus AMSI provider');
+
+      expect(script.code.execute).to.include(
+        'Only partly done. $global:fail of $totalItems items could not be processed.',
+      );
+    });
+
+    it('names the program in the messages of the scripts that block it', () => {
+      // The name was escaped, so users read the name of the variable.
+      const offenders = getScripts(OperatingSystem.Windows)
+        .filter((script) => [script.code.execute, script.code.revert ?? '']
+          .some((code) => code.includes('`$executableFilename`')
+            || code.includes("'Updating DisallowRun policy")))
+        .map((script) => script.name);
+
+      expect(offenders).to.deep.equal([]);
+    });
+
+    it('starts a service again when several scripts recorded that it was running', () => {
+      const script = getScript(
+        OperatingSystem.Windows,
+        'Clear System Resource Usage Monitor (SRUM) data',
+      );
+
+      expect(script.code.execute).to.include('foreach ($file in $files)');
+      expect(script.code.execute).to.not.include('$files.Count -ne 1');
+    });
+
+    it('does not start the template of a per-user service', () => {
+      // Windows only runs the copies that it makes of the template for each user.
+      const script = getScript(
+        OperatingSystem.Windows,
+        'Disable background clipboard data collection (`cbdhsvc`) (breaks clipboard history and sync)',
+      );
+
+      expectInOrder(script.code.revert ?? '', [
+        '-band 0xC0) -eq 0x40',
+        'Start-Service -Name $serviceName',
+      ], script.name);
+    });
+
+    it('does not claim a Defender setting that Windows does not report back', () => {
+      const script = getScript(
+        OperatingSystem.Windows,
+        'Disable intrusion prevention system (IPS)',
+      );
+
+      expectInOrder(script.code.execute, [
+        'does not report this setting, so the result cannot be confirmed',
+        'Successfully set',
+      ], script.name);
     });
 
     it('deletes files by their literal name', () => {
@@ -932,8 +1010,26 @@ describe('compiled collection regressions', () => {
       // Firefox scripts that run later could no longer record their own state there.
       const script = getScript(OperatingSystem.Linux, 'Disable Visual Studio Code telemetry');
 
-      expect(script.code.execute).to.include('run_as_target_user python3 <<\'EOF\'');
-      expect(script.code.revert).to.include('run_as_target_user python3 <<\'EOF\'');
+      expect(script.code.execute).to.include('run_as_target_user python3 -I <<\'EOF\'');
+      expect(script.code.revert).to.include('run_as_target_user python3 -I <<\'EOF\'');
+    });
+
+    it('runs its own Python without modules from the current folder', () => {
+      // Without `-I`, a `json.py` in the folder that the script is started in would run.
+      const offenders = getScripts(OperatingSystem.Linux)
+        .filter((script) => [script.code.execute, script.code.revert ?? '']
+          .some((code) => /python3 (?:<<|- )/.test(code)))
+        .map((script) => script.name);
+
+      expect(offenders).to.deep.equal([]);
+    });
+
+    it('records what was removed together with a package', () => {
+      // Removing `apport` also removes `ubuntu-server`, and the revert only installed `apport`.
+      const script = getScript(OperatingSystem.Linux, 'Remove `apport` package');
+
+      expect(script.code.execute).to.include('apt-get --simulate purge "$apt_package_name"');
+      expect(script.code.revert).to.include('$(sudo cat "$apt_state_file")');
     });
 
     it('removes pacman packages by exact name and without cascading to dependents', () => {

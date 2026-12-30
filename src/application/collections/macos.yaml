@@ -32,9 +32,10 @@ scripting:
             fi
         else
             echo "Unable to resolve the home directory for $target_user; using $HOME." >&2
+            target_home="$HOME" # The functions below build their paths from it
         fi
     endCode: |-
-        echo 'Your privacy and security is now hardened 🎉💪'
+        echo 'Finished. Check the messages above for anything that was skipped or failed.'
         echo 'Press any key to exit.'
         read -n 1 -s || true # Without a terminal there is no key to read; the script still finished
 actions:
@@ -1014,6 +1015,14 @@ actions:
                                 code: rm -f ~/Library/Safari/PerSitePreferences.db
                     -
                         category: Clear Firefox history
+                        docs: |-
+                            > **Note:** macOS 27 can stop other programs from reading and changing the Firefox folder in
+                            > `~/Library/Application Support` [1]. If one of these scripts reports that it failed to read this folder, the
+                            > data in it stays. To allow access, open System Settings > Privacy & Security and give your terminal
+                            > application access under **Files & Folders** or **Full Disk Access**. Then run the script again.
+                            > *Clear Firefox cache* uses another folder and does not need this.
+
+                            [1]: https://bugzilla.mozilla.org/show_bug.cgi?id=2068208 "2068208 - [macOS 27] Warn `./mach run` users about new Firefox directory protections | bugzilla.mozilla.org"
                         children:
                             -
                                 name: Clear Firefox cache
@@ -1027,27 +1036,45 @@ actions:
                                     rm -rfv "$HOME"/Library/Caches/Firefox/Profiles/*/startupCache &>/dev/null
                             -
                                 name: Clear Firefox form history
-                                code: |-
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/formhistory.sqlite
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/formhistory.sqlite-journal
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/formhistory.dat
+                                call:
+                                    -
+                                        function: WarnIfFirefoxFolderIsUnreadable
+                                    -
+                                        function: RunInlineCode
+                                        parameters:
+                                            code: |-
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/formhistory.sqlite
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/formhistory.sqlite-journal
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/formhistory.dat
                             -
                                 name: Clear Firefox site preferences
-                                code: |-
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/content-prefs.sqlite
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/content-prefs.sqlite-wal
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/content-prefs.sqlite-shm
+                                call:
+                                    -
+                                        function: WarnIfFirefoxFolderIsUnreadable
+                                    -
+                                        function: RunInlineCode
+                                        parameters:
+                                            code: |-
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/content-prefs.sqlite
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/content-prefs.sqlite-wal
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/content-prefs.sqlite-shm
                             -
                                 name: Clear Firefox session restore data (loads after the browser closes or crashes)
-                                code: |-
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/sessionCheckpoints.json
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/sessionstore*.js*
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/sessionstore.bak*
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/sessionstore-backups/previous.js*
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/sessionstore-backups/recovery.js*
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/sessionstore-backups/recovery.bak*
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/sessionstore-backups/previous.bak*
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/sessionstore-backups/upgrade.js*-20*
+                                call:
+                                    -
+                                        function: WarnIfFirefoxFolderIsUnreadable
+                                    -
+                                        function: RunInlineCode
+                                        parameters:
+                                            code: |-
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/sessionCheckpoints.json
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/sessionstore*.js*
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/sessionstore.bak*
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/sessionstore-backups/previous.js*
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/sessionstore-backups/recovery.js*
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/sessionstore-backups/recovery.bak*
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/sessionstore-backups/previous.bak*
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/sessionstore-backups/upgrade.js*-20*
                             -
                                 name: Clear Firefox passwords
                                 docs: |-
@@ -1059,37 +1086,67 @@ actions:
                                     > confirm they are in a password manager before running this.
 
                                     [1]: https://web.archive.org/web/20210425202923/http://kb.mozillazine.org/Password_Manager "Password Manager | kb.mozillazine.org"
-                                code: |-
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/signons.txt
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/signons2.txt
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/signons3.txt
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/signons.sqlite
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/logins.json
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/logins-backup.json
+                                call:
+                                    -
+                                        function: WarnIfFirefoxFolderIsUnreadable
+                                    -
+                                        function: RunInlineCode
+                                        parameters:
+                                            code: |-
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/signons.txt
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/signons2.txt
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/signons3.txt
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/signons.sqlite
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/logins.json
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/logins-backup.json
                             -
                                 name: Clear Firefox HTML5 cookies
-                                code: |-
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/webappsstore.sqlite
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/webappsstore.sqlite-wal
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/webappsstore.sqlite-shm
+                                call:
+                                    -
+                                        function: WarnIfFirefoxFolderIsUnreadable
+                                    -
+                                        function: RunInlineCode
+                                        parameters:
+                                            code: |-
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/webappsstore.sqlite
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/webappsstore.sqlite-wal
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/webappsstore.sqlite-shm
                             -
                                 name: Clear Firefox crash reports
-                                code: |-
-                                    rm -rfv ~/Library/Application\ Support/Firefox/Crash\ Reports/
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/minidumps/*.dmp
+                                call:
+                                    -
+                                        function: WarnIfFirefoxFolderIsUnreadable
+                                    -
+                                        function: RunInlineCode
+                                        parameters:
+                                            code: |-
+                                                rm -rfv ~/Library/Application\ Support/Firefox/Crash\ Reports/
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/minidumps/*.dmp
                             -
                                 name: Clear Firefox backup files
-                                code: |-
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/bookmarkbackups/*.json
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/bookmarkbackups/*.jsonlz4
+                                call:
+                                    -
+                                        function: WarnIfFirefoxFolderIsUnreadable
+                                    -
+                                        function: RunInlineCode
+                                        parameters:
+                                            code: |-
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/bookmarkbackups/*.json
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/bookmarkbackups/*.jsonlz4
                             -
                                 name: Clear Firefox cookies
-                                code: |-
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/cookies.txt
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/cookies.sqlite
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/cookies.sqlite-shm
-                                    rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/cookies.sqlite-wal
-                                    rm -rfv ~/Library/Application\ Support/Firefox/Profiles/*/storage/default/http*
+                                call:
+                                    -
+                                        function: WarnIfFirefoxFolderIsUnreadable
+                                    -
+                                        function: RunInlineCode
+                                        parameters:
+                                            code: |-
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/cookies.txt
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/cookies.sqlite
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/cookies.sqlite-shm
+                                                rm -fv ~/Library/Application\ Support/Firefox/Profiles/*/cookies.sqlite-wal
+                                                rm -rfv ~/Library/Application\ Support/Firefox/Profiles/*/storage/default/http*
             -
                 category: Clear third-party application data
                 children:
@@ -1843,7 +1900,15 @@ actions:
                     -
                         name: Disable Firefox telemetry
                         recommend: standard
-                        docs: https://web.archive.org/web/20250313122606/https://github.com/privacysexy-forks/policy-templates/blob/master/README.md
+                        docs: |-
+                            This script turns on the `DisableTelemetry` policy of Firefox, which stops the browser from sending usage data to
+                            Mozilla [1].
+
+                            > **Caution**: Websites can no longer connect to serial devices, such as microcontroller boards (Firefox 151 or
+                            > later) [2]. To allow it again in Firefox 152 or later, set `dom.webserial.enabled` to `true` in `about:config`.
+
+                            [1]: https://web.archive.org/web/20250313122606/https://github.com/privacysexy-forks/policy-templates/blob/master/README.md "Policy Templates for Firefox | privacysexy-forks/policy-templates | GitHub | github.com"
+                            [2]: https://web.archive.org/web/20261219053632/https://firefox-admin-docs.mozilla.org/reference/policies/defaultserialguardsetting/ "DefaultSerialGuardSetting | Firefox for Enterprise | firefox-admin-docs.mozilla.org"
                         code: |-
                             # Enable Firefox policies so the telemetry can be configured.
                             sudo defaults write /Library/Preferences/org.mozilla.firefox EnterprisePoliciesEnabled -bool TRUE
@@ -1865,11 +1930,17 @@ actions:
                             Reverting restores the lines of `user.js` and `prefs.js` that existed before the script ran.
                             Quit Firefox before reverting, because Firefox rewrites `prefs.js` when it quits [3].
 
+                            > **Note:** macOS 27 can stop other programs from reading and changing the Firefox folder in
+                            > `~/Library/Application Support` [4]. If a script or its revert reports that it failed to read this
+                            > folder, it changed nothing. To allow access, open System Settings > Privacy & Security and give your
+                            > terminal application access under **Files & Folders** or **Full Disk Access**. Then run it again.
+
                             See also: [What is browser fingerprinting? | AmIUnique.org](https://web.archive.org/web/20221029223510/https://www.amiunique.org/faq)
 
                             [1]: https://web.archive.org/web/20250103184029/https://support.mozilla.org/en-US/kb/profiles-where-firefox-stores-user-data "Profiles - Where Firefox stores your bookmarks, passwords and other user data | Firefox Help | support.mozilla.org"
                             [2]: https://web.archive.org/web/20230811005205/https://kb.mozillazine.org/User.js_file "User.js file - MozillaZine Knowledge Base"
                             [3]: https://web.archive.org/web/20221029211757/https://kb.mozillazine.org/Prefs.js_file "Prefs.js file - MozillaZine Knowledge Base"
+                            [4]: https://bugzilla.mozilla.org/show_bug.cgi?id=2068208 "2068208 - [macOS 27] Warn `./mach run` users about new Firefox directory protections | bugzilla.mozilla.org"
                         children:
                             -
                                 category: Enable Firefox state partitioning (Total Cookie Protection)
@@ -2289,8 +2360,9 @@ actions:
                     If a configuration profile from your organization (MDM) already manages Brave, the scripts change nothing and
                     report it, so that they never interfere with policies set by an administrator.
 
-                    > **Caution:** macOS may delete this file when you restart. This has not been confirmed on a Mac. After a
-                    > restart, check `brave://policy`. If the policies are gone, run the scripts again.
+                    > **Caution:** macOS may delete this file when you restart. Users of a similar tool report this [3], but we
+                    > have not tested it. After a restart, check `brave://policy`. If the policies are gone, run the scripts
+                    > again.
 
                     > **Note:** While any of these policies is set, Brave shows **Managed by your organization** in its menu and
                     > on `brave://management` [1]. This does not share your data with anyone; it only means that a policy is in
@@ -2298,6 +2370,7 @@ actions:
 
                     [1]: https://web.archive.org/web/20261028190136/https://support.brave.app/hc/en-us/articles/360039248271-Group-Policy "Group Policy | Brave Help Center | support.brave.app"
                     [2]: https://web.archive.org/web/20260831034728/https://github.com/brave/brave-core/blob/master/browser/policy/brave_simple_policy_map.h "brave-core/browser/policy/brave_simple_policy_map.h at master · brave/brave-core | github.com"
+                    [3]: https://github.com/ChaoticSi1ence/SlimBrave-Neo/issues/6 "Feature Request / Bug: Changes do not persist after reboot on Apple Silicon (M5 Mac) · Issue #6 · ChaoticSi1ence/SlimBrave-Neo | github.com"
                 children:
                     -
                         name: Disable Brave product analytics
@@ -5826,14 +5899,16 @@ functions:
                 original_loaded="$(sed -n '2p' "$daemon_state_file")"
                 daemon_override="$(launchctl print-disabled system 2>/dev/null \
                     | awk -v label="\"$daemon_label\"" '$1 == label { print $3; exit }')"
-                if launchctl print "system/$daemon_label" > /dev/null 2>&1 \
-                    || [[ ! "$daemon_override" =~ ^(disabled|true)$ ]]; then
+                if [[ ! "$daemon_override" =~ ^(disabled|true)$ ]]; then
                     >&2 echo "Skipping revert because \"$daemon_label\" changed after privacy.sexy disabled it."
                 elif [ "$original_override" != 'disabled' ] && ! launchctl enable "system/$daemon_label"; then
                     >&2 echo "Failed to re-enable \"$daemon_label\"."
                 else
                     rm -f "$daemon_state_file"
-                    if [ "$original_loaded" != 'loaded' ]; then
+                    if launchctl print "system/$daemon_label" > /dev/null 2>&1; then
+                        # privacy.sexy could not stop the service, and the Mac has not restarted since then.
+                        echo "Restored \"$daemon_label\" to its original state. It was still running."
+                    elif [ "$original_loaded" != 'loaded' ]; then
                         echo "Restored \"$daemon_label\" to its original state."
                     elif launchctl bootstrap system "$daemon_plist" 2>/dev/null; then
                         echo "Restored \"$daemon_label\" to its original state and started it."
@@ -5843,6 +5918,20 @@ functions:
                         >&2 echo "Could not start \"$daemon_label\" again."
                     fi
                 fi
+            fi
+    -
+        name: WarnIfFirefoxFolderIsUnreadable
+        # 💡 Purpose:
+        #   Reports when the Firefox folder of the invoking user cannot be listed. macOS 27 can deny this to other
+        #   programs. A pattern such as `Profiles/*/cookies.sqlite` then matches nothing and `rm -f` says nothing.
+        # ❗ `DeleteGlob` has the same check but accepts a pattern only in the last path component.
+        # References:
+        #   - https://bugzilla.mozilla.org/show_bug.cgi?id=2068208
+        code: |-
+            firefox_dir="$HOME/Library/Application Support/Firefox"
+            if [ -d "$firefox_dir" ] && ! ls "$firefox_dir" > /dev/null 2>&1; then
+                >&2 echo "Failed to read \"$firefox_dir\". If macOS denied access, your terminal app needs access to it"
+                >&2 echo '(System Settings > Privacy & Security > Files & Folders or Full Disk Access).'
             fi
     -
         name: AddFirefoxPrefs
@@ -5861,6 +5950,8 @@ functions:
         #   version 144 also uses uppercase letters (`c7IZaLu7.Work`), which the older one does not.
         # ❗ Revert accepts a `prefs.js` without the preference while `user.js` still sets it: Firefox leaves a preference
         #   out of `prefs.js` when its value equals the default, as `network.cookie.cookieBehavior` = `5` does.
+        # ❗ macOS 27 can deny other programs access to the Firefox folder. The loop then finds no profile, so the
+        #   listing is tested to report the real reason.
         # References:
         #   - https://web.archive.org/web/20250103184029/https://support.mozilla.org/en-US/kb/profiles-where-firefox-stores-user-data
         #   - https://web.archive.org/web/20230811005205/https://kb.mozillazine.org/User.js_file
@@ -5930,7 +6021,10 @@ functions:
                         fi
                         rm -f "$firefox_old_content" "$firefox_new_content"
                     done
-                    if [ "$firefox_profile_found" = 'false' ]; then
+                    if [ "$firefox_profile_found" = 'false' ] && [ -d "${firefox_profiles_dir%/*}" ] && ! ls "${firefox_profiles_dir%/*}" > /dev/null 2>&1; then
+                        >&2 echo "Failed to read \"${firefox_profiles_dir%/*}\". If macOS denied access, your terminal app needs access to it"
+                        >&2 echo '(System Settings > Privacy & Security > Files & Folders or Full Disk Access).'
+                    elif [ "$firefox_profile_found" = 'false' ]; then
                         echo 'Skipping, no Firefox profile was found for this user.'
                     fi
                 revertCode: |-
@@ -5946,8 +6040,15 @@ functions:
                                     index($0, ENVIRON["firefox_pref_prefix"]) == 1 { print }'
                         fi
                     }
+                    # The recorded state is kept while Firefox runs, so that revert can run again after it quits.
+                    firefox_running='false'
                     if pgrep -x firefox > /dev/null 2>&1; then
+                        firefox_running='true'
                         >&2 echo 'Warning: Quit Firefox before reverting, otherwise it can write the changed preference back when it quits.'
+                    fi
+                    if [ -d "${firefox_profiles_dir%/*}" ] && ! ls "${firefox_profiles_dir%/*}" > /dev/null 2>&1; then
+                        >&2 echo "Failed to read \"${firefox_profiles_dir%/*}\". If macOS denied access, your terminal app needs access to it"
+                        >&2 echo '(System Settings > Privacy & Security > Files & Folders or Full Disk Access).'
                     fi
                     for firefox_profile in "$firefox_profiles_dir"/*/; do
                         firefox_profile="${firefox_profile%/}"
@@ -5970,7 +6071,7 @@ functions:
                             firefox_current_lines="$(read_firefox_pref_lines "$firefox_profile/$firefox_file_name")"
                             firefox_original_lines="$(run_as_target_user cat "$firefox_state_dir/$firefox_file_name.lines" 2>/dev/null)"
                             if [ "$firefox_file_name" = 'prefs.js' ] && [ -z "$firefox_current_lines" ] \
-                                && [ "$firefox_user_js_applied" = 'true' ]; then
+                                && { [ "$firefox_user_js_applied" = 'true' ] || [ -e "$firefox_state_dir/reverted-while-running" ]; }; then
                                 continue
                             fi
                             if [ "$firefox_current_lines" != "$firefox_original_lines" ] \
@@ -6008,7 +6109,10 @@ functions:
                             fi
                             rm -f "$firefox_old_content" "$firefox_new_content"
                         done
-                        if [ "$firefox_restore_failed" = 'false' ]; then
+                        if [ "$firefox_restore_failed" = 'false' ] && [ "$firefox_running" = 'true' ]; then
+                            run_as_target_user touch "$firefox_state_dir/reverted-while-running"
+                            >&2 echo "Firefox is open and can undo the revert of \"$firefox_pref_name\" in \"$firefox_profile\" when it quits. Quit it and run this revert again."
+                        elif [ "$firefox_restore_failed" = 'false' ]; then
                             run_as_target_user rm -rf "$firefox_state_dir"
                             echo "Restored the original \"$firefox_pref_name\" state in \"$firefox_profile\"."
                         else
@@ -6079,7 +6183,7 @@ functions:
                     chmod 644 "$brave_policy_file"
                     # Brave documents restarting the preference service so that the new value is read.
                     killall cfprefsd 2>/dev/null
-                    echo "Set Brave policy \"$brave_policy_name\" to \"$brave_policy_value\". Restart Brave to apply it."
+                    echo "Set Brave policy \"$brave_policy_name\" to \"$brave_policy_value\". Restart Brave to apply it. macOS may remove it when the Mac restarts; check brave://policy."
                 else
                     if [ "$brave_state_created" = 'true' ]; then
                         rm -f "$brave_policy_state"

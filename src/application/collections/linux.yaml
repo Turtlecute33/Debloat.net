@@ -9,6 +9,11 @@ scripting:
     startCode: |-
       #!/usr/bin/env bash
       # {{ $homepage }} v{{ $version }} ({{ $date }})
+      if [ -z "$BASH_VERSION" ]; then
+        # `sh <file>` ignores the first line. On Debian and Ubuntu, `sh` is not bash and misreads the code below.
+        echo 'This script needs bash. Run it with: bash <file>' >&2
+        exit 1
+      fi
       if ! command -v sudo >/dev/null 2>&1; then
         # Also when already root: the scripts below run their commands through sudo.
         echo 'Administrator privileges are required, but sudo is unavailable.' >&2
@@ -36,7 +41,7 @@ scripting:
         echo "Unable to resolve the home directory for $target_user; using $HOME." >&2
       fi
     endCode: |-
-      echo 'Your privacy and security is now hardened 🎉💪'
+      echo 'Finished. Check the messages above for anything that was skipped or failed.'
       echo 'Press any key to exit.'
       read -n 1 -s || true # Without a terminal there is no key to read; the script still finished
 actions:
@@ -900,8 +905,12 @@ actions:
                         run_as_target_user rm -rfv -- ~/.config/mozilla/firefox/Crash\ Reports/*
                         # Flatpak installation
                         run_as_target_user rm -rfv -- ~/.var/app/org.mozilla.firefox/.mozilla/firefox/Crash\ Reports/*
+                        # Flatpak installation, Firefox 147 and later on a new installation
+                        run_as_target_user rm -rfv -- ~/.var/app/org.mozilla.firefox/config/mozilla/firefox/Crash\ Reports/*
                         # Snap installation
                         run_as_target_user rm -rfv -- ~/snap/firefox/common/.mozilla/firefox/Crash\ Reports/*
+                        # Snap installation, if its package does not keep the old location
+                        run_as_target_user rm -rfv -- ~/snap/firefox/*/.config/mozilla/firefox/Crash\ Reports/*
                   -
                     function: DeleteFilesFromFirefoxProfiles
                     parameters:
@@ -1107,15 +1116,16 @@ actions:
               Google Chrome is Google's web browser.
 
               Chrome keeps your data in a user data folder that has one subfolder per profile: `Default`, `Profile 1`,
-              `Profile 2` and so on [1] [2]. These scripts clean every profile of Chrome Stable, Beta and Dev, which use
-              `~/.config/google-chrome`, `~/.config/google-chrome-beta` and `~/.config/google-chrome-unstable` [1], and
-              of the Flathub package, which uses `~/.var/app/com.google.Chrome/config/google-chrome` [3] [4].
+              `Profile 2` and so on [1] [2]. These scripts clean every profile of Chrome Stable, Beta, Dev and Canary, which
+              use `~/.config/google-chrome`, `~/.config/google-chrome-beta`, `~/.config/google-chrome-unstable` and
+              `~/.config/google-chrome-canary` [1], and of the Flathub package, which uses
+              `~/.var/app/com.google.Chrome/config/google-chrome` [3] [4].
               Files are deleted as your user.
 
               > **Caution:** Close Chrome before you run these scripts. A running browser keeps these files open and can
               > write their contents back.
 
-              [1]: https://web.archive.org/web/20260922150720/https://chromium.googlesource.com/chromium/src/+/main/docs/user_data_dir.md "Chromium Docs - User Data Directory | chromium.googlesource.com"
+              [1]: https://chromium.googlesource.com/chromium/src/+/main/docs/user_data_dir.md "Chromium Docs - User Data Directory | chromium.googlesource.com"
               [2]: https://web.archive.org/web/20261109170443/https://chromium.googlesource.com/chromium/src/+/main/chrome/common/chrome_constants.h "chrome/common/chrome_constants.h - chromium/src - Git at Google | chromium.googlesource.com"
               [3]: https://web.archive.org/web/20261024162023/https://docs.flatpak.org/en/latest/conventions.html "Requirements & Conventions - Flatpak documentation | docs.flatpak.org"
               [4]: https://web.archive.org/web/20251021212235/https://github.com/flathub/com.google.Chrome/blob/master/chrome.sh "com.google.Chrome/chrome.sh at master · flathub/com.google.Chrome · GitHub | github.com"
@@ -1125,14 +1135,15 @@ actions:
                 docs: |-
                   Chrome keeps copies of the pages, images and scripts it downloaded in a cache, so that websites load
                   faster the next time. On Linux, the cache is outside the user data folder: Chrome uses
-                  `~/.cache/google-chrome`, and `~/.cache/google-chrome-beta` and `~/.cache/google-chrome-unstable` for
-                  the other channels [1]. The Flathub package uses `~/.var/app/com.google.Chrome/cache/google-chrome`,
+                  `~/.cache/google-chrome`, and `~/.cache/google-chrome-beta`, `~/.cache/google-chrome-unstable` and
+                  `~/.cache/google-chrome-canary` for the other channels [1]. The Flathub package uses
+                  `~/.var/app/com.google.Chrome/cache/google-chrome`,
                   because Flatpak moves the cache folder into the application's own folder [2].
 
                   This script deletes everything inside these folders. Websites load more slowly the first time you visit
                   them again.
 
-                  [1]: https://web.archive.org/web/20260922150720/https://chromium.googlesource.com/chromium/src/+/main/docs/user_data_dir.md "Chromium Docs - User Data Directory | chromium.googlesource.com"
+                  [1]: https://chromium.googlesource.com/chromium/src/+/main/docs/user_data_dir.md "Chromium Docs - User Data Directory | chromium.googlesource.com"
                   [2]: https://web.archive.org/web/20261024162023/https://docs.flatpak.org/en/latest/conventions.html "Requirements & Conventions - Flatpak documentation | docs.flatpak.org"
                 call:
                   function: ClearUserDirectoryContents
@@ -1141,6 +1152,7 @@ actions:
                       "$HOME/.cache/google-chrome"
                       "$HOME/.cache/google-chrome-beta"
                       "$HOME/.cache/google-chrome-unstable"
+                      "$HOME/.cache/google-chrome-canary"
                       "$HOME/.var/app/com.google.Chrome/cache/google-chrome"
               -
                 name: Clear Chrome browsing history
@@ -2963,11 +2975,17 @@ actions:
                       may crash interactive `python3` completely [2]. Uninstallation of all other packages
                       is not yet supported [3].
 
+                      It also removes the packages that depend on `apport`. These can include `apport-gtk`, which shows
+                      the crash dialog, and the metapackage of your desktop or server edition, such as `ubuntu-server`
+                      or `kubuntu-desktop` [4]. Reverting installs them again if that needs no other changes to your
+                      system. Otherwise, it shows the command that installs them.
+
                       See also [source code of apport | launchpad.net](https://web.archive.org/web/20221029222108/https://code.launchpad.net/ubuntu/+source/apport).
 
                       [1]: https://web.archive.org/web/20221030194324/https://packages.ubuntu.com/bionic/apport "Ubuntu - Details of package apport in bionic | packages.ubuntu.com"
                       [2]: https://web.archive.org/web/20221029162934/https://bugs.launchpad.net/ubuntu/+source/xorg/+bug/1773087 "Bug #1773087 “Remove python3-apport as dependency of xserver-xor...” : Bugs : xorg package : Ubuntu | bugs.launchpad.net"
                       [3]: https://web.archive.org/web/20221029162946/https://bugs.launchpad.net/apport/+bug/1910304 "Issue showing that uninstallation support is undecided | Bug #1910304 “Add non-invasive option to disable python3-apport ...” : Bugs : Apport | bugs.launchpad.net"
+                      [4]: https://packages.ubuntu.com/resolute/kubuntu-desktop "Ubuntu – Details of package kubuntu-desktop in resolute | packages.ubuntu.com"
                     call:
                       function: UninstallAptPackage
                       parameters:
@@ -3045,7 +3063,13 @@ actions:
                       This script uninstalls the `whoopsie` package.
                       This package is used for error tracker submission in Ubuntu [1].
 
+                      It also removes the packages that depend on `whoopsie`. On Kubuntu, Lubuntu, Ubuntu Budgie and
+                      Ubuntu Cinnamon, these can include the metapackage of the desktop, such as `kubuntu-desktop` [2].
+                      The script does not remove the desktop itself. Reverting installs these packages again if that
+                      needs no other changes to your system. Otherwise, it shows the command that installs them.
+
                       [1]: https://web.archive.org/web/20221029163609/https://packages.ubuntu.com/bionic/utils/whoopsie "Ubuntu – Details of package whoopsie in bionic | package.ubuntu.com"
+                      [2]: https://packages.ubuntu.com/resolute/kubuntu-desktop "Ubuntu – Details of package kubuntu-desktop in resolute | packages.ubuntu.com"
                     call:
                       function: UninstallAptPackage
                       parameters:
@@ -5280,11 +5304,14 @@ actions:
           cannot be changed in Brave's settings while the file exists. Brave applies it the next time it starts.
 
           The scripts skip the change if Brave is not installed. The Flathub package of Brave links the policy files
-          from this folder into its sandbox, so it follows them too [2]. Other sandboxed packages may not read them.
+          from this folder into its sandbox, so it follows them too [2]. The Snap package has no permission to read this
+          folder [3], so on Ubuntu these scripts likely have no effect on it. Other sandboxed packages may not read
+          the files either.
           Brave Origin reads the same folder, so these policies apply to it as well.
 
           [1]: https://web.archive.org/web/20261028190136/https://support.brave.app/hc/en-us/articles/360039248271-Group-Policy "Group Policy - Brave Help Center | support.brave.app"
           [2]: https://web.archive.org/web/20261024175012/https://github.com/flathub/com.brave.Browser/blob/master/brave.sh "com.brave.Browser/brave.sh at master · flathub/com.brave.Browser · GitHub | github.com"
+          [3]: https://github.com/canonical/snapd/blob/master/interfaces/builtin/browser_support.go "snapd/interfaces/builtin/browser_support.go at master · canonical/snapd · GitHub | github.com"
         children:
           -
             name: Disable Brave product analytics
@@ -5414,8 +5441,9 @@ actions:
 
           They are written to the `user.js` file of every Thunderbird profile, which Thunderbird reads at every start
           [6]. Profiles are found in `~/.thunderbird` [7], in `~/.config/thunderbird`, which Thunderbird 154 and later
-          use for new installations [8], in the Snap folder `~/snap/thunderbird/common/.thunderbird` [10], and in the
-          folders of the Flatpak packages [9] [12]:
+          use for new installations [8], in the Snap folder `~/snap/thunderbird/common/.thunderbird` [10], in
+          `~/snap/thunderbird/current/.config/thunderbird`, which the Snap uses for new installations of these
+          versions [8], and in the folders of the Flatpak packages [9] [12]:
 
           - `~/.var/app/org.mozilla.thunderbird/.thunderbird` for the monthly release,
           - `~/.var/app/org.mozilla.thunderbird_esr/.thunderbird` for the extended support release,
@@ -6266,13 +6294,15 @@ functions:
         command: python3
         # The quoted delimiter passes the code to Python unchanged; without it, the shell running as
         # root would expand `$` and backticks in the code and rewrite backslashes.
+        # `-I` stops Python from importing modules from the folder that the script is started in. Without it,
+        # a file such as `json.py` in `~/Downloads` would run in place of Python's own module.
         code: |-
-          python3 <<'EOF'
+          python3 -I <<'EOF'
           {{ $code }}
           EOF
         revertCode: |-
           {{ with $revertCode }}
-          python3 <<'EOF'
+          python3 -I <<'EOF'
           {{ . }}
           EOF
           {{ end }}
@@ -6297,7 +6327,7 @@ functions:
     # Runs as the invoking user. As root, the state directory below (and any missing parent such as
     # `~/.local/state`) was created root-owned, so later user-level scripts such as the Firefox ones
     # could no longer write their own state there.
-    # The heredoc delimiter is quoted for the same reason as in `RunPython3Code`.
+    # The heredoc delimiter is quoted, and Python runs with `-I`, for the same reasons as in `RunPython3Code`.
     # VS Code documents its `settings.json` as JSON with comments and allows trailing commas, but `json`
     # rejects both. The two expressions match string literals first and put them back unchanged, so `//`
     # or `,}` inside a value is left alone. Rewriting the file cannot keep the comments, so the original
@@ -6310,7 +6340,7 @@ functions:
           if ! command -v python3 > /dev/null 2>&1; then
             echo 'Skipping because "python3" is not found.'
           else
-            run_as_target_user python3 <<'EOF'
+            run_as_target_user python3 -I <<'EOF'
           from pathlib import Path
           import hashlib, os, json, re, shutil, sys
           property_name = '{{ $setting }}'
@@ -6363,7 +6393,8 @@ functions:
             state_dir = Path(home_dir) / '.local/state/privacy.sexy/vscode'
             state_id = hashlib.sha256(f'{settings_file}\0{property_name}'.encode()).hexdigest()
             state_file = state_dir / f'{state_id}.json'
-            if not state_file.exists():
+            state_created = not state_file.exists()
+            if state_created:
               state_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
               state_file.write_text(json.dumps(original_state))
               state_file.chmod(0o600)
@@ -6381,7 +6412,8 @@ functions:
               file.write_text(new_content)
               print(f'Successfully configured "{property_name}" to {json.dumps(target)}.')
             except OSError:
-              state_file.unlink(missing_ok=True)
+              if state_created: # A record from an earlier run still has the original value
+                state_file.unlink(missing_ok=True)
               raise
           EOF
           fi
@@ -6389,7 +6421,7 @@ functions:
           if ! command -v python3 > /dev/null 2>&1; then
             >&2 echo 'Cannot revert because "python3" is not found.'
           else
-            run_as_target_user python3 <<'EOF'
+            run_as_target_user python3 -I <<'EOF'
           from pathlib import Path
           import hashlib, os, json, re, shutil, sys
           property_name = '{{ $setting }}'
@@ -6502,6 +6534,11 @@ functions:
     parameters:
       - name: packageName
     # ❗️ Revert reinstalls the package only if this script removed it, like `UninstallPacmanPackage`.
+    # ❗️ `apt-get purge` also removes the packages that depend on this one, so the state file lists every
+    #   removed package. It is empty when an older version of the script created it. Revert installs the
+    #   other packages in a separate step, and only if that changes nothing else: one package that is no
+    #   longer available would otherwise stop the whole installation, and a metapackage could bring back
+    #   other packages that the user removed.
     call:
       function: RunIfCommandExists
       parameters:
@@ -6513,9 +6550,11 @@ functions:
           if status="$(dpkg-query -W --showformat='${db:Status-Status}' "$apt_package_name" 2>&1)" \
               && [ "$status" = installed ]; then
             echo "\"$apt_package_name\" is installed and will be uninstalled."
+            apt_removed_packages="$(LC_ALL=C apt-get --simulate purge "$apt_package_name" 2>/dev/null \
+              | awk '$1 == "Purg" || $1 == "Remv" { print $2 }')"
             if sudo apt-get purge -y "$apt_package_name"; then
               sudo install --directory --mode=700 "$apt_state_dir"
-              sudo touch "$apt_state_file"
+              printf '%s\n' "$apt_removed_packages" | sudo tee "$apt_state_file" > /dev/null
             fi
           else
             echo "Skipping, no action needed, \"$apt_package_name\" is not installed."
@@ -6533,6 +6572,23 @@ functions:
           else
             echo "\"$apt_package_name\" is not installed and will be reinstalled."
             if sudo apt-get install -y "$apt_package_name"; then
+              apt_missing_packages=''
+              for apt_removed_package in $(sudo cat "$apt_state_file"); do
+                if [ "$(dpkg-query -W --showformat='${db:Status-Status}' "$apt_removed_package" 2>/dev/null)" != installed ]; then
+                  apt_missing_packages="$apt_missing_packages $apt_removed_package"
+                fi
+              done
+              if [ -n "$apt_missing_packages" ]; then
+                if apt_simulation="$(LC_ALL=C apt-get --simulate install --no-install-recommends $apt_missing_packages 2>/dev/null)" \
+                    && [ -z "$(printf '%s\n' "$apt_simulation" | awk -v expected="$apt_missing_packages " \
+                      '$1 == "Remv" || $1 == "Purg" || ($1 == "Inst" && index(expected, " " $2 " ") == 0)')" ] \
+                    && sudo apt-get install -y --no-install-recommends $apt_missing_packages; then
+                  echo "Reinstalled the packages that were removed together with \"$apt_package_name\":$apt_missing_packages"
+                else
+                  >&2 echo "These packages were removed together with \"$apt_package_name\" and are still missing:$apt_missing_packages"
+                  >&2 echo "To install them, run: sudo apt-get install$apt_missing_packages"
+                fi
+              fi
               sudo rm --force "$apt_state_file"
             fi
           fi
@@ -6764,7 +6820,7 @@ functions:
             if ! command -v python3 > /dev/null 2>&1; then
               echo 'Skipping because "python3" is not found.'
             else
-              run_as_target_user python3 <<'EOF'
+              run_as_target_user python3 -I <<'EOF'
             import glob
             import os
             path = '{{ $fileGlob }}'
@@ -6801,10 +6857,19 @@ functions:
           function: DeleteFiles
           parameters:
             fileGlob: ~/.var/app/org.mozilla.firefox/.mozilla/firefox/*/{{ $pathGlob }}
+      - # Flatpak installation, Firefox 147 and later on a new installation
+          function: DeleteFiles
+          parameters:
+            fileGlob: ~/.var/app/org.mozilla.firefox/config/mozilla/firefox/*/{{ $pathGlob }}
       - # Snap installation
           function: DeleteFiles
           parameters:
             fileGlob: ~/snap/firefox/common/.mozilla/firefox/*/{{ $pathGlob }}
+      - # Snap installation, if its package does not keep the old location. The pattern matches every kept
+        #   revision (such as `1234` or `x1`), but not the `current` link to one of them.
+          function: DeleteFiles
+          parameters:
+            fileGlob: ~/snap/firefox/[0-9x]*/.config/mozilla/firefox/*/{{ $pathGlob }}
   -
     name: DeleteFileFromThunderbirdProfiles
     # `rm` runs as the user, so a folder that the user replaced with a symbolic link cannot make root
@@ -6821,6 +6886,8 @@ functions:
           run_as_target_user rm -fv -- ~/.config/thunderbird/*/{{ $file }}
           # {{ $file }}: Snap installation
           run_as_target_user rm -fv -- ~/snap/thunderbird/common/.thunderbird/*/{{ $file }}
+          # {{ $file }}: Snap installation, Thunderbird 154 and later on a new installation (every kept revision)
+          run_as_target_user rm -fv -- ~/snap/thunderbird/*/.config/thunderbird/*/{{ $file }}
           # {{ $file }}: Flatpak installation
           run_as_target_user rm -fv -- ~/.var/app/org.mozilla.thunderbird/.thunderbird/*/{{ $file }}
           # {{ $file }}: Flatpak installation, extended support release
@@ -7039,7 +7106,11 @@ functions:
       - Default: `~/.mozilla/firefox/<profile-name>/user.js`
       - Firefox 147 and later, on a new installation: `~/.config/mozilla/firefox/<profile-name>/user.js` [4]
       - Flatpak: `~/.var/app/org.mozilla.firefox/.mozilla/firefox/<profile-name>/user.js`
+      - Flatpak, Firefox 147 and later, on a new installation:
+        `~/.var/app/org.mozilla.firefox/config/mozilla/firefox/<profile-name>/user.js`
       - Snap: `~/snap/firefox/common/.mozilla/firefox/<profile-name>/user.js`
+      - Snap, if its package does not keep the old location:
+        `~/snap/firefox/current/.config/mozilla/firefox/<profile-name>/user.js`
 
       While the `user.js` file is optional [2], if it's present, the Firefox will prioritize its settings over
       those in `prefs.js` upon startup [1] [2]. It's recommended not to directly edit `prefs.js` to avoid profile corruption [2].
@@ -7063,7 +7134,9 @@ functions:
           '~/.mozilla/firefox/*/',
           '~/.config/mozilla/firefox/*/',
           '~/.var/app/org.mozilla.firefox/.mozilla/firefox/*/',
+          '~/.var/app/org.mozilla.firefox/config/mozilla/firefox/*/',
           '~/snap/firefox/common/.mozilla/firefox/*/',
+          '~/snap/firefox/current/.config/mozilla/firefox/*/',
         stateDirectoryName: firefox
         prefName: '{{ $prefName }}'
         jsonValue: '{{ $jsonValue }}'
@@ -7077,6 +7150,9 @@ functions:
     #   - Flatpak, extended support release: `~/.var/app/org.mozilla.thunderbird_esr/.thunderbird/<profile-name>/user.js`
     #   - Flatpak, older package that these two replace: `~/.var/app/org.mozilla.Thunderbird/.thunderbird/<profile-name>/user.js`
     #   - Snap: `~/snap/thunderbird/common/.thunderbird/<profile-name>/user.js`
+    #   - Snap, Thunderbird 154 and later, on a new installation:
+    #     `~/snap/thunderbird/current/.config/thunderbird/<profile-name>/user.js`. Use `current` and not the
+    #     revision, because the state file is named after the path and must still be found after an update.
     #   Thunderbird reads `user.js` the same way Firefox does, so the same restoration logic applies.
     parameters:
       - name: prefName
@@ -7093,6 +7169,7 @@ functions:
           '~/.var/app/org.mozilla.thunderbird_esr/.thunderbird/*/',
           '~/.var/app/org.mozilla.Thunderbird/.thunderbird/*/',
           '~/snap/thunderbird/common/.thunderbird/*/',
+          '~/snap/thunderbird/current/.config/thunderbird/*/',
         stateDirectoryName: thunderbird
         prefName: '{{ $prefName }}'
         jsonValue: '{{ $jsonValue }}'
@@ -7104,6 +7181,9 @@ functions:
     #   `AddFirefoxPrefs` or `AddThunderbirdPrefs`, which document the profile locations.
     # ❗️ Runs as the invoking user, so files and the state under `~/.local/state/privacy.sexy/<application>`
     #   stay owned by them.
+    # ❗️ A running application can write the changed preference back to `prefs.js` when it closes. Revert then
+    #   keeps the state file, so that it can run again. It does not stop, because the process check also
+    #   matches other processes, such as those of another user.
     parameters:
       - name: applicationName # Shown in messages, such as `Firefox`
       - name: processPattern # `grep` pattern that matches the running application but not `grep` itself
@@ -7118,7 +7198,7 @@ functions:
           if ! command -v python3 > /dev/null 2>&1; then
             >&2 echo 'Cannot configure {{ $applicationName }} because python3 is not found.'
           else
-            run_as_target_user python3 <<'PYTHON'
+            run_as_target_user python3 -I <<'PYTHON'
           import glob, hashlib, json, os, re
           from pathlib import Path
           pref_name = '{{ $prefName }}'
@@ -7170,15 +7250,17 @@ functions:
           PYTHON
           fi
         revertCode: |-
+          mozilla_running='false'
           if command -v ps > /dev/null 2>&1 && ps aux | grep -i '{{ $processPattern }}' > /dev/null; then
-            >&2 echo 'Warning: Close {{ $applicationName }} before reverting preferences so it cannot overwrite restored values.'
+            mozilla_running='true'
           fi
           if ! command -v python3 > /dev/null 2>&1; then
             >&2 echo 'Cannot restore {{ $applicationName }} preferences because python3 is not found.'
           else
-            run_as_target_user python3 <<'PYTHON'
-          import glob, hashlib, json, os, re
+            run_as_target_user python3 -I - "$mozilla_running" <<'PYTHON'
+          import glob, hashlib, json, os, re, sys
           from pathlib import Path
+          is_running = sys.argv[1:] == ['true']
           pref_name = '{{ $prefName }}'
           pref_value = json.loads(r'''{{ $jsonValue }}''')
           pref_prefix = f'user_pref("{pref_name}",'
@@ -7208,8 +7290,9 @@ functions:
                   current = [line.rstrip('\r\n') for line in text.splitlines(keepends=True)
                              if line.startswith(pref_prefix)]
                   # The application leaves a preference out of prefs.js when it equals the default value,
-                  # so a missing prefs.js line is expected while user.js still sets the value.
-                  if filename == 'prefs.js' and not current and user_js_applied:
+                  # so a missing prefs.js line is expected while user.js still sets the value, or if the
+                  # application was running when an earlier revert restored user.js.
+                  if filename == 'prefs.js' and not current and (user_js_applied or state.get('reverted_while_running')):
                       continue
                   if current not in (original['lines'], [pref_line]):
                       print(f'Skipping {path}: {pref_name} changed after privacy.sexy applied it.')
@@ -7236,6 +7319,11 @@ functions:
                       path.write_text(restored)
                   elif path.exists():
                       path.unlink()
+              if is_running:
+                  state_file.write_text(json.dumps({**state, 'reverted_while_running': True}))
+                  print(f'{{ $applicationName }} seems to be open and can undo the revert of {pref_name} in {profile} when it closes. '
+                        'Close it and run this revert again.', file=sys.stderr)
+                  continue
               state_file.unlink()
               print(f'Restored the original {pref_name} state in {profile}.')
           PYTHON
@@ -7555,7 +7643,7 @@ functions:
     # ❗️ `rm` runs as the user who runs the script, and every path stays quoted, so a profile folder or
     #   file name with spaces (such as `Profile 1`) or a symbolic link cannot make root delete anything else.
     parameters:
-      - name: userDataDirectories # Bash words: one double-quoted folder that starts with "$HOME/" per installation type
+      - name: userDataDirectories # Bash words: one folder in "$HOME" per installation type, double-quoted except for wildcards
       - name: profilePaths # Bash words: one single-quoted path relative to a profile folder per file or folder
     call:
       function: RunAsTargetUser
@@ -7599,6 +7687,7 @@ functions:
           "$HOME/.config/google-chrome"
           "$HOME/.config/google-chrome-beta"
           "$HOME/.config/google-chrome-unstable"
+          "$HOME/.config/google-chrome-canary"
           "$HOME/.var/app/com.google.Chrome/config/google-chrome"
         profilePaths: '{{ $profilePaths }}'
   -
@@ -7628,6 +7717,7 @@ functions:
           "$HOME/.config/BraveSoftware/Brave-Origin-Beta"
           "$HOME/.config/BraveSoftware/Brave-Origin-Nightly"
           "$HOME/.var/app/com.brave.Browser/config/BraveSoftware/Brave-Browser"
+          "$HOME"/snap/brave/*/.config/BraveSoftware/Brave-Browser
         profilePaths: '{{ $profilePaths }}'
   -
     name: SetChromiumBasedBrowserPolicy
@@ -7643,6 +7733,8 @@ functions:
     #   so an installation from Flathub counts as installed too.
     #   - https://github.com/flathub/com.google.Chrome/blob/master/chrome.sh
     #   - https://github.com/flathub/com.brave.Browser/blob/master/brave.sh
+    # ❗️ The sandbox of the Brave Snap has no permission for `/etc/brave`. The file is still written if only the
+    #   Snap is found, because the sandbox may not enforce this on every distribution, but a message says so.
     # ❗️ Revert does not check whether the browser is still installed, so a policy file is not left
     #   behind after the browser is removed.
     parameters:
@@ -7664,16 +7756,19 @@ functions:
       policy_state_dir='/var/lib/privacy.sexy/state/browser-policies'
       policy_state_file="$policy_state_dir/$(printf '%s' "$policy_directory" | tr --complement '[:alnum:]._-' '_')"
       browser_installed='false'
+      browser_snap_found='false'
       for browser_command in $browser_commands; do
-        if command -v "$browser_command" > /dev/null 2>&1; then
-          browser_installed='true'
-        fi
+        case "$(command -v "$browser_command")" in
+          '') ;;
+          */snap/bin/*) browser_snap_found='true' ;;
+          *) browser_installed='true' ;;
+        esac
       done
       if [ -d "/var/lib/flatpak/app/$browser_flatpak_id" ] \
           || [ -d "$HOME/.local/share/flatpak/app/$browser_flatpak_id" ]; then
         browser_installed='true' # Flathub package, system-wide or for this user
       fi
-      if [ "$browser_installed" != 'true' ]; then
+      if [ "$browser_installed" != 'true' ] && [ "$browser_snap_found" != 'true' ]; then
         echo "Skipping, $browser_name is not installed."
       elif [ -f "$policy_file" ] && [ "$(cat "$policy_file")" = "$policy_content" ]; then
         echo "Skipping, the $browser_name policy \"$policy_name\" is already set to $policy_value."
@@ -7701,6 +7796,9 @@ functions:
         else
           >&2 echo "Failed to write \"$policy_file\"."
         fi
+      fi
+      if [ "$browser_installed" != 'true' ] && [ "$browser_snap_found" = 'true' ]; then
+        >&2 echo "Only the Snap package of $browser_name was found. Its sandbox can keep it from reading \"$policy_file\", so this policy may have no effect."
       fi
     revertCode: |-
       browser_name='{{ $browserName }}'

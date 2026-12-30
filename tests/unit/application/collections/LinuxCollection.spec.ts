@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import {
-  existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
+  chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -27,6 +27,8 @@ const thunderbirdFlatpakIds = [
 ];
 
 const python = findPython();
+
+const isRoot = process.getuid?.() === 0; // Can write to read-only files
 
 function findPython(): string | undefined {
   return ['python3', 'python'].find((executable) => {
@@ -64,23 +66,26 @@ function getRevert(script: Script): string {
 
 function getPythonPrograms(code: string): string[] {
   const programs = Array.from(
-    code.matchAll(/^\s*run_as_target_user python3 <<'(\w+)'\r?\n([\s\S]*?)\r?\n\1$/gm),
+    code.matchAll(/^\s*run_as_target_user python3 -I (?:- "\$\w+" )?<<'(\w+)'\r?\n([\s\S]*?)\r?\n\1$/gm),
     (match) => match[2],
   );
   expect(programs.length, 'No Python program found in the generated code').to.be.greaterThan(0);
   return programs;
 }
 
-function runPython(code: string, home: string): string {
+function startPython(program: string, home: string, args: readonly string[]) {
+  // `-I` ignores `PYTHONUTF8`
+  return spawnSync(python as string, ['-I', '-X', 'utf8', '-', ...args], {
+    input: program,
+    encoding: 'utf-8',
+    timeout: 30_000,
+    env: { ...process.env, HOME: home, USERPROFILE: home },
+  });
+}
+
+function runPython(code: string, home: string, args: readonly string[] = []): string {
   return getPythonPrograms(code).map((program) => {
-    const result = spawnSync(python as string, ['-'], {
-      input: program,
-      encoding: 'utf-8',
-      timeout: 30_000,
-      env: {
-        ...process.env, HOME: home, USERPROFILE: home, PYTHONUTF8: '1',
-      },
-    });
+    const result = startPython(program, home, args);
     expect(result.status, formatAssertionMessage([
       'The generated Python program failed:', result.stdout, result.stderr,
     ])).to.equal(0);
@@ -109,6 +114,10 @@ describe('Linux collection', { timeout: 60_000 /* Python starts slowly on some C
 
   function revert(scriptName: string): string {
     return runPython(getRevert(getScript(scriptName)), home);
+  }
+
+  function revertWhileRunning(scriptName: string): string {
+    return runPython(getRevert(getScript(scriptName)), home, ['true']);
   }
 
   function writeHomeFile(relativePath: string, content: string): string {
@@ -170,6 +179,27 @@ describe('Linux collection', { timeout: 60_000 /* Python starts slowly on some C
 
       expect(readJson(path)).to.deep.equal({ a: 'https://example.com/,}', ...telemetrySettings });
       expect(existsSync(`${path}.bak`)).to.equal(false);
+    });
+
+    it.skipIf(!python || isRoot)('keeps the recorded value when a later run fails', () => {
+      // A run that could not write the file still replaced or deleted the record of the first run.
+      const scriptName = 'Disable automatic Visual Studio Code extension updates';
+      const key = 'extensions.autoUpdate';
+      const original = JSON.stringify({ [key]: 'onlyEnabledExtensions' });
+      const path = writeHomeFile(settingsPath, original);
+      apply(scriptName);
+      const applied = readFileSync(path, 'utf-8');
+
+      writeFileSync(path, original, 'utf-8');
+      chmodSync(path, 0o444);
+      const failedRuns = getPythonPrograms(getScript(scriptName).code.execute)
+        .map((program) => startPython(program, home, []).status);
+      chmodSync(path, 0o644);
+      writeFileSync(path, applied, 'utf-8');
+      revert(scriptName);
+
+      expect(failedRuns).to.not.deep.equal([0]);
+      expect(readJson(path)).to.deep.equal({ [key]: 'onlyEnabledExtensions' });
     });
 
     it.skipIf(!python)('makes another copy when there is an earlier one', () => {
@@ -346,6 +376,43 @@ describe('Linux collection', { timeout: 60_000 /* Python starts slowly on some C
       expect(changedOtherFolders).to.deep.equal([]);
       // It sets two preferences, but only the first one recorded that `user.js` was missing.
       expect(remaining).to.deep.equal([]);
+    });
+
+    it.skipIf(!python)('can be reverted again when Firefox was open during the revert', () => {
+      // Firefox writes its preferences when it closes, so the first revert was lost for good.
+      const scriptName = 'Enable Global Privacy Control in Firefox';
+      const profile = '.mozilla/firefox/abcd1234.default-release';
+      const preference = 'user_pref("privacy.globalprivacycontrol.enabled", true);';
+      const prefsPath = writeHomeFile(join(profile, 'prefs.js'), '');
+      const readPreferences = () => splitTextIntoLines(readFileSync(prefsPath, 'utf-8'));
+
+      apply(scriptName);
+      writeFileSync(prefsPath, `${preference}\n`, 'utf-8');
+      const firstRevert = revertWhileRunning(scriptName);
+      writeFileSync(prefsPath, `${preference}\n`, 'utf-8'); // Firefox closes
+      const secondRevert = revert(scriptName);
+
+      expect(firstRevert).to.include('run this revert again');
+      expect(existsSync(getHomePath(profile, 'user.js'))).to.equal(false);
+      expect(secondRevert).to.include('Restored the original');
+      expect(readPreferences()).to.not.include(preference);
+    });
+
+    it.skipIf(!python).each([
+      {
+        scriptName: 'Enable Global Privacy Control in Firefox',
+        folder: '.var/app/org.mozilla.firefox/config/mozilla/firefox/abcd1234.default-release',
+      },
+      {
+        scriptName: 'Disable Thunderbird telemetry',
+        folder: 'snap/thunderbird/current/.config/thunderbird/abcd1234.default',
+      },
+    ])('finds the profile of a new installation in $folder', ({ scriptName, folder }) => {
+      mkdirSync(getHomePath(folder), { recursive: true });
+
+      apply(scriptName);
+
+      expect(existsSync(getHomePath(folder, 'user.js'))).to.equal(true);
     });
 
     it.skipIf(!python)('finds the profiles of every Thunderbird Flatpak package', () => {
