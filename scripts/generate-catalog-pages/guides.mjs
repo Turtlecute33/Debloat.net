@@ -776,7 +776,9 @@ function renderRecallGuide(collection) {
       To uninstall either one, open <b>Settings &gt; Apps &gt; Installed apps</b>, select the three
       dots next to it and then <b>Uninstall</b>. To do it with a script, use the two
       ${renderBuilderLink(collection, 'Remove "Microsoft Copilot" app', 'Remove "Microsoft Copilot" app')}
-      tweaks. Both are ${PRESETS_BY_TIER.none}.
+      tweaks. Both are ${PRESETS_BY_TIER.none}. The tweak for the former Microsoft 365 app removes
+      only versions before 150. Uninstall later versions in Settings: according to Microsoft,
+      removing their package only hides the app from Start and Search.
     </p>
     <h3>The Copilot removal policy only asks</h3>
     <p>
@@ -836,6 +838,7 @@ function renderRecallGuide(collection) {
     ['https://support.microsoft.com/en-us/windows/ai/ai-features/click-to-do-do-more-with-what-s-on-your-screen', 'Microsoft: Click to Do'],
     ['https://learn.microsoft.com/en-us/windows/client-management/manage-click-to-do', 'Microsoft: Manage Click to Do'],
     ['https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai', 'Microsoft: Windows AI policies'],
+    ['https://learn.microsoft.com/en-us/windows/client-management/deploy-unified-copilot-app', 'Microsoft: Deploy the unified Microsoft Copilot app'],
     ['https://learn.microsoft.com/en-us/windows/client-management/manage-windows-copilot', 'Microsoft: Windows and the Copilot app'],
     ['https://support.microsoft.com/en-us/microsoft-365-copilot/the-microsoft-365-app-transition-to-the-microsoft-365-copilot-app', 'Microsoft: The Microsoft 365 app becomes the Microsoft Copilot app'],
     ['https://mc.merill.net/message/MC1454108', 'Microsoft 365 Message Center (archive): the new name in 2026'],

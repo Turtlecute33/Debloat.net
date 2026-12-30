@@ -691,6 +691,122 @@ changes:
         reason: It wrote the value that Defender already uses by default, so it does not stop Defender from starting.
       - name: Disable Defender Antivirus service active state
         reason: It changed a status marker that Defender writes itself, so it did not stop Defender.
+    added:
+      - name: Disable GitHub CLI telemetry
+        recommend: standard
+      - name: Disable Vercel CLI telemetry
+        recommend: standard
+      - name: Disable Cloudflare Wrangler telemetry
+        recommend: standard
+      - name: Disable Expo CLI telemetry
+        recommend: standard
+      - name: Disable Supabase CLI telemetry
+        recommend: standard
+      - name: Disable Claude Code telemetry and error reports (turns off some features)
+      - name: Disable AWS CDK CLI telemetry
+        recommend: standard
+      - name: Disable Cypress telemetry and crash reports
+        recommend: standard
+      - name: Disable Gradio analytics
+        recommend: strict
+      - name: Disable Streamlit usage statistics
+        recommend: standard
+      - name: Disable Anaconda and Miniconda telemetry
+        recommend: standard
+      - name: Disable PlatformIO telemetry
+        recommend: standard
+      - name: Disable Brave News
+        recommend: strict
+      - name: Disable Brave Talk
+        recommend: strict
+      - name: Disable Windows Script Host (breaks .vbs and .js scripts)
+        recommend: strict
+      - name: Enable strict Authenticode signature verification (may flag some installers as unsigned)
+      - name: Enable Defender rules against vulnerable drivers and WMI persistence (may block some hardware tools)
+        recommend: strict
+      - name: Enable required SMB signing (breaks guest shares and NAS devices without signing)
+      - name: Disable NTLM sign-in for outgoing SMB connections (breaks most NAS and home network shares)
+      - name: Disable WebDAV client (breaks WebDAV network drives)
+        recommend: strict
+      - name: Disable Edge news feed on the new tab page
+        recommend: strict
+      - name: Disable automatic Edge sign-in with your Windows account (sync needs manual sign-in)
+        recommend: strict
+      - name: Disable Edge first-run setup and browser data import
+        recommend: strict
+      - name: Disable Edge tab data collection for tab groups
+        recommend: strict
+      - name: Disable Edge page text upload in reading mode
+        recommend: strict
+      - name: Disable Edge browsing data sharing with Windows search
+        recommend: strict
+      - name: Disable Edge trending searches in the address bar
+        recommend: standard
+      - name: Enable enhanced security in Edge on unfamiliar websites (may slow down some websites)
+      - name: Disable Edge page preloading (pages may open slightly slower)
+        recommend: strict
+      - name: Disable Edge payment method checks by websites (may hide express checkout buttons)
+        recommend: strict
+      - name: Disable Chrome diagnostic log uploads from Google Meet
+        recommend: standard
+      - name: Disable Chrome page preloading (pages may open slightly slower)
+        recommend: strict
+      - name: Disable Chrome payment method checks by websites (may hide express checkout buttons)
+        recommend: strict
+      - name: Disable Chrome default browser prompt (turns off the Make default button in Chrome)
+        recommend: strict
+      - name: Disable Chrome sign-in and profile suggestions
+        recommend: strict
+      - name: Minimize Chrome feature experiments (new features may arrive later)
+      - name: Disable online font downloads by Windows (some text may show in a substitute font)
+        recommend: strict
+      - name: Disable automatic sign-in after restarts and updates (first sign-in after an update takes longer)
+        recommend: strict
+      - name: Disable network selection on the sign-in screen (breaks joining a new Wi-Fi network before sign-in)
+      - name: Disable remote app installation from Microsoft Store
+        recommend: strict
+      - name: Remove "Start Experiences App" (breaks Widgets news feed)
+      - name: Disable daily Secure Boot status reporting (may delay Secure Boot certificate updates)
+      - name: Disable cloud file suggestions in File Explorer (hides shared and recommended online files)
+        recommend: strict
+      - name: Disable thumbnail cache (folders with many pictures open more slowly)
+      - name: Disable Thunderbird telemetry
+        recommend: standard
+      - name: Disable Thunderbird donation and survey notifications
+        recommend: strict
+      - name: Disable Thunderbird start page (leaves the message pane empty at startup)
+        recommend: strict
+      - name: Disable Firefox search suggestions (removes search suggestions in the address bar)
+        recommend: strict
+      - name: Enable HTTPS-Only Mode in Firefox (warns before opening sites without HTTPS)
+        recommend: strict
+      - name: Enable Firefox tracking protection in all windows (may break some websites)
+        recommend: strict
+      - name: Enable Global Privacy Control in Firefox
+        recommend: standard
+      - name: Disable WebRTC exposure of your other network addresses in Firefox (may break some video calls)
+        recommend: strict
+      - name: Disable Firefox remote feature changes between updates (delays fixes, may remove features)
+      - name: Disable Firefox page preloading (pages may open slightly slower)
+        recommend: strict
+      - name: Disable Microsoft Office online content (breaks online templates, cloud fonts, icons and Help)
+      - name: Disable OneDrive network traffic before OneDrive sign-in
+      - name: Disable GitHub Copilot in Visual Studio (also blocks paid Copilot plans)
+      - name: Disable Adobe Acrobat and Reader upgrade offers and startup messages (also hides product notices)
+        recommend: strict
+      - name: Disable OneDrive backup of Desktop, Documents and Pictures (keeps file sync)
+      - name: Configure Microsoft Office to suggest this computer when saving new files (no AutoSave for these files)
+        recommend: strict
+      - name: Disable automatic Microsoft Teams installation with Office (mainly work or school plans)
+      - name: Disable JavaScript in Adobe Acrobat and Reader (breaks some interactive forms)
+      - name: Disable Zoom prompts to take AI notes in other apps
+        recommend: strict
+      - name: Disable automatic Zoom network diagnostics reports
+        recommend: strict
+      - name: Disable built-in browsing in the Microsoft Copilot app (opens links in your default browser)
+      - name: Disable AI features in Visual Studio Code (removes Copilot chat and inline suggestions)
+        recommend: strict
+      - name: Disable Visual Studio Code automatic type acquisition in TypeScript
     leftPresets:
       - name: Disable sending of KMS activation data (volume-licensed PCs)
         reason: It only covers volume-licensed PCs.
