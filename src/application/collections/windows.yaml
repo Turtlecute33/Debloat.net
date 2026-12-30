@@ -2404,8 +2404,8 @@ actions:
                             privacy and potentially reduced security.
 
                             > **Note:** Current Microsoft Defender versions can protect this folder while they run [5]. The script then
-                            > reports that it was unable to delete some or all files, and the protection history stays. The script
-                            > *Minimize retention time for files in scan history* sets the documented option that removes history items after
+                            > reports that it was unable to delete some or all files, or that no items are available, and the
+                            > protection history stays. The script *Minimize retention time for files in scan history* sets the documented option that removes history items after
                             > one day [6]. Some users report that Windows does not always apply it [7].
 
                             [1]: https://web.archive.org/web/20230829142700/https://download.microsoft.com/download/7/e/7/7e7662cf-cbea-470b-a97e-ce7ce0d98dc2/win7perf.docx "Performance Testing Guide for Windows | Microsoft"
@@ -3410,7 +3410,9 @@ actions:
                     It specifically targets UWP (Universal Windows Platform) apps.
                     These apps can be both native system apps [1] and third-party apps [2].
                     They are typically available through the Microsoft Store [1] [2].
-                    These scripts only affect UWP apps, not desktop applications outside the UWP ecosystem.
+                    Some of these scripts can also affect desktop applications outside the UWP ecosystem.
+                    On Windows 11 24H2 and later, the location, camera and microphone policies can also block desktop applications [3].
+                    Turning off location access also stops desktop applications from listing Wi-Fi networks [4].
 
                     By disabling default app access to personal information and requiring explicit user permission,
                     these scripts protect your security and privacy.
@@ -3420,6 +3422,8 @@ actions:
 
                     [1]: https://web.archive.org/web/20240427120219/https://learn.microsoft.com/en-us/windows/uwp/packaging/app-capability-declarations "App capability declarations - UWP applications | Microsoft Learn | learn.microsoft.com"
                     [2]: https://web.archive.org/web/20240427123038/https://learn.microsoft.com/en-us/windows/uwp/get-started/universal-application-platform-guide "What's a Universal Windows Platform (UWP) app? - UWP applications | Microsoft Learn | learn.microsoft.com"
+                    [3]: https://learn.microsoft.com/en-us/windows/client-management/manage-desktop-app-privacy-access "Manage camera, microphone, and location access for desktop apps | Microsoft Learn | learn.microsoft.com"
+                    [4]: https://learn.microsoft.com/en-us/windows/win32/nativewifi/wi-fi-access-location-changes "Changes to API behavior for Wi-Fi access and location | Microsoft Learn | learn.microsoft.com"
                 children:
                     -
                         name: Disable app access to location (breaks Wi-Fi network lists in apps)
@@ -5692,6 +5696,7 @@ actions:
                                     parameters:
                                         serviceName: diagnosticshub.standardcollector.service # Check: (Get-Service -Name diagnosticshub.standardcollector.service).StartType
                                         defaultStartupMode: Manual
+                                        ignoreMissingOnRevert: 'true' # Missing on Windows 11 25H2
                             -
                                 name: Disable "Diagnostic Execution Service" (`diagsvc`)
                                 docs: |-
@@ -13331,10 +13336,15 @@ actions:
                                     The script configures `HKLM\SOFTWARE\Policies\Mozilla\Firefox!DisableDefaultBrowserAgent` registry key to
                                     prevent the Default Browser Agent from taking any actions [4].
 
+                                    > **Caution**:
+                                    > - Websites can no longer connect to serial devices, such as microcontroller boards (Firefox 151 or later) [5].
+                                    >   To allow it again in Firefox 152 or later, set `dom.webserial.enabled` to `true` in `about:config`.
+
                                     [1]: https://web.archive.org/web/20231201223153/https://firefox-source-docs.mozilla.org/toolkit/mozapps/defaultagent/default-browser-agent/index.html "Default Browser Agent | Firefox Source Docs documentation | firefox-source-docs.mozilla.org"
                                     [2]: https://web.archive.org/web/20240313164703/https://blog.mozilla.org/data/2020/03/16/understanding-default-browser-trends/ "Understanding default browser trends – Data@Mozilla | blog.mozilla.org"
                                     [3]: https://web.archive.org/web/20240313164715/https://github.com/mozilla-services/mozilla-pipeline-schemas/pull/495/files#diff-48f14d6bdea5bf803f8b8cff5f018172 "Bug 1602463 - Add a schema for the new default-browser ping · Pull Request #495 · mozilla-services/mozilla-pipeline-schemas · GitHub | github.com/mozilla-services"
                                     [4]: https://web.archive.org/web/20240529061535/https://github.com/privacysexy-forks/policy-templates#disabledefaultbrowseragent "GitHub - privacysexy-forks/policy-templates: Policy Templates for Firefox | github.com/privacysexy-forks"
+                                    [5]: https://web.archive.org/web/20261219053632/https://firefox-admin-docs.mozilla.org/reference/policies/defaultserialguardsetting/ "DefaultSerialGuardSetting | Firefox for Enterprise | firefox-admin-docs.mozilla.org"
                                 call:
                                     function: SetRegistryValue
                                     parameters:
@@ -13393,7 +13403,12 @@ actions:
 
                                     The telemetry is disabled by configuring `HKLM\SOFTWARE\Policies\Mozilla\Firefox!DisableTelemetry` registry key [1].
 
+                                    > **Caution**:
+                                    > - Websites can no longer connect to serial devices, such as microcontroller boards (Firefox 151 or later) [2].
+                                    >   To allow it again in Firefox 152 or later, set `dom.webserial.enabled` to `true` in `about:config`.
+
                                     [1]: https://web.archive.org/web/20240529061535/https://github.com/privacysexy-forks/policy-templates#disabletelemetry "privacysexy-forks/policy-templates: Policy Templates for Firefox | github.com/privacysexy-forks"
+                                    [2]: https://web.archive.org/web/20261219053632/https://firefox-admin-docs.mozilla.org/reference/policies/defaultserialguardsetting/ "DefaultSerialGuardSetting | Firefox for Enterprise | firefox-admin-docs.mozilla.org"
                                 call:
                                     function: SetRegistryValue
                                     parameters:
@@ -13416,12 +13431,15 @@ actions:
 
                                     > **Caution**:
                                     > - Firefox will show on its settings page that the browser is managed by your organization.
+                                    > - Websites can no longer connect to serial devices, such as microcontroller boards (Firefox 151 or later) [3].
+                                    >   To allow it again in Firefox 152 or later, set `dom.webserial.enabled` to `true` in `about:config`.
 
                                     If you do not run this script, Firefox can take part in studies while *Allow Firefox to run feature studies* is on in its
                                     settings [1].
 
                                     [1]: https://web.archive.org/web/20261209025442/https://support.mozilla.org/en-US/kb/shield "About Studies | Firefox Help | support.mozilla.org"
                                     [2]: https://web.archive.org/web/20261205235522/https://github.com/mozilla/policy-templates/blob/master/docs/index.md#disablefirefoxstudies "Policy Templates for Firefox | mozilla/policy-templates | GitHub | github.com"
+                                    [3]: https://web.archive.org/web/20261219053632/https://firefox-admin-docs.mozilla.org/reference/policies/defaultserialguardsetting/ "DefaultSerialGuardSetting | Firefox for Enterprise | firefox-admin-docs.mozilla.org"
                                 call:
                                     function: SetRegistryValue
                                     parameters:
@@ -13448,11 +13466,14 @@ actions:
 
                                     > **Caution**:
                                     > - Firefox will show on its settings page that the browser is managed by your organization.
+                                    > - Websites can no longer connect to serial devices, such as microcontroller boards (Firefox 151 or later) [3].
+                                    >   To allow it again in Firefox 152 or later, set `dom.webserial.enabled` to `true` in `about:config`.
 
                                     If you do not run this script, Firefox can show sponsored content on these pages.
 
                                     [1]: https://web.archive.org/web/20261205235522/https://github.com/mozilla/policy-templates/blob/master/docs/index.md#firefoxhome "Policy Templates for Firefox | mozilla/policy-templates | GitHub | github.com"
                                     [2]: https://github.com/mozilla-firefox/firefox/blob/main/browser/components/enterprisepolicies/schemas/policies-schema.json "policies-schema.json | mozilla-firefox/firefox | GitHub | github.com"
+                                    [3]: https://web.archive.org/web/20261219053632/https://firefox-admin-docs.mozilla.org/reference/policies/defaultserialguardsetting/ "DefaultSerialGuardSetting | Firefox for Enterprise | firefox-admin-docs.mozilla.org"
                                 call:
                                     -
                                         function: SetRegistryValue
@@ -13500,11 +13521,14 @@ actions:
 
                                     > **Caution**:
                                     > - Firefox will show on its settings page that the browser is managed by your organization.
+                                    > - Websites can no longer connect to serial devices, such as microcontroller boards (Firefox 151 or later) [3].
+                                    >   To allow it again in Firefox 152 or later, set `dom.webserial.enabled` to `true` in `about:config`.
 
                                     If you do not run this script, Firefox can show sponsored suggestions in regions where they are available [1].
 
                                     [1]: https://web.archive.org/web/20261209015239/https://support.mozilla.org/en-US/kb/firefox-suggest "Customize Firefox Suggest settings | Firefox Help | support.mozilla.org"
                                     [2]: https://web.archive.org/web/20261205235522/https://github.com/mozilla/policy-templates/blob/master/docs/index.md#firefoxsuggest "Policy Templates for Firefox | mozilla/policy-templates | GitHub | github.com"
+                                    [3]: https://web.archive.org/web/20261219053632/https://firefox-admin-docs.mozilla.org/reference/policies/defaultserialguardsetting/ "DefaultSerialGuardSetting | Firefox for Enterprise | firefox-admin-docs.mozilla.org"
                                 call:
                                     -
                                         function: SetRegistryValue
@@ -13540,12 +13564,15 @@ actions:
                                     > **Caution**:
                                     > - Firefox will show on its settings page that the browser is managed by your organization.
                                     > - Firefox no longer shows live stock, sports and flight results in the address bar.
+                                    > - Websites can no longer connect to serial devices, such as microcontroller boards (Firefox 151 or later) [4].
+                                    >   To allow it again in Firefox 152 or later, set `dom.webserial.enabled` to `true` in `about:config`.
 
                                     If you do not run this script, Firefox can get these suggestions in versions and regions where they are available [1].
 
                                     [1]: https://web.archive.org/web/20261209015239/https://support.mozilla.org/en-US/kb/firefox-suggest "Customize Firefox Suggest settings | Firefox Help | support.mozilla.org"
                                     [2]: https://web.archive.org/web/20261205235522/https://github.com/mozilla/policy-templates/blob/master/docs/index.md#firefoxsuggest "Policy Templates for Firefox | mozilla/policy-templates | GitHub | github.com"
                                     [3]: https://github.com/mozilla-firefox/firefox/blob/main/browser/components/enterprisepolicies/schemas/policies-schema.json "policies-schema.json | mozilla-firefox/firefox | GitHub | github.com"
+                                    [4]: https://web.archive.org/web/20261219053632/https://firefox-admin-docs.mozilla.org/reference/policies/defaultserialguardsetting/ "DefaultSerialGuardSetting | Firefox for Enterprise | firefox-admin-docs.mozilla.org"
                                 call:
                                     -
                                         function: SetRegistryValue
@@ -13589,12 +13616,15 @@ actions:
                                     > **Caution**:
                                     > - Firefox will show on its settings page that the browser is managed by your organization.
                                     > - Websites can no longer use the speech recognition of Firefox for voice typing and live captions [2].
+                                    > - Websites can no longer connect to serial devices, such as microcontroller boards (Firefox 151 or later) [4].
+                                    >   To allow it again in Firefox 152 or later, set `dom.webserial.enabled` to `true` in `about:config`.
 
                                     If you do not run this script, these features are available, and you can block them in the settings of Firefox [2].
 
                                     [1]: https://web.archive.org/web/20261205235522/https://github.com/mozilla/policy-templates/blob/master/docs/index.md#aicontrols "Policy Templates for Firefox | mozilla/policy-templates | GitHub | github.com"
                                     [2]: https://web.archive.org/web/20261209013300/https://support.mozilla.org/en-US/kb/firefox-ai-controls "Block generative AI features with Firefox AI controls | Firefox Help | support.mozilla.org"
                                     [3]: https://web.archive.org/web/20261205235522/https://github.com/mozilla/policy-templates/blob/master/docs/index.md#generativeai "Policy Templates for Firefox | mozilla/policy-templates | GitHub | github.com"
+                                    [4]: https://web.archive.org/web/20261219053632/https://firefox-admin-docs.mozilla.org/reference/policies/defaultserialguardsetting/ "DefaultSerialGuardSetting | Firefox for Enterprise | firefox-admin-docs.mozilla.org"
                                 call:
                                     -
                                         function: SetRegistryValue
@@ -14712,6 +14742,9 @@ actions:
                                     It also protects against threats such as attackers exploiting cryptographic weaknesses, malicious insiders,
                                     state actors, and cybercriminals [8].
 
+                                    These scripts use Schannel registry values that Microsoft documented in the past.
+                                    Its current documentation no longer lists them and recommends configuring the cipher suite order instead [9].
+
                                     > **Caution:** This may cause compatibility issues with older devices or software.
 
                                     [1]: https://web.archive.org/web/20240421101955/https://learn.microsoft.com/en-us/windows/win32/secauthn/cipher-suites-in-schannel "Cipher Suites in TLS/SSL (Schannel SSP) - Win32 apps | Microsoft Learn | learn.microsoft.com"
@@ -14722,6 +14755,7 @@ actions:
                                     [6]: https://web.archive.org/web/20240421101557/https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/09-Testing_for_Weak_Cryptography/04-Testing_for_Weak_Encryption.html "WSTG - v4.2 | OWASP Foundation | owasp.org"
                                     [7]: https://web.archive.org/web/20240402183249/https://www.bsi.bund.de/SharedDocs/Downloads/DE/BSI/Grundschutz/Hilfsmittel/Hilfsmittel_Anforderungen_des_IT_Grundschutzes_fuer_Windows_10.pdf?__blob=publicationFile&v=2 "Hilfsmittel zur Umsetzung von Anforderungen des IT Grundschutzes für Windows 10 | Bundesamt für Sicherheit in der Informationstechnik | bsi.bund.de"
                                     [8]: https://web.archive.org/web/20240421102031/https://owasp.org/www-project-mobile-top-10/2023-risks/m10-insufficient-cryptography "M10: Insufficient Cryptography | OWASP Foundation | owasp.org"
+                                    [9]: https://web.archive.org/web/20260929203000/https://learn.microsoft.com/en-us/windows-server/security/tls/tls-registry-settings "Transport Layer Security (TLS) registry settings | Microsoft Learn | learn.microsoft.com"
                                 children:
                                     -
                                         name: Disable insecure "RC2" ciphers
@@ -14983,12 +15017,16 @@ actions:
                                     Consequently, an attacker could intercept or modify data transmitted over what is believed to be a secure connection, without being detected.
                                     For instance, attackers could exploit this to divert your payments to their accounts, creating significant risks.
 
+                                    These scripts use Schannel registry values that Microsoft documented in the past.
+                                    Its current documentation no longer lists them and recommends configuring the cipher suite order instead [5].
+
                                     > **Caution:** This may cause compatibility issues with older devices or software.
 
                                     [1]: https://web.archive.org/web/20240426084410/https://www.win.tue.nl/hashclash/rogue-ca/ "MD5 considered harmful today | win.tue.nl"
                                     [2]: https://web.archive.org/web/20240426084414/https://phys.org/news/2017-02-cwi-google-collision-industry-standard.html "CWI, Google announce first collision for Industry Security Standard SHA-1 | phys.org"
                                     [3]: https://web.archive.org/web/20240426084414/https://learn.microsoft.com/en-us/archive/technet-wiki/32288.windows-enforcement-of-sha1-certificates#microsoft-sha-1-plan "Windows Enforcement of SHA1 Certificates | Microsoft Learn | learn.microsoft.com"
                                     [4]: https://web.archive.org/web/20240426084436/https://learn.microsoft.com/en-us/security-updates/SecurityAdvisories/2014/2862973 "Microsoft Security Advisory 2862973 | Microsoft Learn | learn.microsoft.com"
+                                    [5]: https://web.archive.org/web/20260929203000/https://learn.microsoft.com/en-us/windows-server/security/tls/tls-registry-settings "Transport Layer Security (TLS) registry settings | Microsoft Learn | learn.microsoft.com"
                                 children:
                                     -
                                         name: Disable insecure "MD5" hash
@@ -18449,7 +18487,8 @@ actions:
                     installation, such as **Defender for Endpoint**.
 
                     **Tamper Protection** is on by default [14]. While it is on, Windows refuses many of the changes that these scripts make
-                    to **Defender Antivirus**, and the scripts show an error or a warning (tested on Windows 11 25H2).
+                    to **Defender Antivirus**, and many scripts show an error or a warning (tested on Windows 11 25H2).
+                    Scripts that only set a policy value report success even when Tamper Protection ignores that value.
                     Turn it off first in **Windows Security** > **Virus & threat protection** > **Manage settings** [14].
                     The script "Disable Tamper Protection" cannot do this for you on current Windows 11.
 
@@ -20146,6 +20185,7 @@ actions:
                                                     serviceName: SgrmAgent # Check: (Get-Service -Name 'SgrmAgent').StartType
                                                     defaultStartupMode: Disabled
                                                     minimumWindowsVersion: 'Windows11-22H2'
+                                                    ignoreMissingOnRevert: 'true' # Removed by Windows updates on Windows 11
                                             -
                                                 function: SoftDeleteFiles
                                                 parameters:
@@ -22615,6 +22655,9 @@ actions:
                                                     - `%PROGRAMFILES%\Windows Defender` [4] [6] [7], the copy shipped with Windows, used as a fallback [9]
                                                     - `%PROGRAMFILES%\Microsoft Security Client` on older versions of Windows [4]
 
+                                                    Defender platform updates, usually monthly, can remove the block on this process [10].
+                                                    If the process returns after an update, run this script again.
+
                                                     Attempting to use the `Set-MpPreference` cmdlet in PowerShell after disabling the service results in an error.
                                                     Here's an example:
 
@@ -22641,6 +22684,7 @@ actions:
                                                     [7]: https://web.archive.org/web/20240609144111/https://batcmd.com/windows/11/services/windefend/ "Microsoft Defender Antivirus Service - Windows 11 Service - batcmd.com | batcmd.com"
                                                     [8]: https://web.archive.org/web/20240925234238/https://answers.microsoft.com/en-us/windows/forum/all/is-this-the-normal-path-for-msmpengexe/5a369636-b3d0-432e-a16d-609a3ae5867e "Is this the normal path for MsMpEng.exe? - Microsoft Community | answers.microsoft.com"
                                                     [9]: https://web.archive.org/web/20261205180148/https://learn.microsoft.com/en-us/defender-endpoint/microsoft-defender-antivirus-updates "Microsoft Defender Antivirus security intelligence and product updates and support - Microsoft Defender for Endpoint | Microsoft Learn | learn.microsoft.com"
+                                                    [10]: https://web.archive.org/web/20261223084314/https://learn.microsoft.com/en-us/defender-endpoint/msda-updates-previous-versions-technical-upgrade-support "Microsoft Defender Antivirus updates - Previous versions for technical upgrade support - Microsoft Defender for Endpoint | Microsoft Learn | learn.microsoft.com"
                                                 call:
                                                     -
                                                         # Windows 10 (22H2): ❌ `DisableService` | ❌ `DisableServiceInRegistry` | ✅ `DisableServiceInRegistry` with `elevateToTrustedInstaller`
@@ -23410,8 +23454,10 @@ actions:
                                             - Removes the `NisSrv.exe` file
                                             - Blocks execution of the `NisSrv.exe` process
 
-                                            The script disables both the service and its process for persistent disabling.
-                                            Disabling the service alone may be insufficient, as software like **Configuration Manager** can re-enable it [3].
+                                            The script targets both the service and its process, because either one alone may not be enough.
+                                            Software like **Configuration Manager** can re-enable the service [3].
+                                            Defender platform updates, usually monthly, can remove the block on this process [10].
+                                            If the process returns after an update, run this script again.
 
                                             `NisSrv.exe` is the process that provides functionality to this service [2] [6].
                                             It is known as **Microsoft Defender Antivirus Network Realtime Inspection service** [2].
@@ -23435,6 +23481,7 @@ actions:
                                             [6]: https://web.archive.org/web/20240609102213/https://download.microsoft.com/download/6/b/f/6bfff670-47c3-4e45-b01b-64a2610eaefa/mde-urls-commercial.xlsx "Microsoft Defender for Endpoint - Proxy Service URLs (Commercial) | download.microsoft.com"
                                             [7]: https://web.archive.org/web/20241001123101/https://learn.microsoft.com/en-us/defender-endpoint/cloud-protection-microsoft-antivirus-sample-submission "Cloud protection and sample submission at Microsoft Defender Antivirus - Microsoft Defender for Endpoint | Microsoft Learn | learn.microsoft.com"
                                             [8]: https://web.archive.org/web/20241001123116/https://batcmd.com/windows/11/services/wdnissvc/ "Microsoft Defender Antivirus Network Inspection Service - Windows 11 Service - batcmd.com | batcmd.com"
+                                            [10]: https://web.archive.org/web/20261223084314/https://learn.microsoft.com/en-us/defender-endpoint/msda-updates-previous-versions-technical-upgrade-support "Microsoft Defender Antivirus updates - Previous versions for technical upgrade support - Microsoft Defender for Endpoint | Microsoft Learn | learn.microsoft.com"
                                         call:
                                             -
                                                 # Windows 10 (22H2): ❌ `DisableService` | ❌ `DisableServiceInRegistry` | ✅ `DisableServiceInRegistry` with `elevateToTrustedInstaller`
@@ -23480,6 +23527,9 @@ actions:
                                             folder [6].
                                             It may be found on modern versions of Windows [5].
 
+                                            Defender platform updates, usually monthly, can remove the block on this process [7].
+                                            If the process returns after an update, run this script again.
+
                                             ### Overview of default service statuses
 
                                             The availability of this service depends on the installed Defender platform update.
@@ -23497,6 +23547,7 @@ actions:
                                             [4]: https://web.archive.org/web/20240728143822/https://github.com/undergroundwires/privacy.sexy/issues/385 "[Bug]: Defender is not completely disabled · Issue #385 · undergroundwires/privacy.sexy | github.com"
                                             [5]: https://web.archive.org/web/20240724234608/https://techcommunity.microsoft.com/t5/public-sector-blog/december-2023-microsoft-365-us-public-sector-roadmap-newsletter/ba-p/4010161 "December 2023 - Microsoft 365 US Public Sector Roadmap Newsletter - Microsoft Community Hub | techcommunity.microsoft.com"
                                             [6]: https://web.archive.org/web/20240724234556/https://www.file.net/process/mpdefendercoreservice.exe.html "MpDefenderCoreService.exe Windows process - What is it? | file.net"
+                                            [7]: https://web.archive.org/web/20261223084314/https://learn.microsoft.com/en-us/defender-endpoint/msda-updates-previous-versions-technical-upgrade-support "Microsoft Defender Antivirus updates - Previous versions for technical upgrade support - Microsoft Defender for Endpoint | Microsoft Learn | learn.microsoft.com"
                                         call:
                                             # -
                                             #     # ↓ Commented out because it does not work due to permission errors even as TrustedInstaller
@@ -24131,14 +24182,12 @@ actions:
                               This is the case for most users.
                             - The firewall is enabled by default [1] [2] [4] [5].
                               It still operates in the background when turned off [7].
-                              This can compromise privacy.
-                            - Firewall logs detail user behavior [11].
-                              They fall under [Microsoft's privacy policy](https://web.archive.org/web/20231006103250/https://privacy.microsoft.com/en-US/privacystatement).
-                              This allows Microsoft to access and analyze these logs to study your behavior.
+                            - The firewall can write a log to a file on your computer [11].
+                              This logging is off by default (tested on Windows 11 25H2).
 
                             Turning off this firewall may optimize system performance by reducing background tasks [7].
-                            It enhances privacy by preventing the collection of firewall logs [11].
                             However, this could increase security risks by exposing your system to more threats [1] [4] [6] [8].
+                            No privacy gain from turning off the firewall is proven.
 
                             > **Caution**:
                             > Turning off the Defender Firewall **may reduce your security**.
@@ -24168,8 +24217,7 @@ actions:
                                     potentially monitoring network traffic and consuming resources.
                                     These scripts directly disable these components, bypassing standard Windows settings and their limitations.
 
-                                    Disabling these firewall services and drivers can enhance privacy by preventing potential network traffic monitoring by Microsoft.
-                                    Additionally, it may improve system performance by freeing up system resources otherwise consumed by these components.
+                                    Disabling these firewall services and drivers may improve system performance by freeing up system resources otherwise consumed by these components.
 
                                     However, this can pose security risks and disrupt other software.
                                     Defender Firewall blocks unauthorized network access to protect against malicious attacks [2].
@@ -24190,8 +24238,7 @@ actions:
 
                                             This service is a kernel mode driver crucial for inspecting network traffic entering and exiting your computer [1] [2].
 
-                                            Disabling this service can enhance privacy by reducing Microsoft's capability to monitor and analyze your network traffic.
-                                            It also improves system performance by decreasing background resource consumption.
+                                            Disabling this service may improve system performance by decreasing background resource consumption.
 
                                             The driver is identified by the file `mpsdrv.sys` [1] [2] [3].
                                             This file is a component of **Microsoft Protection Service** [3].
@@ -24261,8 +24308,7 @@ actions:
                                             Beyond firewall functionality, it plays an important role in **Windows Service Hardening** to protect Windows services
                                             [7] [8]. It also enforces **network isolation** in virtualized environments [7] [9].
 
-                                            Disabling this service can enhance privacy by reducing Microsoft's capability to monitor and analyze your network traffic.
-                                            It also improves system performance by decreasing background resource consumption.
+                                            Disabling this service may improve system performance by decreasing background resource consumption.
                                             However, it may expose the system to substantial security threats [10].
                                             This risk is partly mitigated by boot-time filters that are triggered to protect the computer during startup or when the
                                             firewall service stops unexpectedly [2].
@@ -29882,6 +29928,10 @@ actions:
                                     > **Caution**: Uninstalling "Windows Security" app can expose your system to threats and limit your ability to configure
                                     > security settings. It should only be done with a full understanding of the consequences.
 
+                                    > **Caution**: On Windows 10, this script removes the app only for the account that runs it, but also renames the app's
+                                    > files, which all accounts on this computer share. The app may then stop working for other accounts too. Reverting the
+                                    > script restores the files.
+
                                     ### Overview of default preinstallation
 
                                     `Microsoft.Windows.SecHealthUI`:
@@ -33630,6 +33680,13 @@ actions:
 
                     Uninstalling unused or unwanted apps contributes to privacy by reducing potential data collection points and minimizing your digital footprint.
 
+                    > **Caution:**
+                    > - Most of these scripts remove an app only for the account that runs them [5]. Other existing accounts on this
+                    >   computer keep it. If you enter the password of another administrator, the script changes that administrator's
+                    >   account, not yours. The files of the app can stay on the disk.
+                    > - Windows deletes the local data of an app together with the app [6]. Reverting tries to install the app again, but
+                    >   it does not bring this data back. Save what you need first.
+
                     ### Technical Details
 
                     The applications are categorized as:
@@ -33675,6 +33732,8 @@ actions:
                     [2]: https://web.archive.org/web/20231003110200/https://learn.microsoft.com/en-us/windows/uwp/monetize/install-the-microsoft-advertising-libraries "Install the Microsoft Advertising SDK - Microsoft Store | Microsoft Learn"
                     [3]: https://web.archive.org/web/20221101231811/https://learn.microsoft.com/en-us/windows/application-management/provisioned-apps-windows-client-os "Get the provisioned apps on Windows client operating system - Windows Application Management | Microsoft Learn"
                     [4]: https://archive.ph/2024.10.29-185028/https://github.com/undergroundwires/privacy.sexy/issues/200 "[BUG]: Microsoft Advertising app removal failure · Issue #200 · undergroundwires/privacy.sexy"
+                    [5]: https://learn.microsoft.com/en-us/powershell/module/appx/remove-appxpackage "Remove-AppxPackage (Appx) | Microsoft Learn | learn.microsoft.com"
+                    [6]: https://web.archive.org/web/20261224151848/https://learn.microsoft.com/en-us/windows/configuration/policy-based-inbox-app-removal/policy-based-inbox-app-removal "Policy-based in-box app removal | Microsoft Learn | learn.microsoft.com"
                 children:
                     # 💡 Good information for development:
                     #   - Find out package name from store ID: https://archive.ph/2023.10.20-135401/https://learn.microsoft.com/en-us/mem/configmgr/protect/deploy-use/find-a-pfn-for-per-app-vpn
@@ -34189,6 +34248,7 @@ actions:
                             If you do not run this script, the app stays installed, and `CTRL` + `Windows` + `Q` opens it [1].
 
                             > **Caution:** Support staff can no longer connect to this computer with Quick Assist, and you cannot use it to help others.
+                            > This script removes the app only for the account that runs it [3]. Other accounts on this computer keep it.
 
                             ### Overview of default preinstallation
 
@@ -34202,6 +34262,7 @@ actions:
 
                             [1]: https://web.archive.org/web/20261130200240/https://learn.microsoft.com/en-us/windows/client-management/client-tools/quick-assist "Use Quick Assist to help users | Microsoft Learn | learn.microsoft.com"
                             [2]: https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/features-on-demand-non-language-fod#quick-assist "Available features on demand | Microsoft Learn | learn.microsoft.com"
+                            [3]: https://learn.microsoft.com/en-us/powershell/module/appx/remove-appxpackage "Remove-AppxPackage (Appx) | Microsoft Learn | learn.microsoft.com"
                         call:
                             function: UninstallStoreApp
                             parameters:
@@ -36171,6 +36232,10 @@ actions:
 
                             > **Caution:** Uninstalling a system app may improve privacy but can also disable critical features and affect system functionality.
 
+                            > **Caution:** Most of these scripts remove the app only for the account that runs them, but also rename the app's files,
+                            > which all accounts on this computer share. The app may then stop working for other accounts too, including features that
+                            > need it, such as sign-in. Reverting the script restores the files.
+
                             ### Excluded System apps
 
                             Some system apps are excluded from removal by privacy.sexy due to their critical role in OS functionality and lack of
@@ -37661,7 +37726,10 @@ actions:
                                     #   Windows 10 (≥ 21H2) : "C:\Users\undergroundwires\AppData\Local\Microsoft\OneDrive\OneDrive.exe" /background (REG_SZ)
                                     #   Windows 11 (≥ 23H2) : "C:\Users\undergroundwires\AppData\Local\Microsoft\OneDrive\OneDrive.exe" /background (REG_SZ)
                                     dataTypeOnRevert: REG_SZ
-                                    dataOnRevert: '"%LOCALAPPDATA%\Microsoft\OneDrive\OneDrive.exe" /background'
+                                    # Evaluated, because cmd expands `%LOCALAPPDATA%` first and an apostrophe in the
+                                    # profile path would end the PowerShell string.
+                                    evaluateDataAsPowerShell: 'true'
+                                    dataOnRevert: '''"'' + $env:LOCALAPPDATA + ''\Microsoft\OneDrive\OneDrive.exe" /background'''
                             -
                                 function: DisableScheduledTask
                                 parameters:
@@ -37791,7 +37859,7 @@ actions:
                                 #   It ensures the system's integrity by verifying the registry path and entries for user shell folders.
                                 #   If any user shell folder is found in OneDrive, a warning is issued, and the script stops to avoid system disruptions.
                                 beforeIteration: |-
-                                    $oneDriveUserFolderPattern = [System.Environment]::ExpandEnvironmentVariables('%USERPROFILE%\OneDrive') + '*'
+                                    $oneDriveUserFolderPattern = "$env:USERPROFILE\OneDrive*"
                                     while ($true) { # Loop to control the execution of the subsequent code
                                         try {
                                             $userShellFoldersRegistryPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders'
@@ -38162,7 +38230,10 @@ actions:
                                 #   Windows 10 (≥ 21H2) : "C:\Users\undergroundwires\OneDrive" (REG_EXPAND_SZ)
                                 #   Windows 11 (≥ 23H2) : "C:\Users\undergroundwires\OneDrive" (REG_EXPAND_SZ)
                                 dataTypeOnRevert: REG_EXPAND_SZ
-                                dataOnRevert: '%USERPROFILE%\OneDrive'
+                                # Evaluated, because cmd expands `%USERPROFILE%` first and an apostrophe in the
+                                # profile path would end the PowerShell string.
+                                evaluateDataAsPowerShell: 'true'
+                                dataOnRevert: 'Join-Path $env:USERPROFILE ''OneDrive'''
             -
                 category: Remove Edge
                 docs: |-
@@ -39094,6 +39165,8 @@ actions:
                     > **Caution:**
                     > Removing Xbox features may prevent some games from working, even if you don't use Xbox Live.
                     > This includes Xbox Game Pass games, games that need Xbox sign-in, and some Windows games that require Xbox components to run.
+                    > The scripts that remove apps do so only for the account that runs them [9]. Other accounts on this computer keep
+                    > the apps, and the files of the apps can stay on the disk.
 
                     [1]: https://web.archive.org/web/20210727081048/https://docs.microsoft.com/en-us/windows/application-management/apps-in-windows-10 "Windows 10 - Apps - Windows Application Management | Microsoft Docs"
                     [2]: https://web.archive.org/web/20221101231811/https://learn.microsoft.com/en-us/windows/application-management/provisioned-apps-windows-client-os "Get the provisioned apps on Windows client operating system - Windows Application Management | Microsoft Learn"
@@ -39103,6 +39176,7 @@ actions:
                     [6]: https://web.archive.org/web/20250131130312/https://www.ftc.gov/news-events/news/press-releases/2023/06/ftc-will-require-microsoft-pay-20-million-over-charges-it-illegally-collected-personal-information "FTC Will Require Microsoft to Pay $20 million over Charges it Illegally Collected Personal Information from Children without Their Parents’ Consent | Federal Trade Commission | www.ftc.gov"
                     [7]: https://web.archive.org/web/20240618181231/https://www.securityweek.com/microsoft-patches-xbox-vulnerability-following-public-disclosure/ "Microsoft Patches Xbox Vulnerability Following Public Disclosure - SecurityWeek | www.securityweek.com"
                     [8]: https://web.archive.org/web/20250131130339/https://support.xbox.com/en-US/help/account-profile/manage-account/optional-data-sharing "Manage settings for optional data sharing on Xbox | Xbox Support | support.xbox.com"
+                    [9]: https://learn.microsoft.com/en-us/powershell/module/appx/remove-appxpackage "Remove-AppxPackage (Appx) | Microsoft Learn | learn.microsoft.com"
                 children:
                     -
                         name: Remove Xbox App
@@ -39252,7 +39326,7 @@ actions:
 
                             - Stopping background processes that run even when not gaming
                             - Reducing system resource usage
-                            - Freeing up memory and disk space used by the overlay and its features
+                            - Freeing up memory used by the overlay and its features
 
                             See also: [Microsoft Store Page](https://web.archive.org/web/20231004144844/https://apps.microsoft.com/store/detail/xbox-game-bar/9NZKPSTSNW4P)
 
@@ -41788,14 +41862,13 @@ functions:
                         }
                         try {
                             Write-Host "Disabling feature: `"$featureName`"."
-                            Disable-WindowsOptionalFeature `
+                            $result = Disable-WindowsOptionalFeature `
                                 -FeatureName "$featureName" `
                                 -Online `
                                 -NoRestart `
                                 -LogLevel ([Microsoft.Dism.Commands.LogLevel]::Errors) `
                                 -WarningAction SilentlyContinue `
-                                -ErrorAction Stop `
-                                | Out-Null
+                                -ErrorAction Stop
                         } catch {
                             if ($stateCreated) {
                                 Remove-Item -LiteralPath $statePath -Force -ErrorAction SilentlyContinue
@@ -41804,6 +41877,9 @@ functions:
                             Exit 1
                         }
                         Write-Output "Successfully disabled the feature `"$featureName`"."
+                        if ($result.RestartNeeded) {
+                            Write-Output 'Restart your computer to finish this change.'
+                        }
                         Exit 0
                     revertCode: |-
                         $featureName = '{{ $featureName }}'
@@ -41839,21 +41915,23 @@ functions:
                         }
                         try {
                             Write-Host "Enabling feature: `"$featureName`"."
-                            Enable-WindowsOptionalFeature `
+                            $result = Enable-WindowsOptionalFeature `
                                 -FeatureName "$featureName" `
                                 -Online `
                                 -All `
                                 -NoRestart `
                                 -LogLevel ([Microsoft.Dism.Commands.LogLevel]::Errors) `
                                 -WarningAction SilentlyContinue `
-                                -ErrorAction Stop `
-                                | Out-Null
+                                -ErrorAction Stop
                         } catch {
                             Write-Error "Failed to enable feature `"$featureName`": $($_.Exception.Message)"
                             Exit 1
                         }
                         Remove-Item -LiteralPath $statePath -Force
                         Write-Output "Successfully enabled the feature `"$featureName`"."
+                        if ($result.RestartNeeded) {
+                            Write-Output 'Restart your computer to finish this change.'
+                        }
                         Exit 0
     -
         name: UninstallStoreApp
@@ -41867,7 +41945,7 @@ functions:
                 function: Comment
                 parameters:
                     codeComment: Uninstall '{{ $packageName }}' Store app
-                    revertCodeComment: Reinstall '{{ $packageName }}' if it was previously uninstalled
+                    revertCodeComment: Reinstall '{{ $packageName }}' if Windows still has its files
             -
                 function: RunPowerShellWithWindowsVersionConstraints
                 parameters:
@@ -41944,7 +42022,8 @@ functions:
                         throw "Unable to reinstall the requested package ($packageName). " + `
                             "It appears to no longer be included in this version of Windows. " + `
                             "You may search for it or an alternative in the Microsoft Store or " + `
-                            "consider using an earlier version of Windows where this package was originally provided."
+                            "consider using an earlier version of Windows where this package was originally provided. " + `
+                            "If this app was not installed before you ran the script, or a newer version of it was restored, nothing is missing."
             -
                 function: Comment
                 parameters:
@@ -42939,6 +43018,8 @@ functions:
                 #   A per-user service has one instance per signed-in user (`CDPUserSvc_1a2b3`, `CDPUserSvc_4c5d6`),
                 #   so the query can match more than one. Each match is handled in turn. Treating the matches as
                 #   one service built the registry path from both names joined by a space and changed nothing.
+                #   The name without a suffix (`CDPUserSvc`) is only a template (`Type` 0x60, instances have 0xE0).
+                #   Windows cannot start a template, so the revert does not try it.
                 # Stopping services:
                 #   Some services are not stoppable (i.e. WdFilter) and attempting to stop it:
                 #   - With `sc stop` returns `[SC] ControlService FAILED 1052: The requested control is not valid for this service.`.
@@ -43058,7 +43139,10 @@ functions:
                         }
                         # -- 4. Start if not running (must be enabled first)
                         if ($defaultStartupMode -eq 'Automatic' -or $defaultStartupMode -eq 'Boot' -or $defaultStartupMode -eq 'System') {
-                            if ($service.Status -ne [System.ServiceProcess.ServiceControllerStatus]::Running) {
+                            $isTemplate = ((Get-ItemProperty -LiteralPath $registryKey).Type -band 0xC0) -eq 0x40
+                            if ($isTemplate) {
+                                Write-Host "`"$serviceName`" is a template for per-user services, no need to start it."
+                            } elseif ($service.Status -ne [System.ServiceProcess.ServiceControllerStatus]::Running) {
                                 Write-Host "`"$serviceName`" is not running, trying to start it."
                                 try {
                                     Start-Service -Name $serviceName -ErrorAction Stop
@@ -43183,6 +43267,7 @@ functions:
                     # Marked: refactor-with-variables
                     #   - Implementation of those should share similar code: `DisableService`, `StopService`, `StartService`, `DisableServiceInRegistry`
                     #   - Removing the marker file is same as in script `CreatePlaceholderFile`
+                    #   - All state files are deleted: an interrupted run leaves one behind, and it must not block later starts
                     #   - Get-StateFilePath is same: State file naming must be inconsistent with `StopService`
                     code: |-
                         $serviceName = '{{ $serviceName }}'
@@ -43200,19 +43285,19 @@ functions:
                             }
                             $fileGlob = Get-StateFilePath -BaseName $serviceName -Suffix '*'
                             $files = @(Get-ChildItem -Path "$fileGlob" -ErrorAction SilentlyContinue)
-                            if ($files.Count -gt 0) {
-                                $firstFilePath = $files[0].FullName
+                            foreach ($file in $files) {
+                                $filePath = $file.FullName
                                 try {
-                                    Remove-Item -Path $firstFilePath -Force -ErrorAction Stop
-                                    Write-Host 'The service is expected to be started.'
+                                    Remove-Item -Path $filePath -Force -ErrorAction Stop
                                 } catch {
-                                    Write-Warning "Failed to delete the service state file `"$firstFilePath`": $_"
+                                    Write-Warning "Failed to delete the service state file `"$filePath`": $_"
                                 }
                             }
-                            if ($files.Count -ne 1) { # Not the last file requiring restart
+                            if ($files.Count -eq 0) {
                                 Write-Host 'Skipping starting the service: It was not running before.'
                                 exit 0
                             }
+                            Write-Host 'The service is expected to be started.'
                         {{ end }}
                         $service = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
                         if (!$service) {
@@ -43514,7 +43599,9 @@ functions:
             #   leaves in `%TEMP%`, costs the link itself and never the files it points to.
             #   The links are looked for in both listings: with a pattern such as `folder\*`, `Get-ChildItem`
             #   returns what is inside the matched folders and only `Get-Item` returns the matched folders,
-            #   which is where a link at the top of the cleaned folder shows up.
+            #   which is where a link at the top of the cleaned folder shows up. `Get-Item` leaves out hidden
+            #   ones, so with `recurse` it runs once more with `-Force`, only to find hidden links. What it
+            #   finds is not added to the items to process.
             # Locations that cannot be listed:
             #   The profile holds compatibility junctions such as `INetCache\Content.IE5` and `Local Settings`
             #   that deny "list folder" to everyone. Listing stops at them and carries on with the rest. With
@@ -43522,6 +43609,9 @@ functions:
             # Hidden items:
             #   `Get-Item` fails on a hidden file or folder unless `-Force` is given. It is given only when the
             #   path has no wildcard, so `Recent\*` still leaves the hidden `desktop.ini` alone.
+            # Duplicates:
+            #   A `HashSet` removes them. `Select-Object -Unique` compares every path with all earlier ones,
+            #   which takes minutes on a folder with 100,000 files, such as `Windows.old`.
             parameters:
                 elevateToTrustedInstaller: '{{ with $elevateToTrustedInstaller }}true{{ end }}'
                 maximumWindowsVersion: '{{ with $maximumWindowsVersion }}{{ . }}{{ end }}'
@@ -43544,11 +43634,16 @@ functions:
                     if ($deniedCount -gt 0) {
                         Write-Host "Skipping $deniedCount locations that Windows does not allow to be listed."
                     }
-                    $linkPaths = @($foundItems | Where-Object { ($_.Attributes -band 1024) -and $_.LinkType } | ForEach-Object { $_.FullName + '\' })
+                    $linkItems = $foundItems
+                    {{ with $recurse }}
+                        $linkItems += @(Get-Item -Path $expandedPath -Force -ErrorAction SilentlyContinue)
+                    {{ end }}
+                    $linkPaths = @($linkItems | Where-Object { ($_.Attributes -band 1024) -and $_.LinkType } | ForEach-Object { $_.FullName + '\' })
+                    $seenPaths = New-Object 'System.Collections.Generic.HashSet[string]'
                     $foundAbsolutePaths = $foundItems `
                         | ForEach-Object { $_.FullName } `
                         | Where-Object { $foundPath = $_; -not ($linkPaths | Where-Object { $foundPath.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) }) } `
-                        | Select-Object -Unique `
+                        | Where-Object { $seenPaths.Add($_) } `
                         | Sort-Object -Property { $_.Length } -Descending
                     if (!$foundAbsolutePaths) {
                         Write-Host 'Skipping, no items available.'
@@ -43586,11 +43681,16 @@ functions:
                         if ($deniedCount -gt 0) {
                             Write-Host "Skipping $deniedCount locations that Windows does not allow to be listed."
                         }
-                        $linkPaths = @($foundItems | Where-Object { ($_.Attributes -band 1024) -and $_.LinkType } | ForEach-Object { $_.FullName + '\' })
+                        $linkItems = $foundItems
+                        {{ with $recurse }}
+                            $linkItems += @(Get-Item -Path $expandedPath -Force -ErrorAction SilentlyContinue)
+                        {{ end }}
+                        $linkPaths = @($linkItems | Where-Object { ($_.Attributes -band 1024) -and $_.LinkType } | ForEach-Object { $_.FullName + '\' })
+                        $seenPaths = New-Object 'System.Collections.Generic.HashSet[string]'
                         $foundAbsolutePaths = $foundItems `
                             | ForEach-Object { $_.FullName } `
                             | Where-Object { $foundPath = $_; -not ($linkPaths | Where-Object { $foundPath.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) }) } `
-                            | Select-Object -Unique `
+                            | Where-Object { $seenPaths.Add($_) } `
                             | Sort-Object -Property { $_.Length } -Descending
                         if (!$foundAbsolutePaths) {
                             Write-Host 'Skipping, no items available.'
@@ -44081,7 +44181,7 @@ functions:
                         $registryHive = $keyPath.Split('\')[0]
                         $registryPath = "$($registryHive):$($keyPath.Substring($registryHive.Length))"
                         {{ with $replaceSid }}
-                            $userSid = (New-Object System.Security.Principal.NTAccount($env:USERNAME)).Translate([Security.Principal.SecurityIdentifier]).Value
+                            $userSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
                             $registryPath = $registryPath.Replace('$CURRENT_USER_SID', $userSid)
                         {{ end }}
                         if (Test-Path -LiteralPath $registryPath) {
@@ -44100,7 +44200,7 @@ functions:
                             $registryHive = $keyPath.Split('\')[0]
                             $registryPath = "$($registryHive):$($keyPath.Substring($registryHive.Length))"
                             {{ with $replaceSid }}
-                                $userSid = (New-Object System.Security.Principal.NTAccount($env:USERNAME)).Translate([Security.Principal.SecurityIdentifier]).Value
+                                $userSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
                                 $registryPath = $registryPath.Replace('$CURRENT_USER_SID', $userSid)
                             {{ end }}
                             Write-Host "Removing registry key at `"$registryPath`"."
@@ -44164,7 +44264,7 @@ functions:
                         $registryHive = $keyPath.Split('\')[0]
                         $registryPath = "$($registryHive):$($keyPath.Substring($registryHive.Length))"
                         {{ with $replaceSid }}
-                            $userSid = (New-Object System.Security.Principal.NTAccount($env:USERNAME)).Translate([Security.Principal.SecurityIdentifier]).Value
+                            $userSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
                             $registryPath = $registryPath.Replace('$CURRENT_USER_SID', $userSid)
                         {{ end }}
                         Write-Host "Removing registry key at `"$registryPath`"."
@@ -44189,7 +44289,7 @@ functions:
                             $registryHive = $keyPath.Split('\')[0]
                             $registryPath = "$($registryHive):$($keyPath.Substring($registryHive.Length))"
                             {{ with $replaceSid }}
-                                $userSid = (New-Object System.Security.Principal.NTAccount($env:USERNAME)).Translate([Security.Principal.SecurityIdentifier]).Value
+                                $userSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
                                 $registryPath = $registryPath.Replace('$CURRENT_USER_SID', $userSid)
                             {{ end }}
                             Write-Host "Restoring registry key at `"$registryPath`"."
@@ -45222,7 +45322,7 @@ functions:
                                     -Name "$blockingRuleIndexForExecutable" `
                                     -Force `
                                     -ErrorAction Stop
-                                Write-Output "Successfully revoked blocking of `$executableFilename` under rule `"$blockingRuleIndexForExecutable`"."
+                                Write-Output "Successfully revoked blocking of `"$executableFilename`" under rule `"$blockingRuleIndexForExecutable`"."
                             }
                         } catch {
                             Write-Error "Failed to revoke blocking of `"$executableFilename`": $_"
@@ -45264,7 +45364,7 @@ functions:
                                 Write-Output 'Skipping, no action needed: DisallowRun policy is already in place.'
                                 Exit 0
                             }
-                            Write-Output 'Updating DisallowRun policy from unexpected value `"$currentDisallowRunPolicyValue`" to `"1`".'
+                            Write-Output "Updating DisallowRun policy from unexpected value `"$currentDisallowRunPolicyValue`" to `"1`"."
                             Set-ItemProperty `
                                 -Path "$fileExplorerDisallowRunRegistryPath" `
                                 -Name 'DisallowRun' `
@@ -46960,6 +47060,8 @@ functions:
                             Write-Host 'No items were processed. The operation had no effect.'
                         } elseif ($global:fail -eq $totalItems) {
                             throw "Operation failed. All $global:fail items could not be processed."
+                        } elseif ($global:fail) {
+                            throw "Only partly done. $global:fail of $totalItems items could not be processed."
                         } elseif ($global:ok) {
                             Write-Host "Successfully processed $global:ok item(s)."
                         }
@@ -47130,6 +47232,8 @@ functions:
                 #   changes nothing. The setting is read back, and if it did not move the script says so instead of
                 #   "Successfully set". Only booleans and numbers are compared: `Get-MpPreference` returns a number
                 #   for names such as `Broad`, which cannot be compared with the name.
+                #   `Get-MpPreference` does not list every setting, e.g. `DisableIntrusionPreventionSystem` is missing on
+                #   Windows 11 25H2. Then there is nothing to compare, and the script says that it cannot confirm the result.
                 code: |-
                     $propertyName = '{{ $property }}'
                     $value = {{ $value }}
@@ -47151,6 +47255,10 @@ functions:
                         Invoke-Expression "$($command.Name) -Force -$propertyName `$value -ErrorAction Stop"
                         $valueAfter = (Get-MpPreference -ErrorAction Ignore).$propertyName
                         $isComparable = ($value -is [bool]) -or ("$value" -match '^\d+$')
+                        if ($isComparable -and ($null -eq $valueAfter)) {
+                            Write-Warning "Windows accepted the command for `"$propertyName`" but does not report this setting, so the result cannot be confirmed."
+                            exit 0
+                        }
                         if ($isComparable -and ($null -ne $valueAfter) -and ("$valueAfter" -eq "$valueBefore") -and (-not ($valueAfter -eq $value))) {
                             Write-Warning "`"$propertyName`" is still `"$valueAfter`": Windows accepted the command without applying it. Tamper Protection blocks this setting. Turn it off in Windows Security (Virus and threat protection settings), then run this again."
                             exit 0
