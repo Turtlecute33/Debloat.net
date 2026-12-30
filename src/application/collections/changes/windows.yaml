@@ -781,7 +781,6 @@ changes:
       - name: Enable HTTPS-Only Mode in Firefox (warns before opening sites without HTTPS)
         recommend: strict
       - name: Enable Firefox tracking protection in all windows (may break some websites)
-        recommend: strict
       - name: Enable Global Privacy Control in Firefox
         recommend: standard
       - name: Disable WebRTC exposure of your other network addresses in Firefox (may break some video calls)
@@ -846,6 +845,8 @@ changes:
         reason: It targets a task list from Windows XP, and no effect on Windows 10 or 11 has been shown.
       - name: Disable "Publish to Web" option for files and folders
         reason: It targets a task list from Windows XP, and no effect on Windows 10 or 11 has been shown.
+      - name: Disable indexing of encrypted items
+        reason: Windows already does this by default, and changing the setting rebuilds the search index.
     levelChanged:
       - name: Disable personal cloud content search in taskbar
         from: standard

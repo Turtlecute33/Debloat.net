@@ -2090,11 +2090,11 @@ actions:
                             This script turns on the `DisableTelemetry` policy of Firefox, which stops the browser from sending usage data to
                             Mozilla [1].
 
-                            > **Caution**: Websites can no longer connect to serial devices, such as microcontroller boards (Firefox 151 or
-                            > later) [2]. To allow it again in Firefox 152 or later, set `dom.webserial.enabled` to `true` in `about:config`.
-
-                            While a policy is set, Firefox no longer turns on *DNS over HTTPS* by itself, which it does in some countries [4].
-                            If you want encrypted DNS lookups, choose a protection level in the DNS over HTTPS section of the Firefox settings.
+                            > **Caution**:
+                            > - Websites can no longer connect to serial devices, such as microcontroller boards (Firefox 151 or later) [2].
+                            >   To allow it again in Firefox 152 or later, set `dom.webserial.enabled` to `true` in `about:config`.
+                            > - Firefox no longer turns on *DNS over HTTPS* by itself, which it does in some countries [4]. If you want
+                            >   encrypted DNS lookups, choose a protection level in the DNS over HTTPS section of the Firefox settings.
 
                             If other Firefox policies are set in `/Library/Preferences/org.mozilla.firefox.plist`, reverting keeps policy
                             support turned on, because Firefox ignores all of them otherwise [3].
@@ -2234,9 +2234,8 @@ actions:
                                     Firefox resets this preference at startup in its Standard mode, so the script also switches Enhanced
                                     Tracking Protection to Custom [6].
 
-                                    > **Caution:** If you use the Strict mode of Enhanced Tracking Protection, do not run this script. Strict
-                                    > already blocks this content in all windows, and Custom does not get changes that Mozilla later makes
-                                    > to Strict [6].
+                                    Profiles that use the Strict mode stay in Strict, which already blocks this content in all windows. Custom
+                                    would not get changes that Mozilla later makes to Strict [6].
 
                                     > **Caution:** Some websites may not load fully [4]. Embedded posts from X and TikTok, and Disqus comments,
                                     > can be replaced by a placeholder that you must click to load [5]. The shield icon in the address bar turns
@@ -2261,6 +2260,7 @@ actions:
                                         parameters:
                                             prefName: browser.contentblocking.category
                                             jsonValue: '\"custom\"' # Escaped, because `AddFirefoxPrefs` places it inside double quotes
+                                            keptJsonValue: '\"strict\"'
                             -
                                 name: Enable Firefox anti-fingerprinting (may break some websites)
                                 # Not part of a preset: Mozilla does not advise it for most users, and it breaks common websites.
@@ -2548,7 +2548,7 @@ actions:
                             address bar suggestions* turns them off.
 
                             Suggestions from your bookmarks, history and open tabs stay. What you type can still go to your
-                            search engine, which *Disable Firefox search suggestions* turns off.
+                            search engine, which *Disable Firefox search suggestions (removes search suggestions in the address bar)* turns off.
 
                             If you do not run this script, Firefox can send what you type to Mozilla where online suggestions
                             are available.
@@ -2803,7 +2803,7 @@ actions:
                 children:
                     -
                         name: Enable encrypted DNS lookups in Brave (other policies turn them off)
-                        recommend: standard # Restores what Brave does without policies
+                        recommend: standard # Restores the default of Brave on a home computer without policies
                         docs: |-
                             This script lets Brave encrypt DNS lookups while other policies are set.
 
@@ -2826,6 +2826,7 @@ actions:
                             > - You can no longer change the setting *Use secure DNS* in Brave. Other policies lock it too.
                             > - If you set Brave to use only encrypted lookups, it can now fall back to normal ones. To keep your stricter
                             >   setting, do not set any Brave policies.
+                            > - If you turned *Use secure DNS* off yourself, this script turns it on again.
 
                             If you revert this script while other Brave policies are set, Brave stops encrypting lookups again.
 
@@ -7133,6 +7134,8 @@ functions:
         parameters:
             - name: prefName
             - name: jsonValue # JSON literal written as the value, such as `true`, `false` or `5`.
+            - name: keptJsonValue # Profiles that already have this value are left as they are.
+              optional: true
         call:
             function: RunAsTargetUser
             parameters:
@@ -7140,6 +7143,7 @@ functions:
                     firefox_pref_name='{{ $prefName }}'
                     firefox_pref_prefix="user_pref(\"$firefox_pref_name\","
                     firefox_pref_line="user_pref(\"$firefox_pref_name\", {{ $jsonValue }});"
+                    firefox_kept_line="user_pref(\"$firefox_pref_name\", {{ with $keptJsonValue }}{{ . }}{{ end }});"
                     firefox_profiles_dir="$target_home/Library/Application Support/Firefox/Profiles"
                     read_firefox_pref_lines() {
                         if [ -f "$1" ]; then
@@ -7161,6 +7165,14 @@ functions:
                         firefox_user_js="$firefox_profile/user.js"
                         if [ "$(read_firefox_pref_lines "$firefox_user_js")" = "$firefox_pref_line" ]; then
                             echo "Skipping, \"$firefox_pref_name\" is already set in \"$firefox_user_js\"."
+                            continue
+                        fi
+                        firefox_active_line="$(read_firefox_pref_lines "$firefox_user_js" | tail -n 1)"
+                        if [ -z "$firefox_active_line" ]; then
+                            firefox_active_line="$(read_firefox_pref_lines "$firefox_profile/prefs.js" | tail -n 1)"
+                        fi
+                        if [ "$firefox_active_line" = "$firefox_kept_line" ]; then
+                            echo "Skipping, \"$firefox_profile\" keeps its own value of \"$firefox_pref_name\"."
                             continue
                         fi
                         firefox_state_id="$(printf '%s\0%s' "$firefox_profile" "$firefox_pref_name" | shasum -a 256 | awk '{ print $1 }')"

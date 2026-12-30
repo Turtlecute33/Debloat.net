@@ -896,7 +896,9 @@ const GONE_APPS = [
 
 function renderBloatwareGuide(collection) {
   const bloatware = findCategory(collection, ['Remove bloatware']);
-  const allApps = collectScripts(findOptInCategory(collection, ['Remove bloatware', 'Remove Windows apps']));
+  /* The category also has a script that only stops an app from being installed. */
+  const allApps = collectScripts(findOptInCategory(collection, ['Remove bloatware', 'Remove Windows apps']))
+    .filter((script) => script.name.startsWith('Remove '));
   const [systemApps, storeApps] = ['Remove system apps', 'Remove Microsoft Store apps']
     .map((name) => collectScripts(findCategory(collection, ['Remove bloatware', 'Remove Windows apps', name])));
   const oneDrive = findOptInCategory(collection, ['Remove bloatware', 'Remove OneDrive']);

@@ -20,13 +20,14 @@ If you ran an older version, check these:
 - Chrome, Edge and Brave stop encrypting DNS lookups as soon as any policy is set, even if you chose a DNS
   provider in their settings. Most scripts for these browsers set policies, and both presets include some.
   The new "Enable encrypted DNS lookups in ..." scripts (Standard) turn the encryption back on. Run the
-  preset again, or only these scripts.
+  preset again, or only these scripts. Firefox no longer turns encrypted lookups on by itself while a policy
+  is set (Windows, macOS). If you want them, choose a level under DNS over HTTPS in its settings.
 - "Clear Firefox crash reports" (macOS, Linux) also deleted your choice not to send crash reports. Check it
   in the Firefox settings.
 - "Disable Firefox telemetry" (macOS): a revert turned off every other Firefox policy on the Mac. If you
   have policies of your own, check that Firefox still applies them.
 - "Enable Firefox tracking protection in all windows" (macOS, Linux) had no effect in the Standard mode of
-  Firefox. Run it again. Do not run it if you use the Strict mode, which protects more.
+  Firefox. Run it again. It leaves profiles in the Strict mode, which protects more, as they are.
 - "Remove `apport` package", "Remove `whoopsie` package" and the other scripts that remove an `apt` package
   (Linux): a revert did not bring back packages that `apt` removed along with it, such as `ubuntu-server`.
   Install those yourself if you need them.
@@ -53,7 +54,7 @@ The site:
 
 Presets:
 
-- 16 Windows scripts, 2 macOS scripts and 2 Linux scripts are no longer in a preset, because their effect is
+- 17 Windows scripts, 2 macOS scripts and 2 Linux scripts are no longer in a preset, because their effect is
   not proven, the feature is gone, or they can delete data. Among them are "Disable Bing search in start
   menu", "Disable web search in search bar", "Disable text and handwriting data collection", "Disable
   Microsoft Office client telemetry", "Disable participation in Nvidia telemetry" and "Disable GNOME recent
@@ -71,8 +72,9 @@ New scripts for Windows:
   prompt and sign-in suggestions (Strict). "Minimize Chrome feature experiments" is opt-in.
 - Brave: News and Talk (Strict).
 - Firefox and Thunderbird: Global Privacy Control and Thunderbird telemetry (Standard), search suggestions,
-  HTTPS-Only Mode, tracking protection, WebRTC addresses, page preloading, Thunderbird donation notices and
-  its start page (Strict). "Disable Firefox remote feature changes between updates" is opt-in.
+  HTTPS-Only Mode, WebRTC addresses, page preloading, Thunderbird donation notices and its start page
+  (Strict). Opt-in: tracking protection in all windows, and "Disable Firefox remote feature changes between
+  updates".
 - Windows: online fonts, automatic sign-in after restarts, remote app installation, cloud files in File
   Explorer, Windows Script Host, the WebDAV client, and two Defender rules against vulnerable drivers and WMI
   persistence (Strict). Opt-in: the Secure Boot report, the thumbnail cache, the network list on the sign-in
@@ -86,8 +88,10 @@ New scripts for more than one system:
 - Windows, macOS and Linux: the usage data of GitHub CLI, Vercel, Cloudflare Wrangler, Expo, Supabase, AWS
   CDK, Cypress, Streamlit, Anaconda and PlatformIO (Standard), of Gradio (Strict) and of Claude Code
   (opt-in, because it also turns off some features).
-- macOS: fastlane and Firefox recommendations (Standard); Office features that analyze your content, local
-  folders first in Office, Visual Studio Code AI features and Firefox page preloading (Strict).
+- macOS: fastlane, Visual Studio Code and Thunderbird telemetry, and Firefox recommendations (Standard);
+  Office features that analyze your content, local folders first in Office, Visual Studio Code AI features
+  and Firefox page preloading (Strict). "Disable Firefox remote feature changes between updates" is opt-in.
+  The Visual Studio Code scripts remove comments from `settings.json` and keep a copy of the original.
 - Linux: Homebrew, Google Meet logs and Chrome surveys (Standard); GNOME donation reminders, GNOME Software
   reviews, KRunner history, Thunderbird notices, Brave News and Talk, and more Chrome and Visual Studio Code
   settings (Strict). Opt-in: KDE clipboard and document history, GNOME screen time history, the computer

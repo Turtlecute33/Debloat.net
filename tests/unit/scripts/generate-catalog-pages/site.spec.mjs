@@ -251,11 +251,13 @@ describe('generate-catalog-pages', () => {
       ].map((element) => element.textContent);
       const text = document.querySelector('main').textContent;
       const apps = collectScripts(findCategory(windows, ['Remove bloatware', 'Remove Windows apps']))
+        .filter((script) => script.name.startsWith('Remove ')) // The others do not remove an app
         .map((script) => getAppName(script.name).replace(/ \([^)]*\)$/, ''));
       expect(names).to.have.length.greaterThan(0);
       expect(findDuplicates(names)).to.deep.equal([]);
       expect(apps).to.have.length.greaterThan(0);
       expect(apps.filter((app) => !text.includes(app))).to.deep.equal([]);
+      expect(names.filter((name) => name.startsWith('automatic '))).to.deep.equal([]);
     });
   });
 

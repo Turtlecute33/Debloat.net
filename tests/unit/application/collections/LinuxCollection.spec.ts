@@ -378,6 +378,27 @@ describe('Linux collection', { timeout: 60_000 /* Python starts slowly on some C
       expect(remaining).to.deep.equal([]);
     });
 
+    it.skipIf(!python)('keeps the Strict mode of tracking protection', () => {
+      const scriptName = 'Enable Firefox tracking protection in all windows (may break some websites)';
+      const category = 'user_pref("browser.contentblocking.category", ';
+      const strictProfile = '.mozilla/firefox/abcd1234.strict';
+      const standardProfile = '.mozilla/firefox/efgh5678.standard';
+      writeHomeFile(join(strictProfile, 'prefs.js'), `${category}"strict");\n`);
+      writeHomeFile(join(standardProfile, 'prefs.js'), `${category}"standard");\n`);
+      const readUserJs = (profile: string) => readFileSync(getHomePath(profile, 'user.js'), 'utf-8');
+
+      apply(scriptName);
+      const strictUserJs = readUserJs(strictProfile);
+      const standardUserJs = readUserJs(standardProfile);
+      revert(scriptName);
+
+      expect(strictUserJs).to.not.include(category);
+      expect(standardUserJs).to.include(`${category}"custom");`);
+      expect(existsSync(getHomePath(strictProfile, 'user.js'))).to.equal(false);
+      expect(existsSync(getHomePath(standardProfile, 'user.js'))).to.equal(false);
+      expect(readFileSync(getHomePath(strictProfile, 'prefs.js'), 'utf-8')).to.equal(`${category}"strict");\n`);
+    });
+
     it.skipIf(!python)('can be reverted again when Firefox was open during the revert', () => {
       // Firefox writes its preferences when it closes, so the first revert was lost for good.
       const scriptName = 'Enable Global Privacy Control in Firefox';

@@ -7651,7 +7651,7 @@ actions:
                             #   PreventIndexingUncachedExchangeFolders, PreventIndexOnBattery, AutoIndexSharedFolders
                             -
                                 name: Disable indexing of encrypted items
-                                recommend: standard
+                                # No recommendation: it only locks the default of Windows, and changing it rebuilds the search index.
                                 docs: |-
                                     Windows does not index encrypted files by default [1].
                                     This script enforces that choice, so for most people it only locks the default.
@@ -7850,8 +7850,8 @@ actions:
                                     registry key [1] [2] [3].
 
                                     Guides describe this value for Windows 10 before version 2004 [1] [2] [4]. Current Windows 11 search components
-                                    still contain it, but *Disable Bing search and recent search suggestions* sets the value usually recommended
-                                    for the older search box of Windows 11. For the new search in 26H2, use *Disable web results in Windows Search*.
+                                    still contain it, but *Disable Bing search and recent search suggestions (hides recent searches
+                                    in File Explorer)* sets the value usually recommended for the older search box of Windows 11. For the new search in 26H2, use *Disable web results in Windows Search*.
 
                                     [1]: https://web.archive.org/web/20240120182931/https://www.windowslatest.com/2020/10/04/disable-bing-in-windows-search/ "How to disable Bing search in the Windows 10 Start menu | www.windowslatest.com"
                                     [2]: https://web.archive.org/web/20240120135454/https://www.winhelponline.com/blog/disable-web-results-windows-10-start-menu/ "How to Disable Web Search in Windows 10 Start menu | Winhelponline | www.winhelponline.com"
@@ -7873,7 +7873,7 @@ actions:
                                 docs: |-
                                     This script sets an older policy against web search in Windows Desktop Search [1] [2] [3]. It has no proven effect on
                                     supported Windows versions. Use *Disable web results in Windows Search* first. For Windows 10 or the older search box
-                                    of Windows 11, see also *Disable Bing search and recent search suggestions*.
+                                    of Windows 11, see also *Disable Bing search and recent search suggestions (hides recent searches in File Explorer)*.
 
                                     With this policy, searches made from the desktop are meant to be restricted to local content, omitting
                                     results from the web [1] [2] [3].
@@ -11510,7 +11510,7 @@ actions:
                         children:
                             -
                                 name: Enable encrypted DNS lookups in Edge (other policies turn them off)
-                                recommend: standard # Restores what Edge does without policies
+                                recommend: standard # Restores the default of Edge on a home computer without policies
                                 docs: |-
                                     This script lets Edge encrypt DNS lookups while other policies are set.
 
@@ -11532,6 +11532,9 @@ actions:
                                     > - You can no longer change the setting *Use secure DNS* in Edge. Other policies lock it too.
                                     > - If you set Edge to use only encrypted lookups, it can now fall back to normal ones. To keep your stricter
                                     >   setting, do not set any Edge policies.
+                                    > - If you turned *Use secure DNS* off yourself, this script turns it on again.
+                                    > - Chromium, on which Edge is built, normally keeps encrypted lookups off if Windows parental controls filter websites, or if the
+                                    >   computer is joined to a work domain. This script overrides that, so do not use it there.
 
                                     If you revert this script while other Edge policies are set, Edge stops encrypting lookups again.
 
@@ -13995,7 +13998,7 @@ actions:
                         children:
                             -
                                 name: Enable encrypted DNS lookups in Chrome (other policies turn them off)
-                                recommend: standard # Restores what Chrome does without policies
+                                recommend: standard # Restores the default of Chrome on a home computer without policies
                                 docs: |-
                                     This script lets Chrome encrypt DNS lookups while other policies are set.
 
@@ -14018,6 +14021,9 @@ actions:
                                     > - You can no longer change the setting *Use secure DNS* in Chrome. Other policies lock it too.
                                     > - If you set Chrome to use only encrypted lookups, it can now fall back to normal ones. To keep your stricter
                                     >   setting, do not set any Chrome policies.
+                                    > - If you turned *Use secure DNS* off yourself, this script turns it on again.
+                                    > - Chrome normally keeps encrypted lookups off if Windows parental controls filter websites, or if the
+                                    >   computer is joined to a work domain. This script overrides that, so do not use it there.
 
                                     If you revert this script while other Chrome policies are set, Chrome stops encrypting lookups again.
 
@@ -14635,7 +14641,7 @@ actions:
                         children:
                             -
                                 name: Enable encrypted DNS lookups in Brave (other policies turn them off)
-                                recommend: standard # Restores what Brave does without policies
+                                recommend: standard # Restores the default of Brave on a home computer without policies
                                 docs: |-
                                     This script lets Brave encrypt DNS lookups while other policies are set.
 
@@ -14658,6 +14664,9 @@ actions:
                                     > - You can no longer change the setting *Use secure DNS* in Brave. Other policies lock it too.
                                     > - If you set Brave to use only encrypted lookups, it can now fall back to normal ones. To keep your stricter
                                     >   setting, do not set any Brave policies.
+                                    > - If you turned *Use secure DNS* off yourself, this script turns it on again.
+                                    > - Chromium, on which Brave is built, normally keeps encrypted lookups off if Windows parental controls filter websites, or if the
+                                    >   computer is joined to a work domain. This script overrides that, so do not use it there.
 
                                     If you revert this script while other Brave policies are set, Brave stops encrypting lookups again.
 
@@ -14942,6 +14951,8 @@ actions:
                                     > - Firefox will show on its settings page that the browser is managed by your organization.
                                     > - Websites can no longer connect to serial devices, such as microcontroller boards (Firefox 151 or later) [5].
                                     >   To allow it again in Firefox 152 or later, set `dom.webserial.enabled` to `true` in `about:config`.
+                                    > - Firefox no longer turns on *DNS over HTTPS* by itself, which it does in some countries. If you want encrypted DNS
+                                    >   lookups, choose a protection level in the DNS over HTTPS section of the Firefox settings.
 
                                     [1]: https://web.archive.org/web/20231201223153/https://firefox-source-docs.mozilla.org/toolkit/mozapps/defaultagent/default-browser-agent/index.html "Default Browser Agent | Firefox Source Docs documentation | firefox-source-docs.mozilla.org"
                                     [2]: https://web.archive.org/web/20240313164703/https://blog.mozilla.org/data/2020/03/16/understanding-default-browser-trends/ "Understanding default browser trends – Data@Mozilla | blog.mozilla.org"
@@ -15011,6 +15022,8 @@ actions:
                                     > - You can no longer change the data collection settings in Firefox, and the `about:telemetry` page is blocked.
                                     > - Websites can no longer connect to serial devices, such as microcontroller boards (Firefox 151 or later) [2].
                                     >   To allow it again in Firefox 152 or later, set `dom.webserial.enabled` to `true` in `about:config`.
+                                    > - Firefox no longer turns on *DNS over HTTPS* by itself, which it does in some countries. If you want encrypted DNS
+                                    >   lookups, choose a protection level in the DNS over HTTPS section of the Firefox settings.
 
                                     [1]: https://web.archive.org/web/20240529061535/https://github.com/privacysexy-forks/policy-templates#disabletelemetry "privacysexy-forks/policy-templates: Policy Templates for Firefox | github.com/privacysexy-forks"
                                     [2]: https://web.archive.org/web/20261219053632/https://firefox-admin-docs.mozilla.org/reference/policies/defaultserialguardsetting/ "DefaultSerialGuardSetting | Firefox for Enterprise | firefox-admin-docs.mozilla.org"
@@ -15038,6 +15051,8 @@ actions:
                                     > - Firefox will show on its settings page that the browser is managed by your organization.
                                     > - Websites can no longer connect to serial devices, such as microcontroller boards (Firefox 151 or later) [3].
                                     >   To allow it again in Firefox 152 or later, set `dom.webserial.enabled` to `true` in `about:config`.
+                                    > - Firefox no longer turns on *DNS over HTTPS* by itself, which it does in some countries. If you want encrypted DNS
+                                    >   lookups, choose a protection level in the DNS over HTTPS section of the Firefox settings.
 
                                     If you do not run this script, Firefox can take part in studies while *Allow Firefox to run feature studies* is on in its
                                     settings [1].
@@ -15074,6 +15089,8 @@ actions:
                                     >   you use it.
                                     > - Websites can no longer connect to serial devices, such as microcontroller boards (Firefox 151 or later) [5]. To allow it
                                     >   again in Firefox 152 or later, set `dom.webserial.enabled` to `true` in `about:config`.
+                                    > - Firefox no longer turns on *DNS over HTTPS* by itself, which it does in some countries. If you want encrypted DNS
+                                    >   lookups, choose a protection level in the DNS over HTTPS section of the Firefox settings.
 
                                     If you do not run this script, Mozilla can change features in your Firefox between updates.
 
@@ -15110,6 +15127,8 @@ actions:
                                     > - Firefox will show on its settings page that the browser is managed by your organization.
                                     > - Websites can no longer connect to serial devices, such as microcontroller boards (Firefox 151 or later) [3].
                                     >   To allow it again in Firefox 152 or later, set `dom.webserial.enabled` to `true` in `about:config`.
+                                    > - Firefox no longer turns on *DNS over HTTPS* by itself, which it does in some countries. If you want encrypted DNS
+                                    >   lookups, choose a protection level in the DNS over HTTPS section of the Firefox settings.
 
                                     If you do not run this script, Firefox can show sponsored content on these pages.
 
@@ -15167,6 +15186,8 @@ actions:
                                     >   address bar too [4] [5].
                                     > - Websites can no longer connect to serial devices, such as microcontroller boards (Firefox 151 or later) [3].
                                     >   To allow it again in Firefox 152 or later, set `dom.webserial.enabled` to `true` in `about:config`.
+                                    > - Firefox no longer turns on *DNS over HTTPS* by itself, which it does in some countries. If you want encrypted DNS
+                                    >   lookups, choose a protection level in the DNS over HTTPS section of the Firefox settings.
 
                                     If you do not run this script, Firefox can show sponsored suggestions in regions where they are available [1].
 
@@ -15215,6 +15236,8 @@ actions:
                                     > - Firefox no longer shows live stock, sports and flight results in the address bar.
                                     > - Websites can no longer connect to serial devices, such as microcontroller boards (Firefox 151 or later) [4].
                                     >   To allow it again in Firefox 152 or later, set `dom.webserial.enabled` to `true` in `about:config`.
+                                    > - Firefox no longer turns on *DNS over HTTPS* by itself, which it does in some countries. If you want encrypted DNS
+                                    >   lookups, choose a protection level in the DNS over HTTPS section of the Firefox settings.
 
                                     If you do not run this script, Firefox can get these suggestions in versions and regions where they are available [1].
 
@@ -15257,7 +15280,7 @@ actions:
                                     change.
 
                                     Suggestions from your history, bookmarks and open tabs stay. Suggestions that come from Mozilla are not part of this policy [1].
-                                    *Disable Firefox online address bar suggestions* covers those that Firefox requests while you type.
+                                    *Disable Firefox online address bar suggestions (removes live stock, sports and flight results)* covers those that Firefox requests while you type.
 
                                     > **Caution**:
                                     > - Firefox will show on its settings page that the browser is managed by your organization.
@@ -15265,6 +15288,8 @@ actions:
                                     > - This locks the setting, so you cannot turn it on again in Firefox unless you revert this script [1].
                                     > - Websites can no longer connect to serial devices, such as microcontroller boards (Firefox 151 or later) [3]. To allow it
                                     >   again in Firefox 152 or later, set `dom.webserial.enabled` to `true` in `about:config`.
+                                    > - Firefox no longer turns on *DNS over HTTPS* by itself, which it does in some countries. If you want encrypted DNS
+                                    >   lookups, choose a protection level in the DNS over HTTPS section of the Firefox settings.
 
                                     If you do not run this script, your search engine receives what you type, even if you never start the search.
 
@@ -15311,6 +15336,8 @@ actions:
                                     >   `policies.json` file [9], Firefox ignores those until you revert this script.
                                     > - Websites can no longer connect to serial devices, such as microcontroller boards (Firefox 151 or later) [7]. To allow it
                                     >   again in Firefox 152 or later, set `dom.webserial.enabled` to `true` in `about:config`.
+                                    > - Firefox no longer turns on *DNS over HTTPS* by itself, which it does in some countries. If you want encrypted DNS
+                                    >   lookups, choose a protection level in the DNS over HTTPS section of the Firefox settings.
 
                                     If you do not run this script, Firefox contacts some websites before you open them.
 
@@ -15375,6 +15402,8 @@ actions:
                                     >   `policies.json` file [7], Firefox ignores those until you revert this script.
                                     > - Websites can no longer connect to serial devices, such as microcontroller boards (Firefox 151 or later) [5]. To allow it
                                     >   again in Firefox 152 or later, set `dom.webserial.enabled` to `true` in `about:config`.
+                                    > - Firefox no longer turns on *DNS over HTTPS* by itself, which it does in some countries. If you want encrypted DNS
+                                    >   lookups, choose a protection level in the DNS over HTTPS section of the Firefox settings.
 
                                     If you do not run this script, Firefox sends this signal only in private windows [6].
 
@@ -15402,7 +15431,7 @@ actions:
                                             keyPath: HKLM\SOFTWARE\Policies\Mozilla\Firefox\Preferences
                             -
                                 name: Enable Firefox tracking protection in all windows (may break some websites)
-                                recommend: strict
+                                # No recommendation: the policy moves people who use the Strict mode to Custom, which protects them less.
                                 docs: |-
                                     This script makes Firefox block known trackers in all windows.
 
@@ -15426,6 +15455,8 @@ actions:
                                     >   placeholder that you must click to load [3]. The shield icon in the address bar turns the protection off for a single website [1].
                                     > - Websites can no longer connect to serial devices, such as microcontroller boards (Firefox 151 or later) [4]. To allow it
                                     >   again in Firefox 152 or later, set `dom.webserial.enabled` to `true` in `about:config`.
+                                    > - Firefox no longer turns on *DNS over HTTPS* by itself, which it does in some countries. If you want encrypted DNS
+                                    >   lookups, choose a protection level in the DNS over HTTPS section of the Firefox settings.
 
                                     If you do not run this script, Firefox blocks tracking content only in private windows [2].
 
@@ -15472,6 +15503,8 @@ actions:
                                     >   without a warning, because the mode leaves out local IP addresses [2].
                                     > - Websites can no longer connect to serial devices, such as microcontroller boards (Firefox 151 or later) [3]. To allow it
                                     >   again in Firefox 152 or later, set `dom.webserial.enabled` to `true` in `about:config`.
+                                    > - Firefox no longer turns on *DNS over HTTPS* by itself, which it does in some countries. If you want encrypted DNS
+                                    >   lookups, choose a protection level in the DNS over HTTPS section of the Firefox settings.
 
                                     If you do not run this script, the mode is off [2], and Firefox can open pages without encryption and without asking you.
 
@@ -15513,6 +15546,8 @@ actions:
                                     >   `policies.json` file [6], Firefox ignores those until you revert this script.
                                     > - Websites can no longer connect to serial devices, such as microcontroller boards (Firefox 151 or later) [5]. To allow it
                                     >   again in Firefox 152 or later, set `dom.webserial.enabled` to `true` in `about:config`.
+                                    > - Firefox no longer turns on *DNS over HTTPS* by itself, which it does in some countries. If you want encrypted DNS
+                                    >   lookups, choose a protection level in the DNS over HTTPS section of the Firefox settings.
 
                                     If you do not run this script, websites that can use your camera or microphone can also learn the addresses of your other
                                     network connections [2].
@@ -15562,6 +15597,8 @@ actions:
                                     > - Websites can no longer use the speech recognition of Firefox for voice typing and live captions [2].
                                     > - Websites can no longer connect to serial devices, such as microcontroller boards (Firefox 151 or later) [4].
                                     >   To allow it again in Firefox 152 or later, set `dom.webserial.enabled` to `true` in `about:config`.
+                                    > - Firefox no longer turns on *DNS over HTTPS* by itself, which it does in some countries. If you want encrypted DNS
+                                    >   lookups, choose a protection level in the DNS over HTTPS section of the Firefox settings.
 
                                     If you do not run this script, these features are available, and you can block them in the settings of Firefox [2].
 
