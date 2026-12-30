@@ -1,4 +1,4 @@
-# Temporary: finds out why the preset check loses the Windows 11 machine. Removed before the pull request.
+# Temporary: finds out why the Windows 11 machine stops answering. Removed before the pull request.
 name: tmp-probe
 
 on:
@@ -11,7 +11,7 @@ permissions:
   actions: read
 
 jobs:
-  parts-image-as-is:
+  idle-plain:
     runs-on: windows-11-arm
     timeout-minutes: 90
     steps:
@@ -25,442 +25,122 @@ jobs:
           run-id: 52658708682
           github-token: ${{ github.token }}
       -
-        name: Machine
+        name: Diagnose
         timeout-minutes: 4
         continue-on-error: true
         shell: powershell
         run: |
           $ErrorActionPreference = 'Continue'
-          foreach ($h in 'github.com', 'api.github.com', 'results-receiver.actions.githubusercontent.com') { try { "$h " + (Resolve-DnsName $h -Type A -DnsOnly -ErrorAction Stop | Select-Object -Last 1).IPAddress } catch { "$h FAILED $_" } }
-          $os = Get-CimInstance Win32_OperatingSystem; "boot $($os.LastBootUpTime) free MB $([int]($os.FreePhysicalMemory/1024)) disk GB $([int]((Get-PSDrive C).Free/1GB))"
-          Get-Process | Sort-Object CPU -Descending | Select-Object -First 8 Name, Id, CPU, @{n='MB';e={[int]($_.WorkingSet64/1MB)}} | Format-Table | Out-String
-          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32'} -MaxEvents 8 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
-          exit 0
-      -
-        name: Part 1 of 14
-        timeout-minutes: 6
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $lines = [IO.File]::ReadAllLines("$PWD\dist-windows-scripts\presets\standard.apply.bat")
-          $starts = @(0..($lines.Count - 1) | Where-Object { $lines[$_] -match '^echo --- ' } | ForEach-Object { $_ - 3 })
-          $size = [Math]::Ceiling($starts.Count / 14)
-          $from = 0 * $size; $to = [Math]::Min($from + $size, $starts.Count) - 1
-          $end = if ($to + 1 -lt $starts.Count) { $starts[$to + 1] - 1 } else { ($lines.Count - 1) }
-          $part = @($lines[0..($starts[0] - 1)]) + @($lines[$starts[$from]..$end]) + 'exit /b 0'
-          [IO.File]::WriteAllLines("$PWD\part.bat", $part, (New-Object Text.UTF8Encoding $false))
-          cmd.exe /d /c "$PWD\part.bat < NUL"
-          "exit code $LASTEXITCODE"
-          exit 0
-      -
-        name: Part 2 of 14
-        timeout-minutes: 6
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $lines = [IO.File]::ReadAllLines("$PWD\dist-windows-scripts\presets\standard.apply.bat")
-          $starts = @(0..($lines.Count - 1) | Where-Object { $lines[$_] -match '^echo --- ' } | ForEach-Object { $_ - 3 })
-          $size = [Math]::Ceiling($starts.Count / 14)
-          $from = 1 * $size; $to = [Math]::Min($from + $size, $starts.Count) - 1
-          $end = if ($to + 1 -lt $starts.Count) { $starts[$to + 1] - 1 } else { ($lines.Count - 1) }
-          $part = @($lines[0..($starts[0] - 1)]) + @($lines[$starts[$from]..$end]) + 'exit /b 0'
-          [IO.File]::WriteAllLines("$PWD\part.bat", $part, (New-Object Text.UTF8Encoding $false))
-          cmd.exe /d /c "$PWD\part.bat < NUL"
-          "exit code $LASTEXITCODE"
-          exit 0
-      -
-        name: Part 3 of 14
-        timeout-minutes: 6
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $lines = [IO.File]::ReadAllLines("$PWD\dist-windows-scripts\presets\standard.apply.bat")
-          $starts = @(0..($lines.Count - 1) | Where-Object { $lines[$_] -match '^echo --- ' } | ForEach-Object { $_ - 3 })
-          $size = [Math]::Ceiling($starts.Count / 14)
-          $from = 2 * $size; $to = [Math]::Min($from + $size, $starts.Count) - 1
-          $end = if ($to + 1 -lt $starts.Count) { $starts[$to + 1] - 1 } else { ($lines.Count - 1) }
-          $part = @($lines[0..($starts[0] - 1)]) + @($lines[$starts[$from]..$end]) + 'exit /b 0'
-          [IO.File]::WriteAllLines("$PWD\part.bat", $part, (New-Object Text.UTF8Encoding $false))
-          cmd.exe /d /c "$PWD\part.bat < NUL"
-          "exit code $LASTEXITCODE"
-          exit 0
-      -
-        name: Part 4 of 14
-        timeout-minutes: 6
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $lines = [IO.File]::ReadAllLines("$PWD\dist-windows-scripts\presets\standard.apply.bat")
-          $starts = @(0..($lines.Count - 1) | Where-Object { $lines[$_] -match '^echo --- ' } | ForEach-Object { $_ - 3 })
-          $size = [Math]::Ceiling($starts.Count / 14)
-          $from = 3 * $size; $to = [Math]::Min($from + $size, $starts.Count) - 1
-          $end = if ($to + 1 -lt $starts.Count) { $starts[$to + 1] - 1 } else { ($lines.Count - 1) }
-          $part = @($lines[0..($starts[0] - 1)]) + @($lines[$starts[$from]..$end]) + 'exit /b 0'
-          [IO.File]::WriteAllLines("$PWD\part.bat", $part, (New-Object Text.UTF8Encoding $false))
-          cmd.exe /d /c "$PWD\part.bat < NUL"
-          "exit code $LASTEXITCODE"
-          exit 0
-      -
-        name: Part 5 of 14
-        timeout-minutes: 6
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $lines = [IO.File]::ReadAllLines("$PWD\dist-windows-scripts\presets\standard.apply.bat")
-          $starts = @(0..($lines.Count - 1) | Where-Object { $lines[$_] -match '^echo --- ' } | ForEach-Object { $_ - 3 })
-          $size = [Math]::Ceiling($starts.Count / 14)
-          $from = 4 * $size; $to = [Math]::Min($from + $size, $starts.Count) - 1
-          $end = if ($to + 1 -lt $starts.Count) { $starts[$to + 1] - 1 } else { ($lines.Count - 1) }
-          $part = @($lines[0..($starts[0] - 1)]) + @($lines[$starts[$from]..$end]) + 'exit /b 0'
-          [IO.File]::WriteAllLines("$PWD\part.bat", $part, (New-Object Text.UTF8Encoding $false))
-          cmd.exe /d /c "$PWD\part.bat < NUL"
-          "exit code $LASTEXITCODE"
-          exit 0
-      -
-        name: Part 6 of 14
-        timeout-minutes: 6
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $lines = [IO.File]::ReadAllLines("$PWD\dist-windows-scripts\presets\standard.apply.bat")
-          $starts = @(0..($lines.Count - 1) | Where-Object { $lines[$_] -match '^echo --- ' } | ForEach-Object { $_ - 3 })
-          $size = [Math]::Ceiling($starts.Count / 14)
-          $from = 5 * $size; $to = [Math]::Min($from + $size, $starts.Count) - 1
-          $end = if ($to + 1 -lt $starts.Count) { $starts[$to + 1] - 1 } else { ($lines.Count - 1) }
-          $part = @($lines[0..($starts[0] - 1)]) + @($lines[$starts[$from]..$end]) + 'exit /b 0'
-          [IO.File]::WriteAllLines("$PWD\part.bat", $part, (New-Object Text.UTF8Encoding $false))
-          cmd.exe /d /c "$PWD\part.bat < NUL"
-          "exit code $LASTEXITCODE"
-          exit 0
-      -
-        name: Part 7 of 14
-        timeout-minutes: 6
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $lines = [IO.File]::ReadAllLines("$PWD\dist-windows-scripts\presets\standard.apply.bat")
-          $starts = @(0..($lines.Count - 1) | Where-Object { $lines[$_] -match '^echo --- ' } | ForEach-Object { $_ - 3 })
-          $size = [Math]::Ceiling($starts.Count / 14)
-          $from = 6 * $size; $to = [Math]::Min($from + $size, $starts.Count) - 1
-          $end = if ($to + 1 -lt $starts.Count) { $starts[$to + 1] - 1 } else { ($lines.Count - 1) }
-          $part = @($lines[0..($starts[0] - 1)]) + @($lines[$starts[$from]..$end]) + 'exit /b 0'
-          [IO.File]::WriteAllLines("$PWD\part.bat", $part, (New-Object Text.UTF8Encoding $false))
-          cmd.exe /d /c "$PWD\part.bat < NUL"
-          "exit code $LASTEXITCODE"
-          exit 0
-      -
-        name: Part 8 of 14
-        timeout-minutes: 6
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $lines = [IO.File]::ReadAllLines("$PWD\dist-windows-scripts\presets\standard.apply.bat")
-          $starts = @(0..($lines.Count - 1) | Where-Object { $lines[$_] -match '^echo --- ' } | ForEach-Object { $_ - 3 })
-          $size = [Math]::Ceiling($starts.Count / 14)
-          $from = 7 * $size; $to = [Math]::Min($from + $size, $starts.Count) - 1
-          $end = if ($to + 1 -lt $starts.Count) { $starts[$to + 1] - 1 } else { ($lines.Count - 1) }
-          $part = @($lines[0..($starts[0] - 1)]) + @($lines[$starts[$from]..$end]) + 'exit /b 0'
-          [IO.File]::WriteAllLines("$PWD\part.bat", $part, (New-Object Text.UTF8Encoding $false))
-          cmd.exe /d /c "$PWD\part.bat < NUL"
-          "exit code $LASTEXITCODE"
-          exit 0
-      -
-        name: Part 9 of 14
-        timeout-minutes: 6
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $lines = [IO.File]::ReadAllLines("$PWD\dist-windows-scripts\presets\standard.apply.bat")
-          $starts = @(0..($lines.Count - 1) | Where-Object { $lines[$_] -match '^echo --- ' } | ForEach-Object { $_ - 3 })
-          $size = [Math]::Ceiling($starts.Count / 14)
-          $from = 8 * $size; $to = [Math]::Min($from + $size, $starts.Count) - 1
-          $end = if ($to + 1 -lt $starts.Count) { $starts[$to + 1] - 1 } else { ($lines.Count - 1) }
-          $part = @($lines[0..($starts[0] - 1)]) + @($lines[$starts[$from]..$end]) + 'exit /b 0'
-          [IO.File]::WriteAllLines("$PWD\part.bat", $part, (New-Object Text.UTF8Encoding $false))
-          cmd.exe /d /c "$PWD\part.bat < NUL"
-          "exit code $LASTEXITCODE"
-          exit 0
-      -
-        name: Part 10 of 14
-        timeout-minutes: 6
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $lines = [IO.File]::ReadAllLines("$PWD\dist-windows-scripts\presets\standard.apply.bat")
-          $starts = @(0..($lines.Count - 1) | Where-Object { $lines[$_] -match '^echo --- ' } | ForEach-Object { $_ - 3 })
-          $size = [Math]::Ceiling($starts.Count / 14)
-          $from = 9 * $size; $to = [Math]::Min($from + $size, $starts.Count) - 1
-          $end = if ($to + 1 -lt $starts.Count) { $starts[$to + 1] - 1 } else { ($lines.Count - 1) }
-          $part = @($lines[0..($starts[0] - 1)]) + @($lines[$starts[$from]..$end]) + 'exit /b 0'
-          [IO.File]::WriteAllLines("$PWD\part.bat", $part, (New-Object Text.UTF8Encoding $false))
-          cmd.exe /d /c "$PWD\part.bat < NUL"
-          "exit code $LASTEXITCODE"
-          exit 0
-      -
-        name: Part 11 of 14
-        timeout-minutes: 6
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $lines = [IO.File]::ReadAllLines("$PWD\dist-windows-scripts\presets\standard.apply.bat")
-          $starts = @(0..($lines.Count - 1) | Where-Object { $lines[$_] -match '^echo --- ' } | ForEach-Object { $_ - 3 })
-          $size = [Math]::Ceiling($starts.Count / 14)
-          $from = 10 * $size; $to = [Math]::Min($from + $size, $starts.Count) - 1
-          $end = if ($to + 1 -lt $starts.Count) { $starts[$to + 1] - 1 } else { ($lines.Count - 1) }
-          $part = @($lines[0..($starts[0] - 1)]) + @($lines[$starts[$from]..$end]) + 'exit /b 0'
-          [IO.File]::WriteAllLines("$PWD\part.bat", $part, (New-Object Text.UTF8Encoding $false))
-          cmd.exe /d /c "$PWD\part.bat < NUL"
-          "exit code $LASTEXITCODE"
-          exit 0
-      -
-        name: Part 12 of 14
-        timeout-minutes: 6
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $lines = [IO.File]::ReadAllLines("$PWD\dist-windows-scripts\presets\standard.apply.bat")
-          $starts = @(0..($lines.Count - 1) | Where-Object { $lines[$_] -match '^echo --- ' } | ForEach-Object { $_ - 3 })
-          $size = [Math]::Ceiling($starts.Count / 14)
-          $from = 11 * $size; $to = [Math]::Min($from + $size, $starts.Count) - 1
-          $end = if ($to + 1 -lt $starts.Count) { $starts[$to + 1] - 1 } else { ($lines.Count - 1) }
-          $part = @($lines[0..($starts[0] - 1)]) + @($lines[$starts[$from]..$end]) + 'exit /b 0'
-          [IO.File]::WriteAllLines("$PWD\part.bat", $part, (New-Object Text.UTF8Encoding $false))
-          cmd.exe /d /c "$PWD\part.bat < NUL"
-          "exit code $LASTEXITCODE"
-          exit 0
-      -
-        name: Part 13 of 14
-        timeout-minutes: 6
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $lines = [IO.File]::ReadAllLines("$PWD\dist-windows-scripts\presets\standard.apply.bat")
-          $starts = @(0..($lines.Count - 1) | Where-Object { $lines[$_] -match '^echo --- ' } | ForEach-Object { $_ - 3 })
-          $size = [Math]::Ceiling($starts.Count / 14)
-          $from = 12 * $size; $to = [Math]::Min($from + $size, $starts.Count) - 1
-          $end = if ($to + 1 -lt $starts.Count) { $starts[$to + 1] - 1 } else { ($lines.Count - 1) }
-          $part = @($lines[0..($starts[0] - 1)]) + @($lines[$starts[$from]..$end]) + 'exit /b 0'
-          [IO.File]::WriteAllLines("$PWD\part.bat", $part, (New-Object Text.UTF8Encoding $false))
-          cmd.exe /d /c "$PWD\part.bat < NUL"
-          "exit code $LASTEXITCODE"
-          exit 0
-      -
-        name: Part 14 of 14
-        timeout-minutes: 6
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $lines = [IO.File]::ReadAllLines("$PWD\dist-windows-scripts\presets\standard.apply.bat")
-          $starts = @(0..($lines.Count - 1) | Where-Object { $lines[$_] -match '^echo --- ' } | ForEach-Object { $_ - 3 })
-          $size = [Math]::Ceiling($starts.Count / 14)
-          $from = 13 * $size; $to = [Math]::Min($from + $size, $starts.Count) - 1
-          $end = if ($to + 1 -lt $starts.Count) { $starts[$to + 1] - 1 } else { ($lines.Count - 1) }
-          $part = @($lines[0..($starts[0] - 1)]) + @($lines[$starts[$from]..$end]) + 'exit /b 0'
-          [IO.File]::WriteAllLines("$PWD\part.bat", $part, (New-Object Text.UTF8Encoding $false))
-          cmd.exe /d /c "$PWD\part.bat < NUL"
-          "exit code $LASTEXITCODE"
-          exit 0
-      -
-        name: Network after
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $ErrorActionPreference = 'Continue'
-          foreach ($h in 'github.com', 'api.github.com', 'results-receiver.actions.githubusercontent.com') { try { "$h " + (Resolve-DnsName $h -Type A -DnsOnly -ErrorAction Stop | Select-Object -Last 1).IPAddress } catch { "$h FAILED $_" } }
-          $os = Get-CimInstance Win32_OperatingSystem; "boot $($os.LastBootUpTime) free MB $([int]($os.FreePhysicalMemory/1024)) disk GB $([int]((Get-PSDrive C).Free/1GB))"
-          Get-Process | Sort-Object CPU -Descending | Select-Object -First 8 Name, Id, CPU, @{n='MB';e={[int]($_.WorkingSet64/1MB)}} | Format-Table | Out-String
-          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32'} -MaxEvents 8 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
-          exit 0
-  whole-image-as-is:
-    runs-on: windows-11-arm
-    timeout-minutes: 90
-    steps:
-      -
-        uses: actions/checkout@v7
-      -
-        uses: actions/download-artifact@v8
-        with:
-          name: windows-scripts
-          path: dist-windows-scripts
-          run-id: 52658708682
-          github-token: ${{ github.token }}
-      -
-        name: Machine
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $ErrorActionPreference = 'Continue'
-          foreach ($h in 'github.com', 'api.github.com', 'results-receiver.actions.githubusercontent.com') { try { "$h " + (Resolve-DnsName $h -Type A -DnsOnly -ErrorAction Stop | Select-Object -Last 1).IPAddress } catch { "$h FAILED $_" } }
-          $os = Get-CimInstance Win32_OperatingSystem; "boot $($os.LastBootUpTime) free MB $([int]($os.FreePhysicalMemory/1024)) disk GB $([int]((Get-PSDrive C).Free/1GB))"
-          Get-Process | Sort-Object CPU -Descending | Select-Object -First 8 Name, Id, CPU, @{n='MB';e={[int]($_.WorkingSet64/1MB)}} | Format-Table | Out-String
-          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32'} -MaxEvents 8 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
-          exit 0
-      -
-        name: Whole Standard preset
-        timeout-minutes: 25
-        continue-on-error: true
-        shell: powershell
-        run: |
-          cmd.exe /d /c "$PWD\dist-windows-scripts\presets\standard.apply.bat < NUL"
-          "exit code $LASTEXITCODE"
-          exit 0
-      -
-        name: Network after
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $ErrorActionPreference = 'Continue'
-          foreach ($h in 'github.com', 'api.github.com', 'results-receiver.actions.githubusercontent.com') { try { "$h " + (Resolve-DnsName $h -Type A -DnsOnly -ErrorAction Stop | Select-Object -Last 1).IPAddress } catch { "$h FAILED $_" } }
-          $os = Get-CimInstance Win32_OperatingSystem; "boot $($os.LastBootUpTime) free MB $([int]($os.FreePhysicalMemory/1024)) disk GB $([int]((Get-PSDrive C).Free/1GB))"
-          Get-Process | Sort-Object CPU -Descending | Select-Object -First 8 Name, Id, CPU, @{n='MB';e={[int]($_.WorkingSet64/1MB)}} | Format-Table | Out-String
-          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32'} -MaxEvents 8 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          Get-Date; (Get-TimeZone).Id
+          powercfg.exe /a
+          powercfg.exe /q SCHEME_CURRENT SUB_SLEEP | Select-String 'GUID Alias|Current AC'
+          Get-CimInstance Win32_Service | Where-Object Name -in 'wuauserv','UsoSvc','WaaSMedicSvc','BITS','DoSvc','TrustedInstaller' | Format-Table Name, StartMode, State | Out-String
+          foreach ($k in 'HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings', 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU') { $k; Get-ItemProperty $k -ErrorAction SilentlyContinue | Out-String }
+          "reboot required: $(Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') pending: $(Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending')"
+          Get-ScheduledTask -TaskPath '\Microsoft\Windows\UpdateOrchestrator\' | ForEach-Object { "$($_.TaskName) $($_.State) next $((Get-ScheduledTaskInfo $_).NextRunTime)" }
+          Get-WinEvent -LogName System -MaxEvents 40 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' ').Substring(0, [Math]::Min(150, ("$($_.Message)" -replace '\s+', ' ').Length)))" }
           exit 0
       -
         name: Idle 1
-        timeout-minutes: 6
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 200
-          $ErrorActionPreference = 'Continue'
-          foreach ($h in 'github.com', 'api.github.com', 'results-receiver.actions.githubusercontent.com') { try { "$h " + (Resolve-DnsName $h -Type A -DnsOnly -ErrorAction Stop | Select-Object -Last 1).IPAddress } catch { "$h FAILED $_" } }
-          $os = Get-CimInstance Win32_OperatingSystem; "boot $($os.LastBootUpTime) free MB $([int]($os.FreePhysicalMemory/1024)) disk GB $([int]((Get-PSDrive C).Free/1GB))"
-          Get-Process | Sort-Object CPU -Descending | Select-Object -First 8 Name, Id, CPU, @{n='MB';e={[int]($_.WorkingSet64/1MB)}} | Format-Table | Out-String
-          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32'} -MaxEvents 8 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
-          exit 0
-      -
-        name: Idle 2
-        timeout-minutes: 6
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 200
-          $ErrorActionPreference = 'Continue'
-          foreach ($h in 'github.com', 'api.github.com', 'results-receiver.actions.githubusercontent.com') { try { "$h " + (Resolve-DnsName $h -Type A -DnsOnly -ErrorAction Stop | Select-Object -Last 1).IPAddress } catch { "$h FAILED $_" } }
-          $os = Get-CimInstance Win32_OperatingSystem; "boot $($os.LastBootUpTime) free MB $([int]($os.FreePhysicalMemory/1024)) disk GB $([int]((Get-PSDrive C).Free/1GB))"
-          Get-Process | Sort-Object CPU -Descending | Select-Object -First 8 Name, Id, CPU, @{n='MB';e={[int]($_.WorkingSet64/1MB)}} | Format-Table | Out-String
-          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32'} -MaxEvents 8 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
-          exit 0
-  control-no-script:
-    runs-on: windows-11-arm
-    timeout-minutes: 90
-    steps:
-      -
-        uses: actions/checkout@v7
-      -
-        uses: actions/download-artifact@v8
-        with:
-          name: windows-scripts
-          path: dist-windows-scripts
-          run-id: 52658708682
-          github-token: ${{ github.token }}
-      -
-        name: Before
-        timeout-minutes: 12
-        continue-on-error: true
-        shell: powershell
-        run: |
-          ./tests/checks/windows-scripts/run-presets.ps1 -InputDirectory dist-windows-scripts -OutputDirectory out -Step before
-      -
-        name: Network
         timeout-minutes: 4
         continue-on-error: true
         shell: powershell
         run: |
-          $ErrorActionPreference = 'Continue'
-          foreach ($h in 'github.com', 'api.github.com', 'results-receiver.actions.githubusercontent.com') { try { "$h " + (Resolve-DnsName $h -Type A -DnsOnly -ErrorAction Stop | Select-Object -Last 1).IPAddress } catch { "$h FAILED $_" } }
-          $os = Get-CimInstance Win32_OperatingSystem; "boot $($os.LastBootUpTime) free MB $([int]($os.FreePhysicalMemory/1024)) disk GB $([int]((Get-PSDrive C).Free/1GB))"
-          Get-Process | Sort-Object CPU -Descending | Select-Object -First 8 Name, Id, CPU, @{n='MB';e={[int]($_.WorkingSet64/1MB)}} | Format-Table | Out-String
-          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32'} -MaxEvents 8 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
-          exit 0
-      -
-        name: Idle 1
-        timeout-minutes: 6
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 200
-          $ErrorActionPreference = 'Continue'
-          foreach ($h in 'github.com', 'api.github.com', 'results-receiver.actions.githubusercontent.com') { try { "$h " + (Resolve-DnsName $h -Type A -DnsOnly -ErrorAction Stop | Select-Object -Last 1).IPAddress } catch { "$h FAILED $_" } }
-          $os = Get-CimInstance Win32_OperatingSystem; "boot $($os.LastBootUpTime) free MB $([int]($os.FreePhysicalMemory/1024)) disk GB $([int]((Get-PSDrive C).Free/1GB))"
-          Get-Process | Sort-Object CPU -Descending | Select-Object -First 8 Name, Id, CPU, @{n='MB';e={[int]($_.WorkingSet64/1MB)}} | Format-Table | Out-String
-          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32'} -MaxEvents 8 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
           exit 0
       -
         name: Idle 2
-        timeout-minutes: 6
+        timeout-minutes: 4
         continue-on-error: true
         shell: powershell
         run: |
-          Start-Sleep -Seconds 200
-          $ErrorActionPreference = 'Continue'
-          foreach ($h in 'github.com', 'api.github.com', 'results-receiver.actions.githubusercontent.com') { try { "$h " + (Resolve-DnsName $h -Type A -DnsOnly -ErrorAction Stop | Select-Object -Last 1).IPAddress } catch { "$h FAILED $_" } }
-          $os = Get-CimInstance Win32_OperatingSystem; "boot $($os.LastBootUpTime) free MB $([int]($os.FreePhysicalMemory/1024)) disk GB $([int]((Get-PSDrive C).Free/1GB))"
-          Get-Process | Sort-Object CPU -Descending | Select-Object -First 8 Name, Id, CPU, @{n='MB';e={[int]($_.WorkingSet64/1MB)}} | Format-Table | Out-String
-          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32'} -MaxEvents 8 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
           exit 0
       -
         name: Idle 3
-        timeout-minutes: 6
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 200
-          $ErrorActionPreference = 'Continue'
-          foreach ($h in 'github.com', 'api.github.com', 'results-receiver.actions.githubusercontent.com') { try { "$h " + (Resolve-DnsName $h -Type A -DnsOnly -ErrorAction Stop | Select-Object -Last 1).IPAddress } catch { "$h FAILED $_" } }
-          $os = Get-CimInstance Win32_OperatingSystem; "boot $($os.LastBootUpTime) free MB $([int]($os.FreePhysicalMemory/1024)) disk GB $([int]((Get-PSDrive C).Free/1GB))"
-          Get-Process | Sort-Object CPU -Descending | Select-Object -First 8 Name, Id, CPU, @{n='MB';e={[int]($_.WorkingSet64/1MB)}} | Format-Table | Out-String
-          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32'} -MaxEvents 8 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
-          exit 0
-      -
-        name: Idle 4
-        timeout-minutes: 6
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 200
-          $ErrorActionPreference = 'Continue'
-          foreach ($h in 'github.com', 'api.github.com', 'results-receiver.actions.githubusercontent.com') { try { "$h " + (Resolve-DnsName $h -Type A -DnsOnly -ErrorAction Stop | Select-Object -Last 1).IPAddress } catch { "$h FAILED $_" } }
-          $os = Get-CimInstance Win32_OperatingSystem; "boot $($os.LastBootUpTime) free MB $([int]($os.FreePhysicalMemory/1024)) disk GB $([int]((Get-PSDrive C).Free/1GB))"
-          Get-Process | Sort-Object CPU -Descending | Select-Object -First 8 Name, Id, CPU, @{n='MB';e={[int]($_.WorkingSet64/1MB)}} | Format-Table | Out-String
-          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32'} -MaxEvents 8 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
-          exit 0
-      -
-        name: Idle 5
-        timeout-minutes: 6
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 200
-          $ErrorActionPreference = 'Continue'
-          foreach ($h in 'github.com', 'api.github.com', 'results-receiver.actions.githubusercontent.com') { try { "$h " + (Resolve-DnsName $h -Type A -DnsOnly -ErrorAction Stop | Select-Object -Last 1).IPAddress } catch { "$h FAILED $_" } }
-          $os = Get-CimInstance Win32_OperatingSystem; "boot $($os.LastBootUpTime) free MB $([int]($os.FreePhysicalMemory/1024)) disk GB $([int]((Get-PSDrive C).Free/1GB))"
-          Get-Process | Sort-Object CPU -Descending | Select-Object -First 8 Name, Id, CPU, @{n='MB';e={[int]($_.WorkingSet64/1MB)}} | Format-Table | Out-String
-          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32'} -MaxEvents 8 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
-          exit 0
-      -
-        name: Checks again
-        timeout-minutes: 12
-        continue-on-error: true
-        shell: powershell
-        run: |
-          ./tests/checks/windows-scripts/run-presets.ps1 -InputDirectory dist-windows-scripts -OutputDirectory out -Step before
-      -
-        name: Network after
         timeout-minutes: 4
         continue-on-error: true
         shell: powershell
         run: |
-          $ErrorActionPreference = 'Continue'
-          foreach ($h in 'github.com', 'api.github.com', 'results-receiver.actions.githubusercontent.com') { try { "$h " + (Resolve-DnsName $h -Type A -DnsOnly -ErrorAction Stop | Select-Object -Last 1).IPAddress } catch { "$h FAILED $_" } }
-          $os = Get-CimInstance Win32_OperatingSystem; "boot $($os.LastBootUpTime) free MB $([int]($os.FreePhysicalMemory/1024)) disk GB $([int]((Get-PSDrive C).Free/1GB))"
-          Get-Process | Sort-Object CPU -Descending | Select-Object -First 8 Name, Id, CPU, @{n='MB';e={[int]($_.WorkingSet64/1MB)}} | Format-Table | Out-String
-          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32'} -MaxEvents 8 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
           exit 0
-  steps-after-before:
+      -
+        name: Idle 4
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 5
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 6
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 7
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 8
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 9
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 10
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+  idle-no-sleep:
     runs-on: windows-11-arm
     timeout-minutes: 90
     steps:
@@ -474,27 +154,313 @@ jobs:
           run-id: 52658708682
           github-token: ${{ github.token }}
       -
-        name: Before
-        timeout-minutes: 12
-        continue-on-error: true
-        shell: powershell
-        run: |
-          ./tests/checks/windows-scripts/run-presets.ps1 -InputDirectory dist-windows-scripts -OutputDirectory out -Step before
-      -
-        name: Network
+        name: Diagnose
         timeout-minutes: 4
         continue-on-error: true
         shell: powershell
         run: |
           $ErrorActionPreference = 'Continue'
-          foreach ($h in 'github.com', 'api.github.com', 'results-receiver.actions.githubusercontent.com') { try { "$h " + (Resolve-DnsName $h -Type A -DnsOnly -ErrorAction Stop | Select-Object -Last 1).IPAddress } catch { "$h FAILED $_" } }
-          $os = Get-CimInstance Win32_OperatingSystem; "boot $($os.LastBootUpTime) free MB $([int]($os.FreePhysicalMemory/1024)) disk GB $([int]((Get-PSDrive C).Free/1GB))"
-          Get-Process | Sort-Object CPU -Descending | Select-Object -First 8 Name, Id, CPU, @{n='MB';e={[int]($_.WorkingSet64/1MB)}} | Format-Table | Out-String
-          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32'} -MaxEvents 8 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          Get-Date; (Get-TimeZone).Id
+          powercfg.exe /a
+          powercfg.exe /q SCHEME_CURRENT SUB_SLEEP | Select-String 'GUID Alias|Current AC'
+          Get-CimInstance Win32_Service | Where-Object Name -in 'wuauserv','UsoSvc','WaaSMedicSvc','BITS','DoSvc','TrustedInstaller' | Format-Table Name, StartMode, State | Out-String
+          foreach ($k in 'HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings', 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU') { $k; Get-ItemProperty $k -ErrorAction SilentlyContinue | Out-String }
+          "reboot required: $(Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') pending: $(Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending')"
+          Get-ScheduledTask -TaskPath '\Microsoft\Windows\UpdateOrchestrator\' | ForEach-Object { "$($_.TaskName) $($_.State) next $((Get-ScheduledTaskInfo $_).NextRunTime)" }
+          Get-WinEvent -LogName System -MaxEvents 40 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' ').Substring(0, [Math]::Min(150, ("$($_.Message)" -replace '\s+', ' ').Length)))" }
+          exit 0
+      -
+        name: No sleep
+        timeout-minutes: 2
+        continue-on-error: true
+        shell: powershell
+        run: |
+          powercfg.exe /change standby-timeout-ac 0
+          powercfg.exe /change standby-timeout-dc 0
+          powercfg.exe /change hibernate-timeout-ac 0
+          powercfg.exe /change monitor-timeout-ac 0
+          exit 0
+      -
+        name: Idle 1
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 2
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 3
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 4
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 5
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 6
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 7
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 8
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 9
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 10
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+  idle-no-update:
+    runs-on: windows-11-arm
+    timeout-minutes: 90
+    steps:
+      -
+        uses: actions/checkout@v7
+      -
+        uses: actions/download-artifact@v8
+        with:
+          name: windows-scripts
+          path: dist-windows-scripts
+          run-id: 52658708682
+          github-token: ${{ github.token }}
+      -
+        name: Diagnose
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          Get-Date; (Get-TimeZone).Id
+          powercfg.exe /a
+          powercfg.exe /q SCHEME_CURRENT SUB_SLEEP | Select-String 'GUID Alias|Current AC'
+          Get-CimInstance Win32_Service | Where-Object Name -in 'wuauserv','UsoSvc','WaaSMedicSvc','BITS','DoSvc','TrustedInstaller' | Format-Table Name, StartMode, State | Out-String
+          foreach ($k in 'HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings', 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU') { $k; Get-ItemProperty $k -ErrorAction SilentlyContinue | Out-String }
+          "reboot required: $(Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') pending: $(Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending')"
+          Get-ScheduledTask -TaskPath '\Microsoft\Windows\UpdateOrchestrator\' | ForEach-Object { "$($_.TaskName) $($_.State) next $((Get-ScheduledTaskInfo $_).NextRunTime)" }
+          Get-WinEvent -LogName System -MaxEvents 40 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' ').Substring(0, [Math]::Min(150, ("$($_.Message)" -replace '\s+', ' ').Length)))" }
+          exit 0
+      -
+        name: No update
+        timeout-minutes: 2
+        continue-on-error: true
+        shell: powershell
+        run: |
+          foreach ($n in 'UsoSvc', 'wuauserv', 'WaaSMedicSvc') { sc.exe stop $n; reg.exe add "HKLM\SYSTEM\CurrentControlSet\Services\$n" /v Start /t REG_DWORD /d 4 /f }
+          reg.exe add HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU /v NoAutoUpdate /t REG_DWORD /d 1 /f
+          exit 0
+      -
+        name: Idle 1
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 2
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 3
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 4
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 5
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 6
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 7
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 8
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 9
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 10
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+  preset-no-sleep:
+    runs-on: windows-11-arm
+    timeout-minutes: 90
+    steps:
+      -
+        uses: actions/checkout@v7
+      -
+        uses: actions/download-artifact@v8
+        with:
+          name: windows-scripts
+          path: dist-windows-scripts
+          run-id: 52658708682
+          github-token: ${{ github.token }}
+      -
+        name: Diagnose
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          Get-Date; (Get-TimeZone).Id
+          powercfg.exe /a
+          powercfg.exe /q SCHEME_CURRENT SUB_SLEEP | Select-String 'GUID Alias|Current AC'
+          Get-CimInstance Win32_Service | Where-Object Name -in 'wuauserv','UsoSvc','WaaSMedicSvc','BITS','DoSvc','TrustedInstaller' | Format-Table Name, StartMode, State | Out-String
+          foreach ($k in 'HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings', 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU') { $k; Get-ItemProperty $k -ErrorAction SilentlyContinue | Out-String }
+          "reboot required: $(Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') pending: $(Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending')"
+          Get-ScheduledTask -TaskPath '\Microsoft\Windows\UpdateOrchestrator\' | ForEach-Object { "$($_.TaskName) $($_.State) next $((Get-ScheduledTaskInfo $_).NextRunTime)" }
+          Get-WinEvent -LogName System -MaxEvents 40 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' ').Substring(0, [Math]::Min(150, ("$($_.Message)" -replace '\s+', ' ').Length)))" }
+          exit 0
+      -
+        name: No sleep
+        timeout-minutes: 2
+        continue-on-error: true
+        shell: powershell
+        run: |
+          powercfg.exe /change standby-timeout-ac 0
+          powercfg.exe /change standby-timeout-dc 0
+          powercfg.exe /change hibernate-timeout-ac 0
+          powercfg.exe /change monitor-timeout-ac 0
           exit 0
       -
         name: Whole Standard preset
-        timeout-minutes: 25
+        timeout-minutes: 20
         continue-on-error: true
         shell: powershell
         run: |
@@ -514,241 +480,94 @@ jobs:
           Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32'} -MaxEvents 8 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
           exit 0
       -
-        name: Snapshot
-        timeout-minutes: 12
+        name: Idle 1
+        timeout-minutes: 4
         continue-on-error: true
         shell: powershell
         run: |
-          $source = [IO.File]::ReadAllText("$PWD\tests\checks\windows-scripts\run-presets.ps1")
-          $source = $source.Substring(0, $source.IndexOf('if ($Step -in ''all'', ''before'')'))
-          [IO.File]::WriteAllText("$PWD\tests\checks\windows-scripts\probe.ps1", $source + @'
-          $timer = [Diagnostics.Stopwatch]::StartNew(); $state = Get-PresetState; "snapshot $($timer.Elapsed)"; $state | Export-Clixml after.xml
-          '@)
-          ./tests/checks/windows-scripts/probe.ps1 -InputDirectory dist-windows-scripts -OutputDirectory out
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
           exit 0
       -
-        name: Compare
-        timeout-minutes: 12
+        name: Idle 2
+        timeout-minutes: 4
         continue-on-error: true
         shell: powershell
         run: |
-          $source = [IO.File]::ReadAllText("$PWD\tests\checks\windows-scripts\run-presets.ps1")
-          $source = $source.Substring(0, $source.IndexOf('if ($Step -in ''all'', ''before'')'))
-          [IO.File]::WriteAllText("$PWD\tests\checks\windows-scripts\probe.ps1", $source + @'
-          $timer = [Diagnostics.Stopwatch]::StartNew(); $c = @(Compare-SystemState (Import-Clixml $stateFile) (Import-Clixml after.xml) 2000); "compare $($timer.Elapsed) $($c.Count)"
-          '@)
-          ./tests/checks/windows-scripts/probe.ps1 -InputDirectory dist-windows-scripts -OutputDirectory out
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
           exit 0
       -
-        name: Check DNS
-        timeout-minutes: 8
+        name: Idle 3
+        timeout-minutes: 4
         continue-on-error: true
         shell: powershell
         run: |
-          $source = [IO.File]::ReadAllText("$PWD\tests\checks\windows-scripts\run-presets.ps1")
-          $source = $source.Substring(0, $source.IndexOf('if ($Step -in ''all'', ''before'')'))
-          [IO.File]::WriteAllText("$PWD\tests\checks\windows-scripts\probe.ps1", $source + @'
-          $checks = [ordered] @{ 'only' = $checks['DNS'] }; Write-Checks (Invoke-Checks)
-          '@)
-          ./tests/checks/windows-scripts/probe.ps1 -InputDirectory dist-windows-scripts -OutputDirectory out
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
           exit 0
       -
-        name: Check HTTPS
-        timeout-minutes: 8
+        name: Idle 4
+        timeout-minutes: 4
         continue-on-error: true
         shell: powershell
         run: |
-          $source = [IO.File]::ReadAllText("$PWD\tests\checks\windows-scripts\run-presets.ps1")
-          $source = $source.Substring(0, $source.IndexOf('if ($Step -in ''all'', ''before'')'))
-          [IO.File]::WriteAllText("$PWD\tests\checks\windows-scripts\probe.ps1", $source + @'
-          $checks = [ordered] @{ 'only' = $checks['HTTPS'] }; Write-Checks (Invoke-Checks)
-          '@)
-          ./tests/checks/windows-scripts/probe.ps1 -InputDirectory dist-windows-scripts -OutputDirectory out
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
           exit 0
+  preset-no-update:
+    runs-on: windows-11-arm
+    timeout-minutes: 90
+    steps:
       -
-        name: Check Windows Update search
-        timeout-minutes: 8
+        uses: actions/checkout@v7
+      -
+        uses: actions/download-artifact@v8
+        with:
+          name: windows-scripts
+          path: dist-windows-scripts
+          run-id: 52658708682
+          github-token: ${{ github.token }}
+      -
+        name: Diagnose
+        timeout-minutes: 4
         continue-on-error: true
         shell: powershell
         run: |
-          $source = [IO.File]::ReadAllText("$PWD\tests\checks\windows-scripts\run-presets.ps1")
-          $source = $source.Substring(0, $source.IndexOf('if ($Step -in ''all'', ''before'')'))
-          [IO.File]::WriteAllText("$PWD\tests\checks\windows-scripts\probe.ps1", $source + @'
-          $checks = [ordered] @{ 'only' = $checks['Windows Update: search'] }; Write-Checks (Invoke-Checks)
-          '@)
-          ./tests/checks/windows-scripts/probe.ps1 -InputDirectory dist-windows-scripts -OutputDirectory out
+          $ErrorActionPreference = 'Continue'
+          Get-Date; (Get-TimeZone).Id
+          powercfg.exe /a
+          powercfg.exe /q SCHEME_CURRENT SUB_SLEEP | Select-String 'GUID Alias|Current AC'
+          Get-CimInstance Win32_Service | Where-Object Name -in 'wuauserv','UsoSvc','WaaSMedicSvc','BITS','DoSvc','TrustedInstaller' | Format-Table Name, StartMode, State | Out-String
+          foreach ($k in 'HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings', 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU') { $k; Get-ItemProperty $k -ErrorAction SilentlyContinue | Out-String }
+          "reboot required: $(Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') pending: $(Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending')"
+          Get-ScheduledTask -TaskPath '\Microsoft\Windows\UpdateOrchestrator\' | ForEach-Object { "$($_.TaskName) $($_.State) next $((Get-ScheduledTaskInfo $_).NextRunTime)" }
+          Get-WinEvent -LogName System -MaxEvents 40 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' ').Substring(0, [Math]::Min(150, ("$($_.Message)" -replace '\s+', ' ').Length)))" }
           exit 0
       -
-        name: Check Windows Update services can start
-        timeout-minutes: 8
+        name: No update
+        timeout-minutes: 2
         continue-on-error: true
         shell: powershell
         run: |
-          $source = [IO.File]::ReadAllText("$PWD\tests\checks\windows-scripts\run-presets.ps1")
-          $source = $source.Substring(0, $source.IndexOf('if ($Step -in ''all'', ''before'')'))
-          [IO.File]::WriteAllText("$PWD\tests\checks\windows-scripts\probe.ps1", $source + @'
-          $checks = [ordered] @{ 'only' = $checks['Windows Update: services can start'] }; Write-Checks (Invoke-Checks)
-          '@)
-          ./tests/checks/windows-scripts/probe.ps1 -InputDirectory dist-windows-scripts -OutputDirectory out
+          foreach ($n in 'UsoSvc', 'wuauserv', 'WaaSMedicSvc') { sc.exe stop $n; reg.exe add "HKLM\SYSTEM\CurrentControlSet\Services\$n" /v Start /t REG_DWORD /d 4 /f }
+          reg.exe add HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU /v NoAutoUpdate /t REG_DWORD /d 1 /f
           exit 0
       -
-        name: Check Defender protection
-        timeout-minutes: 8
+        name: Whole Standard preset
+        timeout-minutes: 20
         continue-on-error: true
         shell: powershell
         run: |
-          $source = [IO.File]::ReadAllText("$PWD\tests\checks\windows-scripts\run-presets.ps1")
-          $source = $source.Substring(0, $source.IndexOf('if ($Step -in ''all'', ''before'')'))
-          [IO.File]::WriteAllText("$PWD\tests\checks\windows-scripts\probe.ps1", $source + @'
-          $checks = [ordered] @{ 'only' = $checks['Defender: protection'] }; Write-Checks (Invoke-Checks)
-          '@)
-          ./tests/checks/windows-scripts/probe.ps1 -InputDirectory dist-windows-scripts -OutputDirectory out
+          cmd.exe /d /c "$PWD\dist-windows-scripts\presets\standard.apply.bat < NUL"
+          "exit code $LASTEXITCODE"
           exit 0
       -
-        name: Check Defender signature update
-        timeout-minutes: 8
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $source = [IO.File]::ReadAllText("$PWD\tests\checks\windows-scripts\run-presets.ps1")
-          $source = $source.Substring(0, $source.IndexOf('if ($Step -in ''all'', ''before'')'))
-          [IO.File]::WriteAllText("$PWD\tests\checks\windows-scripts\probe.ps1", $source + @'
-          $checks = [ordered] @{ 'only' = $checks['Defender: signature update'] }; Write-Checks (Invoke-Checks)
-          '@)
-          ./tests/checks/windows-scripts/probe.ps1 -InputDirectory dist-windows-scripts -OutputDirectory out
-          exit 0
-      -
-        name: Check Defender detects the EICAR test file
-        timeout-minutes: 8
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $source = [IO.File]::ReadAllText("$PWD\tests\checks\windows-scripts\run-presets.ps1")
-          $source = $source.Substring(0, $source.IndexOf('if ($Step -in ''all'', ''before'')'))
-          [IO.File]::WriteAllText("$PWD\tests\checks\windows-scripts\probe.ps1", $source + @'
-          $checks = [ordered] @{ 'only' = $checks['Defender: detects the EICAR test file'] }; Write-Checks (Invoke-Checks)
-          '@)
-          ./tests/checks/windows-scripts/probe.ps1 -InputDirectory dist-windows-scripts -OutputDirectory out
-          exit 0
-      -
-        name: Check Firewall
-        timeout-minutes: 8
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $source = [IO.File]::ReadAllText("$PWD\tests\checks\windows-scripts\run-presets.ps1")
-          $source = $source.Substring(0, $source.IndexOf('if ($Step -in ''all'', ''before'')'))
-          [IO.File]::WriteAllText("$PWD\tests\checks\windows-scripts\probe.ps1", $source + @'
-          $checks = [ordered] @{ 'only' = $checks['Firewall'] }; Write-Checks (Invoke-Checks)
-          '@)
-          ./tests/checks/windows-scripts/probe.ps1 -InputDirectory dist-windows-scripts -OutputDirectory out
-          exit 0
-      -
-        name: Check Store services can start
-        timeout-minutes: 8
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $source = [IO.File]::ReadAllText("$PWD\tests\checks\windows-scripts\run-presets.ps1")
-          $source = $source.Substring(0, $source.IndexOf('if ($Step -in ''all'', ''before'')'))
-          [IO.File]::WriteAllText("$PWD\tests\checks\windows-scripts\probe.ps1", $source + @'
-          $checks = [ordered] @{ 'only' = $checks['Store: services can start'] }; Write-Checks (Invoke-Checks)
-          '@)
-          ./tests/checks/windows-scripts/probe.ps1 -InputDirectory dist-windows-scripts -OutputDirectory out
-          exit 0
-      -
-        name: Check Store app is installed
-        timeout-minutes: 8
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $source = [IO.File]::ReadAllText("$PWD\tests\checks\windows-scripts\run-presets.ps1")
-          $source = $source.Substring(0, $source.IndexOf('if ($Step -in ''all'', ''before'')'))
-          [IO.File]::WriteAllText("$PWD\tests\checks\windows-scripts\probe.ps1", $source + @'
-          $checks = [ordered] @{ 'only' = $checks['Store: app is installed'] }; Write-Checks (Invoke-Checks)
-          '@)
-          ./tests/checks/windows-scripts/probe.ps1 -InputDirectory dist-windows-scripts -OutputDirectory out
-          exit 0
-      -
-        name: Check Search index answers
-        timeout-minutes: 8
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $source = [IO.File]::ReadAllText("$PWD\tests\checks\windows-scripts\run-presets.ps1")
-          $source = $source.Substring(0, $source.IndexOf('if ($Step -in ''all'', ''before'')'))
-          [IO.File]::WriteAllText("$PWD\tests\checks\windows-scripts\probe.ps1", $source + @'
-          $checks = [ordered] @{ 'only' = $checks['Search: index answers'] }; Write-Checks (Invoke-Checks)
-          '@)
-          ./tests/checks/windows-scripts/probe.ps1 -InputDirectory dist-windows-scripts -OutputDirectory out
-          exit 0
-      -
-        name: Check Sign-in services can start
-        timeout-minutes: 8
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $source = [IO.File]::ReadAllText("$PWD\tests\checks\windows-scripts\run-presets.ps1")
-          $source = $source.Substring(0, $source.IndexOf('if ($Step -in ''all'', ''before'')'))
-          [IO.File]::WriteAllText("$PWD\tests\checks\windows-scripts\probe.ps1", $source + @'
-          $checks = [ordered] @{ 'only' = $checks['Sign-in: services can start'] }; Write-Checks (Invoke-Checks)
-          '@)
-          ./tests/checks/windows-scripts/probe.ps1 -InputDirectory dist-windows-scripts -OutputDirectory out
-          exit 0
-      -
-        name: Check Sign-in Microsoft account hosts answer
-        timeout-minutes: 8
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $source = [IO.File]::ReadAllText("$PWD\tests\checks\windows-scripts\run-presets.ps1")
-          $source = $source.Substring(0, $source.IndexOf('if ($Step -in ''all'', ''before'')'))
-          [IO.File]::WriteAllText("$PWD\tests\checks\windows-scripts\probe.ps1", $source + @'
-          $checks = [ordered] @{ 'only' = $checks['Sign-in: Microsoft account hosts answer'] }; Write-Checks (Invoke-Checks)
-          '@)
-          ./tests/checks/windows-scripts/probe.ps1 -InputDirectory dist-windows-scripts -OutputDirectory out
-          exit 0
-      -
-        name: Check Edge opens a page
-        timeout-minutes: 8
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $source = [IO.File]::ReadAllText("$PWD\tests\checks\windows-scripts\run-presets.ps1")
-          $source = $source.Substring(0, $source.IndexOf('if ($Step -in ''all'', ''before'')'))
-          [IO.File]::WriteAllText("$PWD\tests\checks\windows-scripts\probe.ps1", $source + @'
-          $checks = [ordered] @{ 'only' = $checks['Edge: opens a page'] }; Write-Checks (Invoke-Checks)
-          '@)
-          ./tests/checks/windows-scripts/probe.ps1 -InputDirectory dist-windows-scripts -OutputDirectory out
-          exit 0
-      -
-        name: Check Edge updates are not blocked
-        timeout-minutes: 8
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $source = [IO.File]::ReadAllText("$PWD\tests\checks\windows-scripts\run-presets.ps1")
-          $source = $source.Substring(0, $source.IndexOf('if ($Step -in ''all'', ''before'')'))
-          [IO.File]::WriteAllText("$PWD\tests\checks\windows-scripts\probe.ps1", $source + @'
-          $checks = [ordered] @{ 'only' = $checks['Edge: updates are not blocked'] }; Write-Checks (Invoke-Checks)
-          '@)
-          ./tests/checks/windows-scripts/probe.ps1 -InputDirectory dist-windows-scripts -OutputDirectory out
-          exit 0
-      -
-        name: Check Local sign-in with a password
-        timeout-minutes: 8
-        continue-on-error: true
-        shell: powershell
-        run: |
-          $source = [IO.File]::ReadAllText("$PWD\tests\checks\windows-scripts\run-presets.ps1")
-          $source = $source.Substring(0, $source.IndexOf('if ($Step -in ''all'', ''before'')'))
-          [IO.File]::WriteAllText("$PWD\tests\checks\windows-scripts\probe.ps1", $source + @'
-          $checks = [ordered] @{ 'only' = $checks['Local sign-in with a password'] }; Write-Checks (Invoke-Checks)
-          '@)
-          ./tests/checks/windows-scripts/probe.ps1 -InputDirectory dist-windows-scripts -OutputDirectory out
-          exit 0
-      -
-        name: Network at the end
+        name: Network after preset
         timeout-minutes: 4
         continue-on-error: true
         shell: powershell
@@ -758,4 +577,44 @@ jobs:
           $os = Get-CimInstance Win32_OperatingSystem; "boot $($os.LastBootUpTime) free MB $([int]($os.FreePhysicalMemory/1024)) disk GB $([int]((Get-PSDrive C).Free/1GB))"
           Get-Process | Sort-Object CPU -Descending | Select-Object -First 8 Name, Id, CPU, @{n='MB';e={[int]($_.WorkingSet64/1MB)}} | Format-Table | Out-String
           Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32'} -MaxEvents 8 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 1
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 2
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 3
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          exit 0
+      -
+        name: Idle 4
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 90
+          Get-Date
+          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
           exit 0
