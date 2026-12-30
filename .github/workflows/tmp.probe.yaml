@@ -1,0 +1,50 @@
+# Temporary: tests the effect of some new Windows scripts. Removed before the pull request.
+name: tmp-probe
+
+on:
+  push:
+    branches: [ review/2026-12-audit ]
+    paths: [ .github/workflows/tmp.probe.yaml ]
+
+permissions:
+  contents: read
+
+jobs:
+  effects:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      -
+        uses: actions/checkout@v7
+      -
+        uses: ./.github/actions/setup-node
+      -
+        uses: ./.github/actions/npm-install-dependencies
+      -
+        run: npm run check:windows-scripts:generate
+      -
+        name: Test
+        shell: pwsh
+        run: |
+          $root = (Get-ChildItem -Recurse -Filter manifest.json -Path . -Depth 3 | Where-Object { $_.FullName -match 'windows-scripts' } | Select-Object -First 1).DirectoryName
+          $manifest = Get-Content "$root\manifest.json" -Raw | ConvertFrom-Json
+          function Invoke-Script([string] $pattern, [string] $mode) {
+            foreach ($s in $manifest | Where-Object { $_.name -like $pattern }) {
+              $file = Get-ChildItem -Recurse -Path $root -Filter ('{0:d4}*{1}*.bat' -f [int] $s.index, $mode) | Select-Object -First 1
+              "[$mode] $($s.name) ($($file.Name))"
+              '' | cmd /c $file.FullName 2>&1 | Select-Object -Last 3 | Out-String | Write-Host
+            }
+          }
+          'WScript.Echo "script ran"' | Set-Content "$env:TEMP\t.vbs"; 'WScript.Echo("script ran");' | Set-Content "$env:TEMP\t.js"
+          function Test-Wsh([string] $when) {
+            foreach ($exe in 'System32', 'SysWOW64') { foreach ($f in 't.vbs', 't.js') { "$when | $exe $f | $((& "$env:windir\$exe\cscript.exe" //nologo "$env:TEMP\$f" 2>&1) -join ' ')" } }
+          }
+          Test-Wsh 'before'; Invoke-Script 'Disable Windows Script Host*' 'apply'; Test-Wsh 'applied'; Invoke-Script 'Disable Windows Script Host*' 'revert'; Test-Wsh 'reverted'
+          '=== Firefox without policies'; node tests/checks/tmp/firefox-prefs.mjs
+          $firefox = $manifest | Where-Object { $_.name -like '*Firefox*' -and $_.name -notlike 'Clear*' -and $_.name -notlike 'Remove*' }
+          foreach ($s in $firefox) { Invoke-Script ([Management.Automation.WildcardPattern]::Escape($s.name)) 'apply' }
+          reg query 'HKLM\SOFTWARE\Policies\Mozilla\Firefox' /s
+          '=== Firefox with all scripts'; node tests/checks/tmp/firefox-prefs.mjs
+          foreach ($s in $firefox) { Invoke-Script ([Management.Automation.WildcardPattern]::Escape($s.name)) 'revert' }
+          '=== Firefox after revert'; node tests/checks/tmp/firefox-prefs.mjs
+          exit 0
