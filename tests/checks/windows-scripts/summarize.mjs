@@ -1,7 +1,7 @@
 /**
  * Description:
  *   Reads the results of a `checks.windows-scripts` run and prints what needs a look: scripts that
- *   timed out, wrote to the error stream, changed nothing, changed something again on the second
+ *   have no result, timed out, wrote to the error stream, changed nothing, changed something again on the second
  *   run, or left the machine different after being reverted.
  *
  * Usage:
@@ -37,9 +37,10 @@ const manifest = JSON.parse(readFileSync(join(directory, 'windows-scripts', 'man
 const registryKeysByScript = new Map(
   manifest.map((entry) => [entry.index, entry.registryKeys.map((key) => key.toLowerCase())]),
 );
+const applyCodeByScript = new Map();
 const machines = loadResults(directory, option('--os'));
 for (const [machine, records] of machines) {
-  console.log(`${machine}: ${records.size} scripts`);
+  console.log(`${machine}: ${records.size} of ${manifest.length} scripts`);
 }
 
 if (option('--show')) {
@@ -86,9 +87,13 @@ function showScript(index) {
 /*
   Changes that say nothing about the script: services Windows starts and stops by itself, the
   servicing stack arming itself after a feature or capability change, and keys next to a watched
-  key that the script never names.
+  key that the script never names. The start type of a service that the script names is its result.
 */
 function isNoise(change, index) {
+  const service = /^[~+-] service:(\S+) /.exec(change);
+  if (service && readApplyCode(index).includes(service[1].toLowerCase())) {
+    return false;
+  }
   if (/^[~+-] running:/.test(change)
     || /^~ service:(TrustedInstaller|IsolationSession|BITS|wuauserv|UsoSvc|DoSvc|InstallService|ClipSVC|AppReadiness|sppsvc) /.test(change)
     || change.includes('NET Framework NGEN')) {
@@ -102,6 +107,14 @@ function isNoise(change, index) {
   const known = (registryKeysByScript.get(index) ?? [])
     .some((named) => key === named || key.startsWith(`${named}\\`) || named.startsWith(`${key}\\`));
   return !known && !key.endsWith('environment');
+}
+
+function readApplyCode(index) {
+  if (!applyCodeByScript.has(index)) {
+    const file = join(directory, 'windows-scripts', 'scripts', `${String(index).padStart(4, '0')}.apply.bat`);
+    applyCodeByScript.set(index, existsSync(file) ? readFileSync(file, 'utf8').toLowerCase() : '');
+  }
+  return applyCodeByScript.get(index);
 }
 
 function withoutNoise(changes, index) {
@@ -136,6 +149,7 @@ function excerpt(errorLines) {
 
 function printReport(onlySection) {
   const sections = {
+    'no result (a runner stopped, or the run was limited to some scripts)': [],
     'timed out': [],
     'wrote to the error stream when applied': [],
     'wrote to the error stream when reverted': [],
@@ -145,6 +159,10 @@ function printReport(onlySection) {
     'left an empty registry key after revert': [],
   };
   for (const [machine, records] of machines) {
+    const absent = manifest.filter((entry) => !records.has(entry.index)).map((entry) => `#${entry.index}`);
+    if (absent.length > 0) {
+      Object.values(sections)[0].push(`${machine}: ${absent.join(', ')}`);
+    }
     const sorted = [...records.values()].sort((a, b) => a.index - b.index);
     for (const record of sorted) {
       const title = `${machine} #${record.index} ${record.name}${record.level ? ` [${record.level}]` : ''}`;

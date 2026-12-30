@@ -6,6 +6,7 @@ baseline:
 
 changes:
   - date: 2026-11-09
+    version: v0.15.0
     added:
       - name: Clear zsh session history
       - name: Clear Python history
@@ -161,3 +162,72 @@ changes:
         from: standard
         to: strict
         reason: Other computers can no longer print through this Mac.
+
+  - date: 2026-12-30
+    renamed:
+      - from: Clear saved application state
+        to: Clear saved application state left by macOS 14 and earlier
+      - from: Clear all system logs
+        to: Clear log files in /private/var/log
+      - from: Clear Safari last session (open tabs) history
+        to: Clear Safari last session file (keeps open tabs on Safari 15 and later)
+      - from: Clear Firefox backup files
+        to: Clear Firefox bookmark backups
+      - from: Disable Siri services (Siri and assistantd)
+        to: Disable Siri services (may have no effect on current macOS)
+      - from: Disable extended quarantine attribute for downloaded files (disables warning)
+        to: Disable extended quarantine attribute for downloaded files (no known effect since macOS 11)
+    removed:
+      - name: Clear Firefox HTML5 cookies
+        reason: Firefox no longer uses the file that it deleted. Clear Firefox cookies deletes the current site data, but also signs you out of websites.
+    added:
+      - name: Disable GitHub CLI telemetry
+        recommend: standard
+      - name: Disable Vercel CLI telemetry
+        recommend: standard
+      - name: Disable Cloudflare Wrangler telemetry
+        recommend: standard
+      - name: Disable Expo CLI telemetry
+        recommend: standard
+      - name: Disable Supabase CLI telemetry
+        recommend: standard
+      - name: Disable Claude Code telemetry and error reports (turns off some features)
+      - name: Disable AWS CDK CLI telemetry
+        recommend: standard
+      - name: Disable Cypress telemetry and crash reports
+        recommend: standard
+      - name: Disable Gradio analytics
+        recommend: strict
+      - name: Disable Streamlit usage statistics
+        recommend: standard
+      - name: Disable Anaconda and Miniconda telemetry
+        recommend: standard
+      - name: Disable PlatformIO telemetry
+        recommend: standard
+      - name: Disable fastlane usage metrics
+        recommend: standard
+      - name: Disable Thunderbird telemetry
+        recommend: standard
+      - name: Disable Firefox remote feature changes between updates (delays fixes, may remove features)
+      - name: Disable Firefox page preloading (pages may open slightly slower)
+        recommend: strict
+      - name: Disable Firefox extension and feature recommendations
+        recommend: standard
+      - name: Disable Visual Studio Code telemetry
+        recommend: standard
+      - name: Disable AI features in Visual Studio Code (removes Copilot chat and inline suggestions)
+        recommend: strict
+      - name: Disable Microsoft Office features that analyze your content (breaks Copilot, Dictation, Designer and Translator)
+        recommend: strict
+      - name: Configure Microsoft Office to show local folders first when opening and saving files
+        recommend: strict
+    leftPresets:
+      - name: Remove Siri from status menu
+        reason: No source shows that it has an effect on macOS 15 or later.
+      - name: Disable Parallels Desktop advertisements
+        reason: It has no proven effect on current Parallels Desktop versions.
+    levelChanged:
+      - name: Enable location icon for system services
+        from: standard
+        to: strict
+        reason: A location arrow can appear in the menu bar when no app of yours is using your location.

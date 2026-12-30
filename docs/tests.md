@@ -71,8 +71,16 @@ only parse the generated code; this check shows what the code does.
   after every run it records the registry keys the script names, every service, every scheduled task and the hosts
   file, and it keeps the output with the error stream marked.
 - [`summarize.mjs`](./../tests/checks/windows-scripts/summarize.mjs) turns the downloaded results into a report.
+- [`run-presets.ps1`](./../tests/checks/windows-scripts/run-presets.ps1) applies the whole *Standard* preset, then
+  the whole *Strict* preset, and then reverts both. Before and after each step it tries what no preset may break:
+  networking, Windows Update, Microsoft Defender, the Microsoft Store, search, the sign-in services and Edge. This
+  part passes or fails. The differences that stay after the revert are a report to read.
+  A check that failed before any script ran counts as not tested. On Windows 11 this is the detection of a test file
+  by Defender, because the image stops responding without its Defender exclusions, and `winget`, which it does not
+  have. Windows Server tests both.
 
-Start it from the *Actions* tab or with `gh workflow run checks.windows-scripts.yaml`, then:
+Start it from the *Actions* tab or with `gh workflow run checks.windows-scripts.yaml`. Add `-f parts=presets` or
+`-f parts=scripts` to run one half of it. Then:
 
 ```bash
 gh run download <run id> --dir results
@@ -89,6 +97,30 @@ machines, or that the script's own output explains, is the one to act on.
 The check is not part of any push: it takes about an hour on twenty machines. Run it after changing a shared
 function in [`windows.yaml`](./../src/application/collections/windows.yaml), and before a release that changes
 Windows scripts.
+
+The check has no machine with an x64 Windows 11, no Microsoft account and no way to restart. Test in a virtual
+machine what depends on one of them.
+
+### macOS and Linux script checks
+
+[`checks.unix-scripts`](./../.github/workflows/checks.unix-scripts.yaml) does the same for macOS and Linux, on GitHub's
+macOS and Ubuntu runners and in containers of Debian, Fedora, Arch Linux and openSUSE.
+
+- [`generate.spec.ts`](./../tests/checks/unix-scripts/generate.spec.ts) writes each script and each preset as the
+  file the site would hand to a visitor.
+- [`run.mjs`](./../tests/checks/unix-scripts/run.mjs) applies each script twice and reverts it twice. Around every run
+  it records settings, services, kernel parameters, packages and files. It creates sample browser profiles first, so
+  that scripts for browsers have something to work on. With `--presets` it applies and reverts the presets instead,
+  and checks that basic functions still work.
+- [`start-container.sh`](./../tests/checks/unix-scripts/start-container.sh) starts a container with systemd.
+
+A script fails the run when it times out, stops before its end, or finds no browser profile although the samples
+exist. Everything else is a report to read, like the one for Windows. The runners have no signed-in desktop and
+cannot restart. Containers have no kernel of their own, so kernel parameters are only tested on Ubuntu.
+
+Start it with `gh workflow run checks.unix-scripts.yaml` after changing a shared function in
+[`macos.yaml`](./../src/application/collections/macos.yaml) or
+[`linux.yaml`](./../src/application/collections/linux.yaml), and before a release that changes their scripts.
 
 ### Security checks
 

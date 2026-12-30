@@ -176,7 +176,8 @@ async function executeCommand(
   });
   return new Promise((resolve) => {
     process.on('exit', (code) => {
-      resolve(code);
+      // There is no code if a signal ended it, and `process.exit` would report that as success
+      resolve(code ?? 1);
     });
   });
 }

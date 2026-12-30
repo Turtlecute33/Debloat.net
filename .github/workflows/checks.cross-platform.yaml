@@ -79,3 +79,9 @@ jobs:
           node ./scripts/verify-web-server-status.js
           --url http://localhost:8080
           --max-retries 30
+      -
+        name: Check a generated page # The build alone does not create the pages that the footer links to
+        run: >-
+          node ./scripts/verify-web-server-status.js
+          --url http://localhost:8080/windows/
+          --max-retries 3

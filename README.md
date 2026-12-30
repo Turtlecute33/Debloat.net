@@ -52,9 +52,9 @@ choices are not sent anywhere.
 
 ## What you can change
 
-About 1,300 tweaks across three systems, most with documentation and sources.
+About 1,400 tweaks across three systems, most with documentation and sources.
 
-**Windows 11 and Windows 10**: 920+ tweaks
+**Windows 11 and Windows 10**: 980+ tweaks
 
 - Turn off telemetry, diagnostic data, the advertising ID, and activity tracking
 - Disable Recall, Click to Do, and the AI features in Notepad, Paint, Edge, Chrome, Firefox, and
@@ -64,14 +64,14 @@ About 1,300 tweaks across three systems, most with documentation and sources.
 - Block tracking hosts and clear activity history, caches, and logs
 - Harden network protocols, UAC, AutoRun, and Microsoft Defender settings
 
-**macOS**: 200+ tweaks
+**macOS**: 220+ tweaks
 
 - Limit Apple data collection, Siri, and personalized ads
 - Configure Safari, Firefox, and Brave for privacy
 - Tighten the firewall, guest access, sharing, and the login window
 - Clear logs, caches, and terminal and app history
 
-**Linux**: 190+ tweaks
+**Linux**: 220+ tweaks
 
 - Turn off telemetry in Ubuntu, Debian, Fedora, Arch Linux, Zorin OS, Flatpak, GNOME, and KDE
 - Configure Firefox, Chrome, Brave, and Thunderbird

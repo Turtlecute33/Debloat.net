@@ -8,6 +8,171 @@ milestones; `git log` remains the complete history of changes.
 Release history up to and including `0.13.8`, the point this project forked, belongs to upstream and is
 kept there: <https://github.com/undergroundwires/privacy.sexy/blob/master/CHANGELOG.md>.
 
+## Unreleased
+
+A third check of every script, this time against vendor documentation and on GitHub's Windows, macOS and
+Linux machines. It corrects scripts and descriptions, makes the presets a little stricter, and adds scripts
+for recent Windows, browser and developer tool versions. When you open a saved script, the site lists the
+tweaks that were renamed, removed or moved.
+
+If you ran an older version, check these:
+
+- Chrome and Edge stop encrypting DNS lookups as soon as any policy is set, even if you chose a DNS
+  provider in their settings. Most scripts for these browsers set policies, and both presets include some.
+  The new "Enable encrypted DNS lookups in ..." scripts (Standard) turn the encryption back on. Run the
+  preset again, or only these scripts. Firefox no longer turns encrypted lookups on by itself while a policy
+  is set (Windows, macOS). If you want them, choose a level under DNS over HTTPS in its settings.
+- "Clear Firefox crash reports" (macOS, Linux) also deleted your choice not to send crash reports. Check it
+  in the Firefox settings.
+- "Disable Firefox telemetry" (macOS): a revert turned off every other Firefox policy on the Mac. If you
+  have policies of your own, check that Firefox still applies them.
+- "Enable Firefox tracking protection in all windows" (macOS, Linux) had no effect in the Standard mode of
+  Firefox. Run it again. It leaves profiles in the Strict mode, which protects more, as they are.
+- "Remove `apport` package", "Remove `whoopsie` package" and the other scripts that remove an `apt` package
+  (Linux): a revert did not bring back packages that `apt` removed along with it, such as `ubuntu-server`.
+  Install those yourself if you need them.
+- "Enable firewall to block incoming connections" (Linux) opened SSH to every address if your rule allowed
+  only some. Check your `ufw` rules.
+- "Clear APT package file lists" (Linux) also deleted files that protect against outdated package lists. Run
+  `sudo apt update` to get them back.
+- "Minimize daily quick scan frequency" (Windows, opt-in) asked Defender for one more scan per day. Run
+  "Disable interval quick scans", its new name, or revert it.
+- "Remove "Microsoft Copilot" app (formerly Microsoft 365 Copilot and Office)" (Windows, opt-in) only hid
+  version 150 and later. If Copilot is missing from Start, revert the script, then uninstall Copilot in
+  Settings.
+
+The site:
+
+- The search finds names with code or bold text in them. Before, the text shown on the page found nothing
+  for 22 tweaks. The catalog pages no longer show backticks and asterisks in names.
+- Opening a saved script lists the right changes as new. A file with a later date, or one made on the day of
+  a release in November, could show none or too many.
+- If a saved script applied one tweak and reverted another that are one tweak today, the preview says so.
+  Before, it counted both as restored.
+- The macOS page said that Gatekeeper can be turned off completely. That is not possible since macOS 15.
+- The Copilot guide says which versions of the app a script can remove.
+
+Presets:
+
+- 17 Windows scripts, 2 macOS scripts and 2 Linux scripts are no longer in a preset, because their effect is
+  not proven, the feature is gone, or they can delete data. Among them are "Disable Bing search in start
+  menu", "Disable web search in search bar", "Disable text and handwriting data collection", "Disable
+  Microsoft Office client telemetry", "Disable participation in Nvidia telemetry" and "Disable GNOME recent
+  files history".
+- "Disable personal cloud content search in taskbar" and "Disable Windows Search access to cloud files such
+  as OneDrive and SharePoint" (Windows) and "Enable location icon for system services" (macOS) moved from
+  Standard to Strict.
+
+New scripts for Windows:
+
+- Edge: the news feed on the new tab page, automatic sign-in, the first-run setup, tab groups, reading mode
+  uploads, data for Windows search, page preloading and payment checks (Strict), and trending searches
+  (Standard). "Enable enhanced security in Edge on unfamiliar websites" is opt-in.
+- Chrome: log uploads from Google Meet (Standard), page preloading, payment checks, the default browser
+  prompt and sign-in suggestions (Strict). "Minimize Chrome feature experiments" is opt-in.
+- Brave: News and Talk (Strict).
+- Firefox and Thunderbird: Global Privacy Control and Thunderbird telemetry (Standard), search suggestions,
+  HTTPS-Only Mode, WebRTC addresses, page preloading, Thunderbird donation notices and its start page
+  (Strict). Opt-in: tracking protection in all windows, and "Disable Firefox remote feature changes between
+  updates".
+- Windows: online fonts, automatic sign-in after restarts, remote app installation, cloud files in File
+  Explorer, Windows Script Host, the WebDAV client, and two Defender rules against vulnerable drivers and WMI
+  persistence (Strict). Opt-in: the Secure Boot report, the thumbnail cache, the network list on the sign-in
+  screen, "Start Experiences App", required SMB signing, NTLM for SMB, and strict signature checks.
+- Apps: Adobe, Zoom and Office prompts, and the AI features of Visual Studio Code (Strict). Opt-in: Office
+  online content, Teams installation with Office, two OneDrive policies, GitHub Copilot in Visual Studio,
+  JavaScript in Adobe Acrobat, browsing in Copilot, and type downloads in Visual Studio Code.
+
+New scripts for more than one system:
+
+- Windows, macOS and Linux: the usage data of GitHub CLI, Vercel, Cloudflare Wrangler, Expo, Supabase, AWS
+  CDK, Cypress, Streamlit, Anaconda and PlatformIO (Standard), of Gradio (Strict) and of Claude Code
+  (opt-in, because it also turns off some features).
+- macOS: fastlane, Visual Studio Code and Thunderbird telemetry, and Firefox recommendations (Standard);
+  Office features that analyze your content, local folders first in Office, Visual Studio Code AI features
+  and Firefox page preloading (Strict). "Disable Firefox remote feature changes between updates" is opt-in.
+  The Visual Studio Code scripts remove comments from `settings.json` and keep a copy of the original.
+- Linux: Homebrew, Google Meet logs and Chrome surveys (Standard); GNOME donation reminders, GNOME Software
+  reviews, KRunner history, Thunderbird notices, Brave News and Talk, and more Chrome and Visual Studio Code
+  settings (Strict). Opt-in: KDE clipboard and document history, GNOME screen time history, the computer
+  name in network requests, and `io_uring`.
+
+Windows:
+
+- Folder cleanups could delete files behind a link at the top of a cleaned folder. They now leave those
+  alone. They also start much faster on large folders such as `Windows.old`.
+- "Remove empty OneDrive folders" could delete empty subfolders of a OneDrive folder in use. It now removes a
+  folder only if no file is left in it.
+- An interrupted cleanup of Windows Update files, diagnostics logs or SRUM data could leave the Windows
+  service stopped for later runs too.
+- Reverting "Disable ad customization with Advertising ID", "Disable typing feedback" and "Disable
+  participation in Visual Studio Customer Experience Improvement Program (VSCEIP)" turned data collection on
+  even where it was off before. It now removes only what the script set.
+- Reverting "Disable game screen recording" left recording off on Windows 11.
+- These did nothing, or missed a part, and now work: "Clear Windows Update Medic Service logs", "Disable
+  SmartScreen "App Install Control" feature", "Disable Accessibility Insights telemetry", "Disable automatic
+  update of speech data", "Disable Microsoft Office feedback", "Disable saving of zone information in
+  downloaded files" (Firefox), "Disable Edge automatic startup" (Edge 153 and later), and the scripts for the
+  update tasks of Edge, Google and Dropbox.
+- "Mitigate Spectre Variant 2 and Meltdown in host operating system" had no effect on PCs with an ARM
+  processor.
+- "Minimize CPU usage during scans" set 1 percent, which Microsoft does not support. It now sets 5.
+- Removing a system app could fail if two accounts have the same user name, and the Remote Server
+  Administration Tools are now removed in an order that works.
+- Scripts that rename registry keys report when only some could be renamed. Scripts that turn a Windows
+  feature off say when a restart is needed.
+- 53 scripts have a new name, because the old one promised something else. For example, "Disable Secure Boot
+  driver" never turned off Secure Boot, and "Clear Quick Access pinned items" clears the jump lists of apps.
+- 10 scripts are gone. They set a value that is already the default, or could no longer do anything.
+- About 200 descriptions are corrected. Many now say that a setting does not apply to Windows Home, to an
+  Edge profile with a personal Microsoft account, or while Tamper Protection is on. Others warn about side
+  effects that were missing, such as calls with "Disable app access to microphone".
+- The Firefox scripts warn that websites can no longer connect to serial devices, and say how to allow it.
+
+macOS:
+
+- Reverting the two scripts for signed apps in the firewall turned the option on even if you had turned it
+  off yourself. Reverting stealth mode was skipped on macOS 26 while the firewall was off.
+- "Remove Apple Remote Desktop Settings" deleted a whole shared folder. It now deletes only what Apple lists.
+- "Clear Homebrew cache" also removed old versions and unused packages. It now deletes only the cache.
+- "Clear CUPS printer job cache" and "Clear bash history" left copies behind. They now delete these too.
+- "Clear File Quarantine attribute from downloaded files" skipped apps.
+- "Disable automatic crash report submission": a revert restores your earlier choice.
+- Scripts say when macOS denied access to a folder. Before, several said nothing or that nothing was found.
+- "Clear Firefox HTML5 cookies" is gone, because "Clear Firefox cookies" covers it.
+- 6 scripts have a new name that no longer promises too much. The one for downloaded files, for example, has
+  had no known effect since macOS 11.
+
+Linux:
+
+- Scripts started with `sh` could skip changes on Debian and Ubuntu. They now stop and tell you to use `bash`.
+- Scripts that use Python could load a file such as `json.py` from the folder you started them in.
+- "Remove old Snap packages" uninstalled snaps that you had turned off. It now removes only old revisions.
+- New installations of Firefox (Flatpak) and Thunderbird (Snap) keep the profile in another folder, and the
+  scripts did nothing there. Chrome Canary and the Snap package of Brave are covered too.
+- "Clear KDE-tracked recently used items list" did not clear the list of Plasma 6.
+- "Clear Azure CLI logs", "Clear KDE activity history", "Clear LibreOffice usage history", "Clear Thunderbird
+  session restoration data" and others left copies behind.
+- "Disable connection tests" left the second test of Firefox on.
+- The GNOME scripts for recent files and removable media also cover Cinnamon, the desktop of Linux Mint.
+- Two scripts for Visual Studio Code have a new name. One only hides recommendations, and the other still
+  contacts npm if it is installed.
+
+macOS and Linux:
+
+- If Firefox or Thunderbird was open during a revert, the revert could be undone and not repeated. It now
+  keeps the original values, so you can close the application and revert again.
+- "Disable AI features in Firefox" also turns off Smart Window, generated widgets and speech recognition.
+- The last line no longer says that your system is hardened, because it also appeared after a failure.
+
+Project:
+
+- New checks run the scripts on macOS 15 and 26, on Ubuntu and in Debian, Fedora, Arch Linux and openSUSE
+  containers. Another check applies and reverts whole presets on Windows and tests networking, Windows
+  Update, Defender, Microsoft Store, search, sign-in and Edge.
+- The Docker image has the pages that the footer links to. Before, they answered 404.
+- `npm run install-deps` fails if a signal ends npm. Before, it reported success.
+
 ## 0.19.1 (2026-12-26)
 
 Corrections from a second check of 0.19.0. No script changed its name or its preset. Each script fix was

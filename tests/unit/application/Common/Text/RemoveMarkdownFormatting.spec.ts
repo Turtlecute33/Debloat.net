@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { removeMarkdownFormatting } from '@/presentation/components/Scripts/View/Content/Markdown/RemoveMarkdownFormatting';
+import { removeMarkdownFormatting } from '@/application/Common/Text/RemoveMarkdownFormatting';
 
 describe('removeMarkdownFormatting', () => {
   const testScenarios: ReadonlyArray<{

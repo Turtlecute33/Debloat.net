@@ -56,6 +56,10 @@ The maintainer bumps the version, tags the release as `v<version>`, and publishe
 [GitHub Releases](https://github.com/Turtlecute33/Debloat.net/releases), with notes in
 [CHANGELOG.md](./CHANGELOG.md).
 
+If the release changes the catalog, set `date` to the UTC day of the release and add `version` in the newest
+entry of the three files in [`collections/changes/`](./src/application/collections/changes/), in the commit
+that raises the version. See [Catalog changes](./docs/application.md#catalog-changes).
+
 ## Refactoring
 
 Opportunistic refactoring is welcome. When you fix a bug or add a feature, feel free to clean up

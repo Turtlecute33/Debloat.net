@@ -58,7 +58,7 @@ import { injectKey } from '@/presentation/injectionSymbols';
 import MarkdownText from '@/presentation/components/Scripts/View/Content/Markdown/MarkdownText.vue';
 import DocumentationTooltip from '@/presentation/components/Scripts/View/Content/Documentation/DocumentationTooltip.vue';
 import ToggleSwitch from '@/presentation/components/Scripts/View/Content/ToggleSwitch.vue';
-import { removeMarkdownFormatting } from '@/presentation/components/Scripts/View/Content/Markdown/RemoveMarkdownFormatting';
+import { removeMarkdownFormatting } from '@/application/Common/Text/RemoveMarkdownFormatting';
 import type { ExecutableId } from '@/domain/Executables/Identifiable';
 import type { ScriptSelectionChange } from '@/application/Context/State/Selection/Script/ScriptSelectionChange';
 import SelectionCheckbox from './SelectionCheckbox.vue';

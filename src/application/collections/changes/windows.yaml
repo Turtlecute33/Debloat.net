@@ -6,6 +6,7 @@ baseline:
 
 changes:
   - date: 2026-11-09
+    version: v0.15.0
     added:
       - name: Clear PowerShell command history
       - name: Clear Remote Desktop connection history
@@ -80,6 +81,7 @@ changes:
       - name: Disable unsigned Office macros
 
   - date: 2026-11-10
+    version: v0.18.1
     renamed:
       - from: Clear Quick Access recent files
         to: Clear Quick Access recent files (also unpins Quick Access folders)
@@ -145,6 +147,7 @@ changes:
         reason: Older apps and installers may stop working.
 
   - date: 2026-11-18
+    version: v0.18.3
     renamed:
       - from: Disable hibernation for faster startup and to avoid sensitive data storage
         to: Disable hibernation to avoid sensitive data storage
@@ -594,3 +597,296 @@ changes:
         from: standard
         to: strict
         reason: Start no longer shows your most used apps.
+
+  - date: 2026-12-30
+    renamed:
+      - from: Clear Quick Access pinned items
+        to: Clear jump lists created by apps
+      - from: Clear Windows Search history
+        to: Clear File Explorer search history
+      - from: Disable license telemetry
+        to: Disable sending of KMS activation data (volume-licensed PCs)
+      - from: Opt out of Windows privacy consent
+        to: Withdraw consent for inking and typing personalization
+      - from: Clear Visual Studio 2010 license
+        to: Clear Visual Studio 2012 license
+      - from: Remove the controversial `default0` user
+        to: Remove the `defaultuser0` user
+      - from: Disable app access to screen capture (may break screen recording and sharing apps)
+        to: Disable app access to screen capture (may break screenshots, screen recording and sharing apps)
+      - from: Clear Internet Explorer cookies
+        to: Clear leftover Internet Explorer cookie files
+      - from: Disable app access to microphone (breaks Sound Recorder)
+        to: Disable app access to microphone (breaks calls, voice chat and Sound Recorder)
+      - from: Disable compatibility adjustment data sharing (`SdbinstMergeDbTask`)
+        to: Disable merging of compatibility databases (`SdbinstMergeDbTask`)
+      - from: Disable startup application data tracking (`StartupAppTask`)
+        to: Disable warnings about too many startup apps (`StartupAppTask`)
+      - from: Disable SSLv3 fallback
+        to: Disable SSLv3 fallback in Internet Explorer
+      - from: Disable certificate error ignoring
+        to: Disable certificate error ignoring in Internet Explorer
+      - from: Block Photos app sync hosts
+        to: Block Photos app configuration host
+      - from: Disable Defender Antivirus Azure data collection
+        to: Disable built-in fallback copy of Defender Antivirus Azure upload library
+      - from: Disable Secure Boot driver
+        to: Disable Microsoft Security Core Boot Driver
+      - from: Minimize daily quick scan frequency
+        to: Disable interval quick scans
+      - from: Disable scanning files larger than 1 KB (minimum possible)
+        to: Disable scanning downloads and attachments larger than 1 KB
+      - from: Disable real-time protection process scanning
+        to: Disable process scan when real-time protection turns on
+      - from: Enable automatically purging items from quarantine folder
+        to: Delete quarantined items after one day
+      - from: Disable Antimalware Scan Interface (AMSI) for current user
+        to: Disable Antimalware Scan Interface (AMSI) for Windows Script (current user)
+      - from: Minimize spyware security intelligence (signature) updates
+        to: Disable out-of-date status for spyware security intelligence (signature)
+      - from: Minimize virus security intelligence (signature) updates
+        to: Disable out-of-date status for virus security intelligence (signature)
+      - from: Minimize checks for security intelligence (signature) updates
+        to: Disable interval-based security intelligence (signature) update checks
+      - from: Disable SmartScreen Enhanced Phishing Protection audit mode
+        to: Disable all SmartScreen Enhanced Phishing Protection monitoring and warnings
+      - from: Disable automatic daily installation of Windows updates
+        to: Remove configured Windows update installation day
+      - from: Disable scheduled automatic updates
+        to: Remove configured Windows update installation time
+      - from: Disable Windows Update hardware information collection
+        to: Disable device metadata downloads
+      - from: Remove "OneNote" app
+        to: Remove "OneNote for Windows 10" app
+      - from: Remove "ChxApp" app
+        to: Remove "ChxApp" app (part of SmartScreen)
+      - from: Remove "Dev Home" app (discontinued)
+        to: Remove "Windows Advanced Settings" app (formerly Dev Home)
+      - from: Remove "File Explorer" app
+        to: Remove "File Explorer" UWP app (not the desktop File Explorer)
+      - from: Remove ".NET Framework" capability
+        to: Remove ".NET Framework 3.5" capability (breaks older apps)
+      - from: Disable Microsoft Account Sign-in Assistant (breaks Microsoft Store and Microsoft Account sign-in)
+        to: Disable Microsoft Account Sign-in Assistant (breaks Microsoft Store, Microsoft Account sign-in and Windows feature updates)
+      - from: Disable Shadow Copy (breaks System Restore and Windows Backup)
+        to: Disable Shadow Copy (breaks System Restore, point-in-time restore and Windows Backup)
+      - from: Clear user web cache database
+        to: Clear leftover web cache files (keeps the main database)
+      - from: Disable Tamper Protection
+        to: Disable Tamper Protection (Windows 11 refuses this while it is on)
+      - from: Disable Defender Antivirus license verification
+        to: Disable built-in fallback copy of Defender Antivirus license library
+      - from: Disable Defender Antivirus Endpoint Data Loss Prevention (DLP) module
+        to: Disable built-in fallback copy of Defender Antivirus Data Loss Prevention (DLP) library
+      - from: Disable Defender Antivirus real-time protection module
+        to: Disable built-in fallback copy of Defender Antivirus real-time protection library
+      - from: Disable Defender Antivirus command-line library
+        to: Disable built-in fallback copy of Defender Antivirus command-line library
+      - from: Disable Defender Antivirus copy accelerator library
+        to: Disable built-in fallback copy of Defender Antivirus copy accelerator library
+      - from: Disable Defender Antivirus file activity tracking library
+        to: Disable built-in fallback copy of Defender Antivirus file activity tracking library
+      - from: Disable Defender Antivirus service module
+        to: Disable built-in fallback copy of Defender Antivirus service library
+      - from: Disable Defender Antivirus communication module
+        to: Disable built-in fallback copy of Defender Antivirus communication library
+      - from: Disable Defender Antivirus command-line utility
+        to: Disable opening the Defender Antivirus command-line utility from File Explorer
+      - from: Disable Defender Antivirus device filter driver
+        to: Disable built-in Defender Antivirus device filter driver file (no known effect on home computers)
+      - from: Disable Defender Antivirus data storage location
+        to: Remove configured Defender Antivirus data storage location (no proven effect)
+      - from: Disable Defender Firewall "Windows Defender Firewall with Advanced Security"
+        to: Disable Group Policy Editor page of "Windows Defender Firewall with Advanced Security"
+      - from: Disable "Publish to Web" option for files and folders
+        to: Disable "Publish to Web" option for files and folders (no known effect on Windows 10 and 11)
+      - from: Disable Windows Update fallback driver search
+        to: Disable Windows Update driver search in driver dialogs (may have no effect)
+      - from: Remove Edge application selection associations
+        to: Remove Edge records of default app notifications
+      - from: Disable fetching package information from NPM and Bower in Visual Studio Code
+        to: Disable fetching package information in Visual Studio Code (still contacts npm if it is installed)
+    removed:
+      - name: Disable processing of Desktop Analytics
+        reason: It wrote the default value of a policy that has no effect on current Windows versions.
+      - name: Disable diagnostics data processing for Business cloud
+        reason: It wrote the default value of a policy that has no effect on current Windows versions.
+      - name: Disable Update Compliance processing of diagnostics data
+        reason: It wrote the default value of a policy that has no effect on current Windows versions.
+      - name: Disable commercial usage of collected data
+        reason: It wrote the default value of a policy that has no effect on current Windows versions.
+      - name: Clear password change events
+        reason: Windows keeps the only file of this script open, so the script could not delete it.
+      - name: Disable disk diagnostic user notifications
+        reason: Windows keeps this task off until a disk reports a fault, so the script could only hide a warning about a failing disk.
+      - name: Remove "Search" app
+        reason: It only worked on Windows 11 21H2. Newer versions do not have this app.
+      - name: Minimize scanning depth of archive files
+        reason: It set the value that Windows already uses by default, so it changed nothing.
+      - name: Disable Defender Antivirus service automatic launch
+        reason: It wrote the value that Defender already uses by default, so it does not stop Defender from starting.
+      - name: Disable Defender Antivirus service active state
+        reason: It changed a status marker that Defender writes itself, so it did not stop Defender.
+    added:
+      - name: Disable GitHub CLI telemetry
+        recommend: standard
+      - name: Disable Vercel CLI telemetry
+        recommend: standard
+      - name: Disable Cloudflare Wrangler telemetry
+        recommend: standard
+      - name: Disable Expo CLI telemetry
+        recommend: standard
+      - name: Disable Supabase CLI telemetry
+        recommend: standard
+      - name: Disable Claude Code telemetry and error reports (turns off some features)
+      - name: Disable AWS CDK CLI telemetry
+        recommend: standard
+      - name: Disable Cypress telemetry and crash reports
+        recommend: standard
+      - name: Disable Gradio analytics
+        recommend: strict
+      - name: Disable Streamlit usage statistics
+        recommend: standard
+      - name: Disable Anaconda and Miniconda telemetry
+        recommend: standard
+      - name: Disable PlatformIO telemetry
+        recommend: standard
+      - name: Disable Brave News
+        recommend: strict
+      - name: Disable Brave Talk
+        recommend: strict
+      - name: Disable Windows Script Host (breaks .vbs and .js scripts)
+        recommend: strict
+      - name: Enable strict Authenticode signature verification (may flag some installers as unsigned)
+      - name: Enable Defender rules against vulnerable drivers and WMI persistence (may block some hardware tools)
+        recommend: strict
+      - name: Enable required SMB signing (breaks guest shares and NAS devices without signing)
+      - name: Disable NTLM sign-in for outgoing SMB connections (breaks most NAS and home network shares)
+      - name: Disable WebDAV client (breaks WebDAV network drives)
+        recommend: strict
+      - name: Disable Edge news feed on the new tab page
+        recommend: strict
+      - name: Disable automatic Edge sign-in with your Windows account (sync needs manual sign-in)
+        recommend: strict
+      - name: Disable Edge first-run setup and browser data import
+        recommend: strict
+      - name: Disable Edge tab data collection for tab groups
+        recommend: strict
+      - name: Disable Edge page text upload in reading mode
+        recommend: strict
+      - name: Disable Edge browsing data sharing with Windows search
+        recommend: strict
+      - name: Disable Edge trending searches in the address bar
+        recommend: standard
+      - name: Enable enhanced security in Edge on unfamiliar websites (may slow down some websites)
+      - name: Disable Edge page preloading (pages may open slightly slower)
+        recommend: strict
+      - name: Disable Edge payment method checks by websites (may hide express checkout buttons)
+        recommend: strict
+      - name: Disable Chrome diagnostic log uploads from Google Meet
+        recommend: standard
+      - name: Disable Chrome page preloading (pages may open slightly slower)
+        recommend: strict
+      - name: Disable Chrome payment method checks by websites (may hide express checkout buttons)
+        recommend: strict
+      - name: Disable Chrome default browser prompt (turns off the Make default button in Chrome)
+        recommend: strict
+      - name: Disable Chrome sign-in and profile suggestions
+        recommend: strict
+      - name: Minimize Chrome feature experiments (new features may arrive later)
+      - name: Disable online font downloads by Windows (some text may show in a substitute font)
+        recommend: strict
+      - name: Disable automatic sign-in after restarts and updates (first sign-in after an update takes longer)
+        recommend: strict
+      - name: Disable network selection on the sign-in screen (breaks joining a new Wi-Fi network before sign-in)
+      - name: Disable remote app installation from Microsoft Store
+        recommend: strict
+      - name: Remove "Start Experiences App" (breaks Widgets news feed)
+      - name: Disable daily Secure Boot status reporting (may delay Secure Boot certificate updates)
+      - name: Disable cloud file suggestions in File Explorer (hides shared and recommended online files)
+        recommend: strict
+      - name: Disable thumbnail cache (folders with many pictures open more slowly)
+      - name: Disable Thunderbird telemetry
+        recommend: standard
+      - name: Disable Thunderbird donation and survey notifications
+        recommend: strict
+      - name: Disable Thunderbird start page (leaves the message pane empty at startup)
+        recommend: strict
+      - name: Disable Firefox search suggestions (removes search suggestions in the address bar)
+        recommend: strict
+      - name: Enable HTTPS-Only Mode in Firefox (warns before opening sites without HTTPS)
+        recommend: strict
+      - name: Enable Firefox tracking protection in all windows (may break some websites)
+      - name: Enable Global Privacy Control in Firefox
+        recommend: standard
+      - name: Disable WebRTC exposure of your other network addresses in Firefox (may break some video calls)
+        recommend: strict
+      - name: Disable Firefox remote feature changes between updates (delays fixes, may remove features)
+      - name: Disable Firefox page preloading (pages may open slightly slower)
+        recommend: strict
+      - name: Disable Microsoft Office online content (breaks online templates, cloud fonts, icons and Help)
+      - name: Disable OneDrive network traffic before OneDrive sign-in
+      - name: Disable GitHub Copilot in Visual Studio (also blocks paid Copilot plans)
+      - name: Disable Adobe Acrobat and Reader upgrade offers and startup messages (also hides product notices)
+        recommend: strict
+      - name: Disable OneDrive backup of Desktop, Documents and Pictures (keeps file sync)
+      - name: Configure Microsoft Office to suggest this computer when saving new files (no AutoSave for these files)
+        recommend: strict
+      - name: Disable automatic Microsoft Teams installation with Office (mainly work or school plans)
+      - name: Disable JavaScript in Adobe Acrobat and Reader (breaks some interactive forms)
+      - name: Disable Zoom prompts to take AI notes in other apps
+        recommend: strict
+      - name: Disable automatic Zoom network diagnostics reports
+        recommend: strict
+      - name: Disable built-in browsing in the Microsoft Copilot app (opens links in your default browser)
+      - name: Disable AI features in Visual Studio Code (removes Copilot chat and inline suggestions)
+        recommend: strict
+      - name: Disable Visual Studio Code automatic type acquisition in TypeScript
+      - name: Enable encrypted DNS lookups in Chrome (other policies turn them off)
+        recommend: standard
+      - name: Enable encrypted DNS lookups in Edge (other policies turn them off)
+        recommend: standard
+    leftPresets:
+      - name: Disable sending of KMS activation data (volume-licensed PCs)
+        reason: It only covers volume-licensed PCs.
+      - name: Withdraw consent for inking and typing personalization
+        reason: Its effect on current Windows versions is not proven.
+      - name: Disable app access to physical movement
+        reason: Microsoft supports this setting only on HoloLens 2.
+      - name: Disable Bing search in start menu
+        reason: It has no proven effect on supported Windows versions.
+      - name: Disable web search in search bar
+        reason: It has no proven effect on supported Windows versions.
+      - name: Disable Wi-Fi Sense
+        reason: Windows has not had this feature since Windows 10 version 1803.
+      - name: Disable text and handwriting data collection
+        reason: It deletes what Windows has learned about your handwriting.
+      - name: Disable Microsoft Office client telemetry
+        reason: Microsoft does not document these values, and it is not proven that they reduce the data that Office sends.
+      - name: Disable Internet Explorer geolocation
+        reason: Windows 11 does not include Internet Explorer, and no effect in Edge is documented.
+      - name: Disable Microsoft feature trials
+        reason: No effect on current Windows versions is confirmed.
+      - name: Disable participation in IntelliCode data collection
+        reason: Microsoft shut down the servers for this feature, so the script no longer has an effect.
+      - name: Disable insecure "SSL 2.0" protocol
+        reason: Supported Windows versions no longer contain SSL 2.0, so the script changes nothing in practice.
+      - name: Disable insecure "RC2" ciphers
+        reason: Microsoft lists no RC2 cipher suite for current Windows versions, so it is not expected to change anything.
+      - name: Disable participation in Nvidia telemetry
+        reason: NVIDIA does not document these registry values, and their effect is not confirmed.
+      - name: Disable "Order Prints" picture task
+        reason: It targets a task list from Windows XP, and no effect on Windows 10 or 11 has been shown.
+      - name: Disable "Publish to Web" option for files and folders (no known effect on Windows 10 and 11)
+        reason: It targets a task list from Windows XP, and no effect on Windows 10 or 11 has been shown.
+      - name: Disable indexing of encrypted items
+        reason: Windows already does this by default, and changing the setting rebuilds the search index.
+    levelChanged:
+      - name: Disable personal cloud content search in taskbar
+        from: standard
+        to: strict
+        reason: Windows Search no longer shows cloud results from OneDrive, Outlook or SharePoint.
+      - name: Disable Windows Search access to cloud files such as OneDrive and SharePoint
+        from: standard
+        to: strict
+        reason: Windows Search may no longer show files that are only in OneDrive or SharePoint.

@@ -44,3 +44,7 @@ $allPackages `
     | Format-Table `
     | Out-File -FilePath "$([System.Environment]::GetFolderPath('Desktop'))\apps.txt"
 ```
+
+The list of Windows 11 25H2 comes from a GitHub runner image (Enterprise, ARM64, build 26200) and not from a clean
+installation. Consumer apps such as Xbox are missing there, so an app that is absent from this list can still be part of
+Windows. Framework packages were left out by name.

@@ -166,8 +166,8 @@ describe('modernized collection safety boundaries', () => {
       'Remove "Hello setup UI" app (breaks biometric authentication)',
       'Remove "Credentials Dialog Host" app',
       'Remove "Cloud Experience Host" app (breaks Windows Hello password/PIN sign-in options, and Microsoft cloud/corporate sign in)',
-      'Disable Microsoft Account Sign-in Assistant (breaks Microsoft Store and Microsoft Account sign-in)',
-      'Disable Shadow Copy (breaks System Restore and Windows Backup)',
+      'Disable Microsoft Account Sign-in Assistant (breaks Microsoft Store, Microsoft Account sign-in and Windows feature updates)',
+      'Disable Shadow Copy (breaks System Restore, point-in-time restore and Windows Backup)',
     ];
     const scripts = getCategories(OperatingSystem.Windows)
       .flatMap((category) => category.scripts)

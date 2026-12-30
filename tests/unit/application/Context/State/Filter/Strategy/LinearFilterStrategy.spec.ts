@@ -112,6 +112,21 @@ describe('LinearFilterStrategy', () => {
             matchingScript: new ScriptStub('id').withName('HELLO world'),
           },
           {
+            description: 'name as it is shown, without markdown markers',
+            filter: 'disable x (svc) service',
+            matchingScript: new ScriptStub('id').withName('Disable **X** (`Svc`) service'),
+          },
+          {
+            description: 'name with markdown markers',
+            filter: 'x (`svc`)',
+            matchingScript: new ScriptStub('id').withName('Disable X (`Svc`) service'),
+          },
+          {
+            description: 'words of the shown name in another order',
+            filter: 'service (svc) disable',
+            matchingScript: new ScriptStub('id').withName('Disable X (`Svc`) service'),
+          },
+          {
             description: 'case-insensitive documentation',
             filter: 'MaTChing doC',
             matchingScript: new ScriptStub('id').withDocs(['unrelated docs', 'matching Docs']),
@@ -243,6 +258,11 @@ describe('LinearFilterStrategy', () => {
             description: 'match with case-insensitive name',
             filter: 'Hello WoRLD',
             matchingCategory: new CategoryStub('matching-script-parent').withName('HELLO world'),
+          },
+          {
+            description: 'name as it is shown, without markdown markers',
+            filter: 'disable x that',
+            matchingCategory: new CategoryStub('matching-script-parent').withName('Disable `x` that'),
           },
           {
             description: 'case-sensitive documentation',
