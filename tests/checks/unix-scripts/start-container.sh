@@ -22,7 +22,7 @@ docker run --name "$container-setup" "$image" sh -c '
     dnf install --assumeyes systemd dbus-daemon sudo curl python3 kmod procps-ng dconf gsettings-desktop-schemas glib2 \
       NetworkManager avahi abrt findutils which hostname libatomic
   elif command -v pacman; then
-    pacman -Syu --noconfirm --needed systemd dbus dbus-broker-units sudo curl python kmod procps-ng dconf gsettings-desktop-schemas glib2 \
+    pacman -Syu --noconfirm --needed gcc-libs systemd dbus dbus-broker-units sudo curl python kmod procps-ng dconf gsettings-desktop-schemas glib2 \
       networkmanager avahi pkgstats which
   else
     zypper --non-interactive install systemd dbus-1 sudo curl python3 kmod procps dconf gsettings-desktop-schemas glib2-tools \
