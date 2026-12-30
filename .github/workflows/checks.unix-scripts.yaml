@@ -6,9 +6,6 @@
 name: checks.unix-scripts
 
 on:
-  push: # Temporary, removed before the pull request
-    branches: [ review/2026-12-audit ]
-    paths: [ tests/checks/unix-scripts/**, .github/workflows/checks.unix-scripts.yaml ]
   workflow_dispatch:
     inputs:
       only:
