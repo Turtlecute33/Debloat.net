@@ -43,6 +43,17 @@ if (-not $Force -and $env:GITHUB_ACTIONS -ne 'true') {
 
 . (Join-Path $PSScriptRoot 'SystemState.ps1')
 
+# The images contain hundreds of extra PowerShell modules. On `windows-11-arm`, a new PowerShell process
+# searched them for 22 seconds before its first cmdlet, so a preset (hundreds of processes) ran into the
+# time limit. Search only the folders that a normal PC has.
+$env:PSModulePath = "$env:ProgramFiles\WindowsPowerShell\Modules;$env:SystemRoot\system32\WindowsPowerShell\v1.0\Modules"
+if ($Step -in 'all', 'before') {
+    foreach ($attempt in 1..3) {
+        $duration = Measure-Command { powershell.exe -NoProfile -Command 'Write-Host 1' }
+        Write-Host "Start of PowerShell, attempt $($attempt): $([Math]::Round($duration.TotalSeconds, 1)) seconds"
+    }
+}
+
 # Each check returns a short text on success and throws on failure. It runs in its own process, so
 # that it can be stopped when it hangs and does not reuse a connection from an earlier step.
 $checks = [ordered] @{
