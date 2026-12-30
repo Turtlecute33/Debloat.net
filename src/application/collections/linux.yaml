@@ -2246,6 +2246,9 @@ actions:
 
               This setting is enabled by default [1].
 
+              Cinnamon, the desktop made by Linux Mint, has its own copy of this setting, which is also enabled by
+              default [3] [4]. This script turns off both. A setting that does not exist on your system is skipped.
+
               > **Caution:** After running this script, the "Recent" list stays empty and applications can
               > no longer offer your recently opened documents. Running GTK applications can also empty the existing
               > list when this is turned off [2]. Reverting turns recording on again, but does not bring back the old
@@ -2255,12 +2258,21 @@ actions:
 
               [1]: https://web.archive.org/web/20240523105320/https://gitlab.gnome.org/GNOME/gsettings-desktop-schemas/-/blob/master/schemas/org.gnome.desktop.privacy.gschema.xml.in "org.gnome.desktop.privacy.gschema.xml.in | GNOME GitLab | gitlab.gnome.org"
               [2]: https://gitlab.gnome.org/GNOME/gtk/-/blob/main/gtk/gtkrecentmanager.c "gtkrecentmanager.c | GNOME GitLab | gitlab.gnome.org"
+              [3]: https://github.com/linuxmint/cinnamon-desktop/blob/master/schemas/org.cinnamon.desktop.privacy.gschema.xml.in "cinnamon-desktop/schemas/org.cinnamon.desktop.privacy.gschema.xml.in at master · linuxmint/cinnamon-desktop | github.com"
+              [4]: https://github.com/linuxmint/cinnamon-settings-daemon/blob/master/plugins/xsettings/csd-xsettings-manager.c "cinnamon-settings-daemon/plugins/xsettings/csd-xsettings-manager.c at master · linuxmint/cinnamon-settings-daemon | github.com"
             call:
-              function: SetGnomeSetting
-              parameters:
-                schema: org.gnome.desktop.privacy
-                key: remember-recent-files
-                value: 'false'
+              -
+                function: SetGnomeSetting
+                parameters:
+                  schema: org.gnome.desktop.privacy
+                  key: remember-recent-files
+                  value: 'false'
+              -
+                function: SetGnomeSetting
+                parameters:
+                  schema: org.cinnamon.desktop.privacy
+                  key: remember-recent-files
+                  value: 'false'
           -
             name: Disable GNOME application usage history
             recommend: strict # Reduces the quality of application search results
@@ -2317,6 +2329,73 @@ actions:
                   schema: org.freedesktop.Tracker3.Miner.Files
                   key: index-single-directories
                   value: '@as []'
+          -
+            name: Disable GNOME screen time history (deletes recorded history and stops the daily limit)
+            # No recommendation: it deletes the recorded history, and reverting does not bring that back.
+            docs: |-
+              This script stops GNOME from recording when you use your computer.
+
+              GNOME 48 and later record when you are active at the computer, to show how much time you spend on it [1]
+              [2]. This is on by default [1]. GNOME 51 keeps the record for up to 14 weeks in
+              `~/.local/share/gnome-shell/session-active-history.json` [2]. The record stays on your computer.
+
+              This script turns off the `history-enabled` setting [1]. Older GNOME versions do not have it, and the
+              script skips them.
+
+              > **Caution:**
+              >
+              > - GNOME deletes the recorded history as soon as the setting changes [2]. Reverting turns recording on
+              >   again, but does not bring the old history back.
+              > - Settings no longer shows the screen time charts [3].
+              > - A daily screen time limit that you set for yourself stops working. Settings can also turn the limit off
+              >   [3], so you may need to turn it on again after reverting.
+
+              Newer versions of GNOME keep recording on accounts with session limits from parental controls [2].
+
+              If you do not run this script, GNOME keeps recording when you use your computer.
+
+              [1]: https://gitlab.gnome.org/GNOME/gsettings-desktop-schemas/-/raw/51.0/schemas/org.gnome.desktop.screen-time-limits.gschema.xml.in "org.gnome.desktop.screen-time-limits.gschema.xml.in (tag 51.0) | gitlab.gnome.org"
+              [2]: https://gitlab.gnome.org/GNOME/gnome-shell/-/raw/51.0/js/misc/timeLimitsManager.js "timeLimitsManager.js (tag 51.0) | gitlab.gnome.org"
+              [3]: https://gitlab.gnome.org/GNOME/gnome-control-center/-/raw/51.1/panels/wellbeing/cc-wellbeing-panel.c "cc-wellbeing-panel.c (tag 51.1) | gitlab.gnome.org"
+            call:
+              function: SetGnomeSetting
+              parameters:
+                schema: org.gnome.desktop.screen-time-limits
+                key: history-enabled
+                value: 'false'
+          -
+            name: Disable GNOME Software reviews (removes ratings and reviews from app pages)
+            recommend: strict # App pages no longer show ratings and reviews
+            docs: |-
+              This script stops GNOME Software, the app store of GNOME, from loading ratings and reviews.
+
+              GNOME Software gets reviews from `odrs.gnome.org` by default [1]. Its request contains the ID of the
+              app, your language, the name of your distribution, and an ID made from your user name and the ID of your
+              computer [2] [3]. GNOME says that there is no known way to get your user name back from this ID [3]. The
+              ID stays the same, so the server could link the requests of one user.
+
+              This script empties the `review-server` setting. GNOME Software then does not set up its review service
+              [4]. It reads the setting when it starts [4], so sign out and in again after you run this script.
+
+              KDE Discover and the App Center of Ubuntu are separate apps, and this script does not cover them.
+
+              > **Consideration:** You no longer see ratings and reviews in GNOME Software, and you cannot write
+              > reviews. You can still install and update apps.
+
+              If you do not run this script, GNOME Software keeps loading reviews.
+
+              [1]: https://gitlab.gnome.org/GNOME/gnome-software/-/raw/main/data/org.gnome.software.gschema.xml "org.gnome.software.gschema.xml | gitlab.gnome.org"
+              [2]: https://gitlab.gnome.org/GNOME/gnome-software/-/raw/main/lib/gs-odrs-provider.c "gs-odrs-provider.c | gitlab.gnome.org"
+              [3]: https://gitlab.gnome.org/GNOME/gnome-software/-/raw/main/lib/gs-utils.c "gs-utils.c | gitlab.gnome.org"
+              [4]: https://gitlab.gnome.org/GNOME/gnome-software/-/raw/main/lib/gs-plugin-loader.c "gs-plugin-loader.c | gitlab.gnome.org"
+            call:
+              function: SetGnomeSetting
+              parameters:
+                schema: org.gnome.software
+                key: review-server
+                # An empty string, which `gsettings get` prints as two single quotes. The function puts this value between
+                # single quotes, so each of the two quotes is escaped for the shell.
+                value: "'\\'''\\''"
       -
         category: Disable KDE data collection
         docs: |-
@@ -2450,6 +2529,367 @@ actions:
                       echo 'Restored the original KDE activity tracking setting.'
                     else
                       >&2 echo 'Failed to restore the original KDE activity tracking setting.'
+                    fi
+                  fi
+          -
+            name: Disable keeping KDE clipboard history between sessions (deletes saved clipboard history)
+            # No recommendation: it deletes the saved clipboard history, and reverting does not bring that back.
+            docs: |-
+              This script stops KDE Plasma from keeping your clipboard history after you sign out.
+
+              Plasma remembers what you copy, so that you can paste it again later. By default, it also saves this
+              history in your home folder and loads it the next time you sign in [1] [2]. Messages, addresses and
+              passwords that you copied can stay there. The history stays on your computer.
+
+              This script sets `KeepClipboardContents` to `false` in `~/.config/klipperrc` [1]. Plasma reads it when
+              it starts, so sign out and in again. Reverting restores the value that was set before, or removes it if
+              there was none.
+
+              > **Caution:**
+              >
+              > - In Plasma 6, the saved history is deleted when Plasma next starts [2]. This includes the entries
+              >   that you starred. Reverting does not bring them back.
+              > - Your clipboard history is empty each time you sign in.
+              > - Plasma 6 still writes what you copy to `~/.local/share/klipper` while you are signed in. It deletes
+              >   this data at the latest when it next starts [2].
+
+              Plasma 5 no longer saves or loads the history with this setting, but the old file
+              `~/.local/share/klipper/history2.lst` can stay [3].
+
+              If you do not run this script, Plasma keeps saving your clipboard history in your home folder.
+
+              [1]: https://invent.kde.org/plasma/plasma-workspace/-/raw/v6.8.4/klipper/klipper.kcfg "klipper.kcfg (tag v6.8.4) | invent.kde.org"
+              [2]: https://invent.kde.org/plasma/plasma-workspace/-/raw/v6.8.4/klipper/historymodel.cpp "historymodel.cpp (tag v6.8.4) | invent.kde.org"
+              [3]: https://invent.kde.org/plasma/plasma-workspace/-/raw/v5.27.11/klipper/klipper.cpp "klipper.cpp (tag v5.27.11) | invent.kde.org"
+            call:
+              function: RunAsTargetUser
+              parameters:
+                code: |-
+                  kde_config_file='klipperrc'
+                  kde_config_group='General'
+                  kde_config_key='KeepClipboardContents'
+                  kde_config_value='false'
+                  kde_absent_value='privacy.sexy-absent'
+                  kde_state_file="$target_home/.local/state/privacy.sexy/kde/keep-clipboard-contents"
+                  kde_write_command=''
+                  kde_read_command=''
+                  for kde_version in 6 5; do
+                    if [ -z "$kde_write_command" ] && command -v "kwriteconfig$kde_version" > /dev/null 2>&1 \
+                        && command -v "kreadconfig$kde_version" > /dev/null 2>&1; then
+                      kde_write_command="kwriteconfig$kde_version"
+                      kde_read_command="kreadconfig$kde_version"
+                    fi
+                  done
+                  if [ -z "$kde_write_command" ]; then
+                    echo 'Skipping because "kwriteconfig6" or "kwriteconfig5" is not found.'
+                  else
+                    kde_current_value="$(run_as_target_user "$kde_read_command" --file "$kde_config_file" \
+                      --group "$kde_config_group" --key "$kde_config_key" --default "$kde_absent_value")"
+                    if [ "$kde_current_value" = "$kde_config_value" ]; then
+                      echo 'Skipping, KDE clipboard history saving is already disabled.'
+                    else
+                      kde_recorded_now='false'
+                      if [ ! -e "$kde_state_file" ] && run_as_target_user install --directory --mode=700 "${kde_state_file%/*}" \
+                          && printf '%s' "$kde_current_value" | run_as_target_user tee "$kde_state_file" > /dev/null; then
+                        run_as_target_user chmod 600 "$kde_state_file"
+                        kde_recorded_now='true'
+                      fi
+                      if [ ! -e "$kde_state_file" ]; then
+                        >&2 echo 'Skipping, could not record the original KDE clipboard history saving setting.'
+                      elif run_as_target_user "$kde_write_command" --file "$kde_config_file" \
+                          --group "$kde_config_group" --key "$kde_config_key" "$kde_config_value"; then
+                        echo 'Successfully disabled KDE clipboard history saving.'
+                      else
+                        if [ "$kde_recorded_now" = 'true' ]; then
+                          run_as_target_user rm -f -- "$kde_state_file"
+                        fi
+                        >&2 echo 'Failed to disable KDE clipboard history saving.'
+                      fi
+                    fi
+                  fi
+                revertCode: |-
+                  kde_config_file='klipperrc'
+                  kde_config_group='General'
+                  kde_config_key='KeepClipboardContents'
+                  kde_config_value='false'
+                  kde_absent_value='privacy.sexy-absent'
+                  kde_state_file="$target_home/.local/state/privacy.sexy/kde/keep-clipboard-contents"
+                  kde_write_command=''
+                  kde_read_command=''
+                  for kde_version in 6 5; do
+                    if [ -z "$kde_write_command" ] && command -v "kwriteconfig$kde_version" > /dev/null 2>&1 \
+                        && command -v "kreadconfig$kde_version" > /dev/null 2>&1; then
+                      kde_write_command="kwriteconfig$kde_version"
+                      kde_read_command="kreadconfig$kde_version"
+                    fi
+                  done
+                  if [ ! -e "$kde_state_file" ]; then
+                    echo 'Skipping, no original KDE clipboard history saving setting recorded by privacy.sexy was found.'
+                  elif [ -z "$kde_write_command" ]; then
+                    >&2 echo 'Cannot revert because "kwriteconfig6" or "kwriteconfig5" is not found.'
+                  elif [ "$(run_as_target_user "$kde_read_command" --file "$kde_config_file" --group "$kde_config_group" \
+                      --key "$kde_config_key" --default "$kde_absent_value")" != "$kde_config_value" ]; then
+                    >&2 echo 'Skipping revert because the KDE clipboard history saving setting changed after privacy.sexy applied it.'
+                  else
+                    kde_previous_value="$(run_as_target_user cat -- "$kde_state_file")"
+                    if [ "$kde_previous_value" = "$kde_absent_value" ]; then
+                      kde_restore_arguments=(--delete)
+                    else
+                      kde_restore_arguments=("$kde_previous_value")
+                    fi
+                    if run_as_target_user "$kde_write_command" --file "$kde_config_file" \
+                        --group "$kde_config_group" --key "$kde_config_key" "${kde_restore_arguments[@]}"; then
+                      run_as_target_user rm -f -- "$kde_state_file"
+                      echo 'Restored the original KDE clipboard history saving setting.'
+                    else
+                      >&2 echo 'Failed to restore the original KDE clipboard history saving setting.'
+                    fi
+                  fi
+          -
+            name: Disable KRunner search history (no suggestions from earlier searches)
+            recommend: strict # KRunner no longer completes or lists earlier searches
+            docs: |-
+              This script stops KRunner, the search window of KDE Plasma, from saving what you search for.
+
+              KRunner opens with Alt+Space by default [6]. It saves up to 50 of the searches and commands that you
+              type in `~/.local/share/krunnerstaterc`, and uses them to complete what you type [1] [2] [3]. The list
+              stays on your computer.
+
+              This script changes a setting in `~/.config/krunnerrc`: `historyBehavior` to `Disabled` in Plasma 6 [1],
+              or `HistoryEnabled` to `false` in Plasma 5 [4]. With it, KRunner no longer adds searches to the list [2]
+              [3]. A running KRunner picks up the change if `kwriteconfig6` supports its `--notify` option. Otherwise,
+              sign out and in again. Reverting restores the value that was set before, or removes it if there was
+              none.
+
+              This script covers only the KRunner window. The application launcher of Plasma 6 has its own record of
+              searches, which this setting does not control [5]. Searches that KRunner already saved stay in the file, and
+              the Down arrow key can still show them in Plasma 6 [2].
+
+              > **Consideration:** KRunner no longer completes what you type from earlier searches, and new searches are
+              > not listed. The search itself works as before.
+
+              If you do not run this script, KRunner keeps saving your searches.
+
+              [1]: https://invent.kde.org/plasma/plasma-desktop/-/raw/v6.8.4/kcms/runners/krunner/krunnersettingsbase.kcfg "krunnersettingsbase.kcfg (tag v6.8.4) | invent.kde.org"
+              [2]: https://invent.kde.org/plasma/plasma-workspace/-/raw/v6.8.4/krunner/qml/RunCommand.qml "RunCommand.qml (tag v6.8.4) | invent.kde.org"
+              [3]: https://invent.kde.org/frameworks/krunner/-/raw/master/src/runnermanager.cpp "runnermanager.cpp | invent.kde.org"
+              [4]: https://invent.kde.org/plasma/plasma-desktop/-/raw/v5.27.11/kcms/runners/krunner/krunnersettingsbase.kcfg "krunnersettingsbase.kcfg (tag v5.27.11) | invent.kde.org"
+              [5]: https://invent.kde.org/plasma/plasma-workspace/-/raw/v6.8.4/applets/kicker/runnermatchesmodel.cpp "runnermatchesmodel.cpp (tag v6.8.4) | invent.kde.org"
+              [6]: https://invent.kde.org/plasma/plasma-workspace/-/raw/v6.8.4/krunner/org.kde.krunner.desktop.cmake "org.kde.krunner.desktop.cmake (tag v6.8.4) | invent.kde.org"
+            call:
+              function: RunAsTargetUser
+              parameters:
+                code: |-
+                  kde_config_file='krunnerrc'
+                  kde_config_group='General'
+                  kde_config_key='historyBehavior'
+                  kde_config_value='Disabled'
+                  kde_absent_value='privacy.sexy-absent'
+                  kde_write_command=''
+                  kde_read_command=''
+                  for kde_version in 6 5; do
+                    if [ -z "$kde_write_command" ] && command -v "kwriteconfig$kde_version" > /dev/null 2>&1 \
+                        && command -v "kreadconfig$kde_version" > /dev/null 2>&1; then
+                      kde_write_command="kwriteconfig$kde_version"
+                      kde_read_command="kreadconfig$kde_version"
+                    fi
+                  done
+                  if [ "$kde_write_command" = 'kwriteconfig5' ]; then
+                    kde_config_key='HistoryEnabled' # Plasma 5 has another setting for this
+                    kde_config_value='false'
+                  fi
+                  kde_state_file="$target_home/.local/state/privacy.sexy/kde/krunner-$kde_config_key"
+                  kde_write_options=()
+                  # `--notify` lets a running KRunner pick up the change; older tools do not have it.
+                  if [ -n "$kde_write_command" ] \
+                      && run_as_target_user "$kde_write_command" --help 2>/dev/null | grep --quiet -- '--notify'; then
+                    kde_write_options=(--notify)
+                  fi
+                  if [ -z "$kde_write_command" ]; then
+                    echo 'Skipping because "kwriteconfig6" or "kwriteconfig5" is not found.'
+                  else
+                    kde_current_value="$(run_as_target_user "$kde_read_command" --file "$kde_config_file" \
+                      --group "$kde_config_group" --key "$kde_config_key" --default "$kde_absent_value")"
+                    if [ "$kde_current_value" = "$kde_config_value" ]; then
+                      echo 'Skipping, KRunner search history is already disabled.'
+                    else
+                      kde_recorded_now='false'
+                      if [ ! -e "$kde_state_file" ] && run_as_target_user install --directory --mode=700 "${kde_state_file%/*}" \
+                          && printf '%s' "$kde_current_value" | run_as_target_user tee "$kde_state_file" > /dev/null; then
+                        run_as_target_user chmod 600 "$kde_state_file"
+                        kde_recorded_now='true'
+                      fi
+                      if [ ! -e "$kde_state_file" ]; then
+                        >&2 echo 'Skipping, could not record the original KRunner search history setting.'
+                      elif run_as_target_user "$kde_write_command" "${kde_write_options[@]}" --file "$kde_config_file" \
+                          --group "$kde_config_group" --key "$kde_config_key" "$kde_config_value"; then
+                        echo 'Successfully disabled KRunner search history.'
+                      else
+                        if [ "$kde_recorded_now" = 'true' ]; then
+                          run_as_target_user rm -f -- "$kde_state_file"
+                        fi
+                        >&2 echo 'Failed to disable KRunner search history.'
+                      fi
+                    fi
+                  fi
+                revertCode: |-
+                  kde_config_file='krunnerrc'
+                  kde_config_group='General'
+                  kde_config_key='historyBehavior'
+                  kde_config_value='Disabled'
+                  kde_absent_value='privacy.sexy-absent'
+                  kde_write_command=''
+                  kde_read_command=''
+                  for kde_version in 6 5; do
+                    if [ -z "$kde_write_command" ] && command -v "kwriteconfig$kde_version" > /dev/null 2>&1 \
+                        && command -v "kreadconfig$kde_version" > /dev/null 2>&1; then
+                      kde_write_command="kwriteconfig$kde_version"
+                      kde_read_command="kreadconfig$kde_version"
+                    fi
+                  done
+                  if [ "$kde_write_command" = 'kwriteconfig5' ]; then
+                    kde_config_key='HistoryEnabled' # Plasma 5 has another setting for this
+                    kde_config_value='false'
+                  fi
+                  kde_state_file="$target_home/.local/state/privacy.sexy/kde/krunner-$kde_config_key"
+                  kde_write_options=()
+                  # `--notify` lets a running KRunner pick up the change; older tools do not have it.
+                  if [ -n "$kde_write_command" ] \
+                      && run_as_target_user "$kde_write_command" --help 2>/dev/null | grep --quiet -- '--notify'; then
+                    kde_write_options=(--notify)
+                  fi
+                  if [ ! -e "$kde_state_file" ]; then
+                    echo 'Skipping, no original KRunner search history setting recorded by privacy.sexy was found.'
+                  elif [ -z "$kde_write_command" ]; then
+                    >&2 echo 'Cannot revert because "kwriteconfig6" or "kwriteconfig5" is not found.'
+                  elif [ "$(run_as_target_user "$kde_read_command" --file "$kde_config_file" --group "$kde_config_group" \
+                      --key "$kde_config_key" --default "$kde_absent_value")" != "$kde_config_value" ]; then
+                    >&2 echo 'Skipping revert because the KRunner search history setting changed after privacy.sexy applied it.'
+                  else
+                    kde_previous_value="$(run_as_target_user cat -- "$kde_state_file")"
+                    if [ "$kde_previous_value" = "$kde_absent_value" ]; then
+                      kde_restore_arguments=(--delete)
+                    else
+                      kde_restore_arguments=("$kde_previous_value")
+                    fi
+                    if run_as_target_user "$kde_write_command" "${kde_write_options[@]}" --file "$kde_config_file" \
+                        --group "$kde_config_group" --key "$kde_config_key" "${kde_restore_arguments[@]}"; then
+                      run_as_target_user rm -f -- "$kde_state_file"
+                      echo 'Restored the original KRunner search history setting.'
+                    else
+                      >&2 echo 'Failed to restore the original KRunner search history setting.'
+                    fi
+                  fi
+          -
+            name: Disable KDE recent documents list (also deletes the recent files list of other apps)
+            # No recommendation: it deletes a list that other applications share, and reverting does not bring that back.
+            docs: |-
+              This script stops KDE applications from adding the files you open to the list of recent documents.
+
+              KDE applications record the files you open in `~/.local/share/recently-used.xbel` by default [1]. Other
+              programs, such as GNOME applications, use the same file. The list stays on your computer and shows which
+              documents you opened and when.
+
+              This script sets `UseRecent` to `false` in `~/.config/kdeglobals` [1]. Applications that are already
+              running may need a restart. Reverting restores the value that was set before, or removes it if there was
+              none.
+
+              > **Caution:** With KDE Frameworks 6, which Plasma 6 uses, a KDE application deletes the whole list each
+              > time it would add a file to it [1]. The recent files of other programs are then gone too. Reverting
+              > does not bring the entries back.
+
+              With KDE Frameworks 5, which Plasma 5 uses, this script has less effect. KDE applications stop adding files
+              to their separate list in `~/.local/share/RecentDocuments`, but still add them to `recently-used.xbel` [2].
+
+              Some applications may keep their own list for their "Open Recent" menu, which this script does not
+              change. The history of Plasma itself is also separate. Use *Disable KDE activity tracking* for it.
+
+              If you do not run this script, KDE applications keep recording the files you open.
+
+              [1]: https://invent.kde.org/frameworks/kio/-/raw/master/src/core/krecentdocument.cpp "krecentdocument.cpp | invent.kde.org"
+              [2]: https://invent.kde.org/frameworks/kio/-/raw/v5.115.0/src/core/krecentdocument.cpp "krecentdocument.cpp (tag v5.115.0) | invent.kde.org"
+            call:
+              function: RunAsTargetUser
+              parameters:
+                code: |-
+                  kde_config_file='kdeglobals'
+                  kde_config_group='RecentDocuments'
+                  kde_config_key='UseRecent'
+                  kde_config_value='false'
+                  kde_absent_value='privacy.sexy-absent'
+                  kde_state_file="$target_home/.local/state/privacy.sexy/kde/use-recent-documents"
+                  kde_write_command=''
+                  kde_read_command=''
+                  for kde_version in 6 5; do
+                    if [ -z "$kde_write_command" ] && command -v "kwriteconfig$kde_version" > /dev/null 2>&1 \
+                        && command -v "kreadconfig$kde_version" > /dev/null 2>&1; then
+                      kde_write_command="kwriteconfig$kde_version"
+                      kde_read_command="kreadconfig$kde_version"
+                    fi
+                  done
+                  if [ -z "$kde_write_command" ]; then
+                    echo 'Skipping because "kwriteconfig6" or "kwriteconfig5" is not found.'
+                  else
+                    kde_current_value="$(run_as_target_user "$kde_read_command" --file "$kde_config_file" \
+                      --group "$kde_config_group" --key "$kde_config_key" --default "$kde_absent_value")"
+                    if [ "$kde_current_value" = "$kde_config_value" ]; then
+                      echo 'Skipping, KDE recent documents list is already disabled.'
+                    else
+                      kde_recorded_now='false'
+                      if [ ! -e "$kde_state_file" ] && run_as_target_user install --directory --mode=700 "${kde_state_file%/*}" \
+                          && printf '%s' "$kde_current_value" | run_as_target_user tee "$kde_state_file" > /dev/null; then
+                        run_as_target_user chmod 600 "$kde_state_file"
+                        kde_recorded_now='true'
+                      fi
+                      if [ ! -e "$kde_state_file" ]; then
+                        >&2 echo 'Skipping, could not record the original KDE recent documents list setting.'
+                      elif run_as_target_user "$kde_write_command" --file "$kde_config_file" \
+                          --group "$kde_config_group" --key "$kde_config_key" "$kde_config_value"; then
+                        echo 'Successfully disabled KDE recent documents list.'
+                      else
+                        if [ "$kde_recorded_now" = 'true' ]; then
+                          run_as_target_user rm -f -- "$kde_state_file"
+                        fi
+                        >&2 echo 'Failed to disable KDE recent documents list.'
+                      fi
+                    fi
+                  fi
+                revertCode: |-
+                  kde_config_file='kdeglobals'
+                  kde_config_group='RecentDocuments'
+                  kde_config_key='UseRecent'
+                  kde_config_value='false'
+                  kde_absent_value='privacy.sexy-absent'
+                  kde_state_file="$target_home/.local/state/privacy.sexy/kde/use-recent-documents"
+                  kde_write_command=''
+                  kde_read_command=''
+                  for kde_version in 6 5; do
+                    if [ -z "$kde_write_command" ] && command -v "kwriteconfig$kde_version" > /dev/null 2>&1 \
+                        && command -v "kreadconfig$kde_version" > /dev/null 2>&1; then
+                      kde_write_command="kwriteconfig$kde_version"
+                      kde_read_command="kreadconfig$kde_version"
+                    fi
+                  done
+                  if [ ! -e "$kde_state_file" ]; then
+                    echo 'Skipping, no original KDE recent documents list setting recorded by privacy.sexy was found.'
+                  elif [ -z "$kde_write_command" ]; then
+                    >&2 echo 'Cannot revert because "kwriteconfig6" or "kwriteconfig5" is not found.'
+                  elif [ "$(run_as_target_user "$kde_read_command" --file "$kde_config_file" --group "$kde_config_group" \
+                      --key "$kde_config_key" --default "$kde_absent_value")" != "$kde_config_value" ]; then
+                    >&2 echo 'Skipping revert because the KDE recent documents list setting changed after privacy.sexy applied it.'
+                  else
+                    kde_previous_value="$(run_as_target_user cat -- "$kde_state_file")"
+                    if [ "$kde_previous_value" = "$kde_absent_value" ]; then
+                      kde_restore_arguments=(--delete)
+                    else
+                      kde_restore_arguments=("$kde_previous_value")
+                    fi
+                    if run_as_target_user "$kde_write_command" --file "$kde_config_file" \
+                        --group "$kde_config_group" --key "$kde_config_key" "${kde_restore_arguments[@]}"; then
+                      run_as_target_user rm -f -- "$kde_state_file"
+                      echo 'Restored the original KDE recent documents list setting.'
+                    else
+                      >&2 echo 'Failed to restore the original KDE recent documents list setting.'
                     fi
                   fi
           -
@@ -3600,6 +4040,100 @@ actions:
               else
                 >&2 echo 'Failed to remove the NetworkManager Wi-Fi MAC configuration.'
               fi
+      -
+        name: Disable sending the computer name to networks (the computer may no longer be reachable by name)
+        docs: |-
+          This script stops NetworkManager from sending the name of your computer to the networks that you join.
+
+          When your computer asks a network for an address (DHCP), NetworkManager also sends the computer's name by
+          default [1]. This includes public Wi-Fi networks. The name can contain your own name, and it can help a
+          network to recognize your computer even if its MAC address changes.
+
+          This script adds a NetworkManager configuration file that sets `ipv4.dhcp-send-hostname` and
+          `ipv6.dhcp-send-hostname` to `0` [1]. The change applies the next time you connect to a network. Connections
+          that have their own value for this setting do not change [1].
+
+          NetworkManager supports these defaults since version 1.52 [1] [2]. The script skips older versions, such as
+          the one in Ubuntu 24.04. This applies only to systems using NetworkManager.
+
+          If a file already exists at the path that this script uses, the script saves it, and reverting restores it.
+          Reverting does not overwrite a file that changed after this script wrote it.
+
+          Your computer can still announce its name to nearby devices in other ways. See *Disable network device
+          discovery with Avahi* and *Disable local name lookups over multicast*.
+
+          > **Caution:** Your router may list this computer without a name. Reaching it by its name through the
+          > router, or through a company network that relies on this name, can stop working.
+
+          If you do not run this script, NetworkManager keeps sending the name of your computer.
+
+          [1]: https://raw.githubusercontent.com/NetworkManager/NetworkManager/1.52.0/man/NetworkManager.conf.xml "NetworkManager.conf.xml (tag 1.52.0) | NetworkManager/NetworkManager | raw.githubusercontent.com"
+          [2]: https://raw.githubusercontent.com/NetworkManager/NetworkManager/1.52.0/src/core/devices/nm-device.c "nm-device.c (tag 1.52.0) | NetworkManager/NetworkManager | raw.githubusercontent.com"
+        call:
+          function: RunIfCommandExists
+          parameters:
+            command: nmcli
+            code: |-
+              dhcp_name_file='/etc/NetworkManager/conf.d/90-privacy-sexy-dhcp-hostname.conf'
+              dhcp_name_state_dir='/var/lib/privacy.sexy/state'
+              dhcp_name_state="$dhcp_name_state_dir/networkmanager-dhcp-hostname.tar"
+              dhcp_name_content=$'# Created by privacy.sexy\n[connection-privacy-sexy-dhcp]\nipv4.dhcp-send-hostname=0\nipv6.dhcp-send-hostname=0'
+              # Older versions ignore these settings. The text around the version number is translated, so only the number is read.
+              dhcp_name_version="$(nmcli --version | grep --only-matching --extended-regexp '[0-9]+\.[0-9]+' | head --lines=1)"
+              if [ "$(printf '%s\n' '1.52' "$dhcp_name_version" | sort --version-sort | head --lines=1)" != '1.52' ]; then
+                echo "Skipping, NetworkManager 1.52 or later is needed, but the version found is \"$dhcp_name_version\"."
+              elif [ -L "$dhcp_name_file" ]; then
+                >&2 echo "Skipping, \"$dhcp_name_file\" is a symbolic link and will not be replaced."
+              else
+                sudo install --directory --mode=700 "$dhcp_name_state_dir"
+                # Recording and applying are separate, so a re-run applies the setting again.
+                recorded_now='no'
+                if [ -e "$dhcp_name_state" ]; then
+                  echo "Original NetworkManager state is already recorded at \"$dhcp_name_state\"."
+                else
+                  if [ -e "$dhcp_name_file" ]; then
+                    sudo tar --create --file="$dhcp_name_state" --acls --xattrs --numeric-owner --absolute-names "$dhcp_name_file"
+                  else
+                    sudo tar --create --file="$dhcp_name_state" --files-from=/dev/null
+                  fi
+                  recorded_now='yes'
+                fi
+                if ! printf '%s\n' "$dhcp_name_content" | sudo tee "$dhcp_name_file" > /dev/null \
+                    || ! sudo chmod 644 "$dhcp_name_file"; then
+                  if [ "$recorded_now" = 'yes' ]; then
+                    sudo rm --force "$dhcp_name_state"
+                  fi
+                  >&2 echo "Failed to write \"$dhcp_name_file\"."
+                elif sudo nmcli general reload; then
+                  echo 'Configured NetworkManager to stop sending the computer name. This applies the next time you connect.'
+                else
+                  >&2 echo 'Saved the configuration, but NetworkManager could not reload it; it applies after restart.'
+                fi
+              fi
+            revertCode: |-
+              dhcp_name_file='/etc/NetworkManager/conf.d/90-privacy-sexy-dhcp-hostname.conf'
+              dhcp_name_state_dir='/var/lib/privacy.sexy/state'
+              dhcp_name_state="$dhcp_name_state_dir/networkmanager-dhcp-hostname.tar"
+              dhcp_name_content=$'# Created by privacy.sexy\n[connection-privacy-sexy-dhcp]\nipv4.dhcp-send-hostname=0\nipv6.dhcp-send-hostname=0'
+              if [ ! -e "$dhcp_name_state" ]; then
+                echo 'Skipping, no NetworkManager computer name state recorded by privacy.sexy was found.'
+              elif [ ! -f "$dhcp_name_file" ] || [ "$(cat "$dhcp_name_file")" != "$dhcp_name_content" ]; then
+                >&2 echo 'Skipping revert because the NetworkManager drop-in changed after privacy.sexy applied it.'
+              elif sudo tar --list --file="$dhcp_name_state" | grep --quiet .; then
+                if sudo tar --extract --file="$dhcp_name_state" --acls --xattrs --numeric-owner --absolute-names; then
+                  sudo rm --force "$dhcp_name_state"
+                  sudo nmcli general reload
+                  echo 'Restored the original NetworkManager computer name configuration.'
+                else
+                  >&2 echo 'Failed to restore the original NetworkManager configuration.'
+                fi
+              elif sudo rm --force "$dhcp_name_file"; then
+                sudo rm --force "$dhcp_name_state"
+                sudo nmcli general reload
+                echo 'Removed the NetworkManager computer name configuration created by privacy.sexy.'
+              else
+                >&2 echo 'Failed to remove the NetworkManager computer name configuration.'
+              fi
   -
     category: Configure programs
     docs: |-
@@ -3828,6 +4362,40 @@ actions:
                       setting: telemetry.enableCrashReporter
                       jsonValue: >-
                         false
+            -
+              name: Disable AI features in Visual Studio Code (removes Copilot chat and inline suggestions)
+              recommend: strict
+              docs: |-
+                This script turns off and hides the AI features that are built into Visual Studio Code, by setting
+                `chat.disableAIFeatures` to `true` [1].
+
+                According to Microsoft, this covers the features of GitHub Copilot, such as chat, code completions and
+                next edit suggestions, and it also turns off the Copilot extensions if they are installed [2]. AI
+                extensions from other companies are not mentioned, so they may keep working.
+
+                The setting exists since Visual Studio Code 1.104 [2]. Older versions ignore it.
+
+                If you do not run this script, Visual Studio Code shows its AI features. The setting is off by default [1]
+                [3].
+
+                > **Caution:**
+                > - Copilot chat, agents and inline suggestions disappear, also if you pay for Copilot.
+                > - If you use Settings Sync, the setting also reaches your other computers [2].
+                > - If `settings.json` has comments, this script removes them. A copy with the comments is kept in the
+                >   same folder.
+
+                Other profiles in Visual Studio Code have their own settings file [4], which this script does not change.
+
+                [1]: https://code.visualstudio.com/docs/agents/reference/ai-settings "AI settings reference | Visual Studio Code | code.visualstudio.com"
+                [2]: https://code.visualstudio.com/updates/v1_104 "August 2025 (version 1.104) | Visual Studio Code | code.visualstudio.com"
+                [3]: https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/chat/browser/chat.shared.contribution.ts "vscode/chat.shared.contribution.ts at main · microsoft/vscode · GitHub | github.com"
+                [4]: https://code.visualstudio.com/docs/configure/settings "User and workspace settings | Visual Studio Code | code.visualstudio.com"
+              call:
+                  function: SetVsCodeSetting
+                  parameters:
+                      setting: chat.disableAIFeatures
+                      jsonValue: >-
+                        true
             -
               name: Disable online experiments by Microsoft in Visual Studio Code
               recommend: standard
@@ -4288,6 +4856,42 @@ actions:
                 variable: STORYBOOK_DISABLE_TELEMETRY
                 value: 'true'
           -
+            name: Disable Cypress telemetry and crash reports
+            recommend: standard
+            docs: |-
+              Cypress is a tool for testing web applications. By default, it sends its maker details about
+              its own errors [1] and anonymous usage events [2].
+
+              This script sets two variables:
+
+              - `CYPRESS_DISABLE_GUEST_TELEMETRY` turns off what Cypress reports when you are not signed in, including anonymous
+                usage events [2]. Cypress added it in version 15.21.0 [2].
+                Older versions ignore it and can keep sending usage events.
+              - `CYPRESS_CRASH_REPORTS`, set to `0`, opts out of sending error data [1]. This also works in
+                older versions.
+
+              Cypress says to set the second variable before you install Cypress [1]. In its current source code, both variables
+              are read while Cypress runs [3], so they should also apply to a copy that is already installed.
+
+              Data that you send to Cypress Cloud when you sign in or record test runs is not affected.
+
+              If you do not run this script, Cypress keeps sending this data.
+
+              [1]: https://docs.cypress.io/app/references/advanced-installation "Advanced Installation | Cypress Documentation | docs.cypress.io"
+              [2]: https://docs.cypress.io/app/references/changelog "Changelog | Cypress Documentation | docs.cypress.io"
+              [3]: https://github.com/cypress-io/cypress/blob/develop/packages/server/lib/cloud/reporting_disabled.ts "cypress/packages/server/lib/cloud/reporting_disabled.ts at develop · cypress-io/cypress | github.com"
+            call:
+              -
+                function: PersistSystemEnvironmentVariable
+                parameters:
+                  variable: CYPRESS_DISABLE_GUEST_TELEMETRY
+                  value: '1'
+              -
+                function: PersistSystemEnvironmentVariable
+                parameters:
+                  variable: CYPRESS_CRASH_REPORTS
+                  value: '0'
+          -
             name: Disable Turborepo telemetry
             recommend: standard
             docs: |-
@@ -4325,6 +4929,29 @@ actions:
               parameters:
                 variable: CHECKPOINT_DISABLE
                 value: '1'
+          -
+            name: Disable AWS CDK CLI telemetry
+            recommend: standard
+            docs: |-
+              The AWS CDK command-line tool (`cdk`) defines and deploys Amazon Web Services resources from code. Version 2.1100.0
+              and later send usage data to Amazon by default, such as the commands you run, parts of your configuration, the AWS
+              region and a random ID of your computer [1].
+
+              This script sets `CDK_DISABLE_CLI_TELEMETRY` to `true`, which AWS documents as an opt-out [1]. It takes precedence
+              over the `cli-telemetry` setting of a project [1]. The tool accepts only `true` and `1` [2].
+
+              This does not turn off the separate usage data that CDK applications report. For that, AWS documents the
+              `--no-version-reporting` option [1]. Amazon still sees the deployments you make.
+
+              If you do not run this script, the tool keeps sending usage data unless you opted out in another way.
+
+              [1]: https://docs.aws.amazon.com/cdk/v2/guide/cli-telemetry.html "Configure AWS CDK CLI telemetry | AWS CDK v2 Developer Guide | docs.aws.amazon.com"
+              [2]: https://github.com/aws/aws-cdk-cli/blob/main/packages/aws-cdk/lib/cli/telemetry/collect-telemetry.ts "aws-cdk-cli/packages/aws-cdk/lib/cli/telemetry/collect-telemetry.ts at main · aws/aws-cdk-cli | github.com"
+            call:
+              function: PersistSystemEnvironmentVariable
+              parameters:
+                variable: CDK_DISABLE_CLI_TELEMETRY
+                value: 'true'
           -
             name: Disable Azure CLI telemetry
             recommend: standard
@@ -4369,29 +4996,154 @@ actions:
             name: Disable Hugging Face Hub telemetry
             recommend: standard
             docs: |-
-              Hugging Face libraries, such as `transformers`, `datasets` and `gradio`, collect some data by default to monitor usage,
+              Hugging Face libraries, such as `transformers` and `datasets`, collect some data by default to monitor usage,
               debug issues and prioritize features [1].
 
               This script sets `HF_HUB_DISABLE_TELEMETRY` to `1`, which turns telemetry off in the libraries that use the telemetry
-              function of `huggingface_hub` [1]. Gradio ignores this variable [2], so the script also sets `GRADIO_ANALYTICS_ENABLED`
-              to `False` [3].
+              function of `huggingface_hub` [1].
+
+              Gradio ignores this variable [2]. To turn off its analytics, use `Disable Gradio analytics`.
 
               If you do not run this script, these libraries keep sending this data.
 
               [1]: https://web.archive.org/web/20261030023729/https://huggingface.co/docs/huggingface_hub/package_reference/environment_variables "Environment variables · Hugging Face | huggingface.co"
               [2]: https://github.com/gradio-app/gradio/blob/74208ce014e5b1c08c2e88ebc5d064c4de7a62b0/gradio/analytics.py "gradio/gradio/analytics.py | gradio-app/gradio | GitHub | github.com"
-              [3]: https://www.gradio.app/guides/environment-variables "Environment Variables | Gradio | gradio.app"
+            call:
+              function: PersistSystemEnvironmentVariable
+              parameters:
+                variable: HF_HUB_DISABLE_TELEMETRY
+                value: '1'
+          -
+            name: Disable Gradio analytics
+            recommend: strict # Also stops notices about new Gradio versions
+            docs: |-
+              Gradio is a Python library that provides the web page of many local AI tools. By default, it sends its maker data
+              such as the Gradio version, the components and features an app uses, and your IP address [1]. According to Gradio,
+              nothing is collected from the people who use the app [1].
+
+              This script sets `GRADIO_ANALYTICS_ENABLED` to `False`, which Gradio documents for turning analytics off in all
+              Gradio apps on the computer [1] [2].
+
+              Gradio does not check `HF_HUB_DISABLE_TELEMETRY` before it sends this data [3], so
+              `Disable Hugging Face Hub telemetry` does not cover it.
+
+              > **Caution:** Gradio no longer tells you that a newer version is available [4], so check for updates yourself.
+
+              An app that turns analytics on in its own code can still check for a new version [4], but Gradio should
+              not send the usage data [3].
+
+              If you do not run this script, Gradio keeps sending this data.
+
+              [1]: https://www.gradio.app/guides/sharing-your-app#analytics "Sharing Your App | Gradio | gradio.app"
+              [2]: https://www.gradio.app/guides/environment-variables "Environment Variables | Gradio | gradio.app"
+              [3]: https://github.com/gradio-app/gradio/blob/main/gradio/analytics.py "gradio/gradio/analytics.py at main · gradio-app/gradio | github.com"
+              [4]: https://github.com/gradio-app/gradio/blob/main/gradio/blocks.py "gradio/gradio/blocks.py at main · gradio-app/gradio | github.com"
+            call:
+              function: PersistSystemEnvironmentVariable
+              parameters:
+                variable: GRADIO_ANALYTICS_ENABLED
+                value: 'False'
+          -
+            name: Disable Streamlit usage statistics
+            recommend: standard
+            docs: |-
+              Streamlit is a Python framework for data and AI web apps. By default, it sends usage statistics to its maker [1].
+
+              Streamlit reads each configuration option from an environment variable that starts with `STREAMLIT_`, followed by
+              the section and the name of the option [2]. This script sets `STREAMLIT_BROWSER_GATHER_USAGE_STATS` to `false`,
+              which is the `browser.gatherUsageStats` option [1] [2] [3].
+
+              The variable takes precedence over `config.toml` files, and a command-line option takes precedence over the
+              variable [2]. It applies to Streamlit apps that run on this computer, not to apps that you open on other servers.
+
+              If you do not run this script, Streamlit keeps sending usage statistics unless you turned them off in another way.
+
+              [1]: https://docs.streamlit.io/develop/api-reference/configuration/config.toml "config.toml | Streamlit Docs | docs.streamlit.io"
+              [2]: https://docs.streamlit.io/develop/concepts/configuration/options "Working with configuration options | Streamlit Docs | docs.streamlit.io"
+              [3]: https://github.com/streamlit/streamlit/blob/develop/lib/streamlit/config_option.py "streamlit/lib/streamlit/config_option.py at develop · streamlit/streamlit | github.com"
+            call:
+              function: PersistSystemEnvironmentVariable
+              parameters:
+                variable: STREAMLIT_BROWSER_GATHER_USAGE_STATS
+                value: 'false'
+          -
+            name: Disable Anaconda and Miniconda telemetry
+            recommend: standard
+            docs: |-
+              Anaconda Distribution and Miniconda install Python and its packages with the `conda` tool. They come with two
+              add-ons that send usage data to Anaconda by default. One adds random identifiers to the requests that `conda`
+              makes [1]. The other reports how you use the `create`, `install` and `search` commands, the packages in your
+              environment and your channel addresses [2].
+
+              This script sets two variables:
+
+              - `CONDA_ANACONDA_ANON_USAGE`, set to `no`, turns off the identifiers, as Anaconda documents [1].
+              - `CONDA_PLUGINS_ANACONDA_TELEMETRY`, set to `false`, turns off the reports. Anaconda documents this setting only
+                for the `.condarc` file [2]. The variable follows the rule of `conda` for add-on settings [3] [4].
+
+              The variables take precedence over `.condarc` files [5]. Installing and updating packages should work as before.
+
+              Miniforge does not come with these add-ons. This script does not cover other Anaconda programs or signing in to an
+              Anaconda account.
+
+              If you do not run this script, both add-ons keep sending this data unless you turned them off in another way.
+
+              [1]: https://www.anaconda.com/docs/reference/data-collection/anaconda-anon-usage "anaconda-anon-usage | Anaconda | anaconda.com"
+              [2]: https://www.anaconda.com/docs/reference/data-collection/conda-anaconda-telemetry "conda-anaconda-telemetry | Anaconda | anaconda.com"
+              [3]: https://docs.conda.io/projects/conda/en/stable/dev-guide/plugins/settings.html "Settings | conda documentation | docs.conda.io"
+              [4]: https://github.com/conda/conda/blob/main/tests/plugins/test_settings.py "conda/tests/plugins/test_settings.py at main · conda/conda | github.com"
+              [5]: https://docs.conda.io/projects/conda/en/stable/user-guide/configuration/use-condarc.html "Using the .condarc conda configuration file | conda documentation | docs.conda.io"
             call:
               -
                 function: PersistSystemEnvironmentVariable
                 parameters:
-                  variable: HF_HUB_DISABLE_TELEMETRY
-                  value: '1'
+                  variable: CONDA_ANACONDA_ANON_USAGE
+                  value: 'no'
               -
                 function: PersistSystemEnvironmentVariable
                 parameters:
-                  variable: GRADIO_ANALYTICS_ENABLED
-                  value: 'False'
+                  variable: CONDA_PLUGINS_ANACONDA_TELEMETRY
+                  value: 'false'
+          -
+            name: Disable PlatformIO telemetry
+            recommend: standard
+            docs: |-
+              PlatformIO is a tool for programming boards such as Arduino and ESP32. By default, it sends usage and diagnostic
+              data, such as the commands you run, the board you use, errors in PlatformIO itself and an ID made from the network
+              hardware address of your computer [1].
+
+              This script sets `PLATFORMIO_SETTING_ENABLE_TELEMETRY` to `no`, which PlatformIO documents for turning this
+              off [2]. It takes precedence over a choice you made with `pio settings set enable_telemetry` [2].
+
+              If you do not run this script, PlatformIO keeps sending this data unless you turned it off in its settings.
+
+              [1]: https://docs.piolabs.com/reference/cli/pio-settings "pio settings | PlatformIO Docs | docs.piolabs.com"
+              [2]: https://docs.piolabs.com/reference/environment-variables "Environment variables | PlatformIO Docs | docs.piolabs.com"
+            call:
+              function: PersistSystemEnvironmentVariable
+              parameters:
+                variable: PLATFORMIO_SETTING_ENABLE_TELEMETRY
+                value: 'no'
+          -
+            name: Disable Homebrew user behavior analytics
+            recommend: standard
+            docs: |-
+              Homebrew is a package manager for macOS and Linux. After it shows a notice, it sends usage data by default [1].
+              This includes the names of the packages you install, the commands and option names you use, build errors, the
+              operating system and the processor type [1]. According to Homebrew, the data contains no user identifier or IP
+              address field and is kept for 365 days [1].
+
+              This script sets `HOMEBREW_NO_ANALYTICS` to `1`, which opts out [1]. Installing and updating packages should work
+              as before.
+
+              If you do not run this script, Homebrew keeps sending this data unless you ran `brew analytics off`.
+
+              [1]: https://docs.brew.sh/Analytics "Anonymous Analytics | Homebrew Documentation | docs.brew.sh"
+            call:
+              function: PersistSystemEnvironmentVariable
+              parameters:
+                variable: HOMEBREW_NO_ANALYTICS
+                value: '1'
           -
             name: Disable vcpkg telemetry
             recommend: standard
@@ -4411,6 +5163,169 @@ actions:
               parameters:
                 variable: VCPKG_DISABLE_METRICS
                 value: '1'
+          -
+            name: Disable GitHub CLI telemetry
+            recommend: standard
+            docs: |-
+              This script stops the GitHub command-line tool (`gh`) from sending usage data to GitHub.
+
+              By default, version 2.91.0 and later send pseudonymous telemetry, such as the command you run, the names of its
+              options and an ID for your device [1] [2]. Older versions ignore this setting. GitHub collects no telemetry when
+              you use the tool with GitHub Enterprise Server [1].
+
+              The script sets the `GH_TELEMETRY` environment variable to `false`, which GitHub documents as a way to opt out
+              [1]. The variable takes precedence over `DO_NOT_TRACK` and over the `telemetry` option of `gh config` [3].
+
+              Extensions for `gh` and GitHub Copilot CLI collect data separately, and this script does not cover them [1].
+
+              If you do not run this script, the GitHub CLI sends usage data unless you opted out another way.
+
+              [1]: https://docs.github.com/en/github-cli/github-cli/github-cli-telemetry "GitHub CLI telemetry | GitHub Docs | docs.github.com"
+              [2]: https://github.com/cli/cli/releases/tag/v2.91.0 "Release GitHub CLI 2.91.0 | cli/cli | GitHub | github.com"
+              [3]: https://github.com/cli/cli/blob/trunk/internal/telemetry/telemetry.go "cli/internal/telemetry/telemetry.go | cli/cli | GitHub | github.com"
+            call:
+              function: PersistSystemEnvironmentVariable
+              parameters:
+                variable: GH_TELEMETRY
+                value: 'false'
+          -
+            name: Disable Vercel CLI telemetry
+            recommend: standard
+            docs: |-
+              This script stops the Vercel command-line tool (`vercel`) from sending usage data to Vercel.
+
+              The Vercel CLI sends the commands you run, details about your computer, and identifiers of your device, user, team
+              and project [1]. If it crashes, the report can also include your name, username, email address and file paths [1].
+              Taking part is optional [1].
+
+              The script sets the `VERCEL_TELEMETRY_DISABLED` environment variable to `1`, which Vercel documents as a way to
+              opt out [1]. It does not change the saved setting, so `vercel telemetry status` can still show telemetry as
+              enabled [1].
+
+              This script covers only the Vercel CLI. Next.js and Turborepo have their own scripts in this category.
+
+              If you do not run this script, the Vercel CLI sends usage data unless you opted out another way.
+
+              [1]: https://vercel.com/docs/cli/about-telemetry "Telemetry | Vercel CLI | Vercel Docs | vercel.com"
+            call:
+              function: PersistSystemEnvironmentVariable
+              parameters:
+                variable: VERCEL_TELEMETRY_DISABLED
+                value: '1'
+          -
+            name: Disable Cloudflare Wrangler telemetry
+            recommend: standard
+            docs: |-
+              This script stops Wrangler, the command-line tool for Cloudflare Workers, from sending usage data to Cloudflare.
+
+              By default, Wrangler sends the commands you run with some arguments hidden, details about your project and
+              computer, and whether an AI coding agent ran the command [1] [2]. Cloudflare also receives your IP address with
+              this data [1].
+
+              The script sets the `WRANGLER_SEND_METRICS` environment variable to `false`, which Cloudflare documents as a way
+              to disable telemetry [1]. The variable takes precedence over `send_metrics` in a project and over
+              `wrangler telemetry enable` [2].
+
+              Cloudflare still receives the requests that Wrangler needs to do its work, such as deployments.
+
+              If you do not run this script, Wrangler sends usage data unless you opted out another way.
+
+              [1]: https://github.com/cloudflare/workers-sdk/blob/main/packages/wrangler/telemetry.md "Wrangler CLI Telemetry | cloudflare/workers-sdk | GitHub | github.com"
+              [2]: https://github.com/cloudflare/workers-sdk/blob/main/packages/wrangler/src/metrics/metrics-config.ts "workers-sdk/packages/wrangler/src/metrics/metrics-config.ts | cloudflare/workers-sdk | GitHub | github.com"
+            call:
+              function: PersistSystemEnvironmentVariable
+              parameters:
+                variable: WRANGLER_SEND_METRICS
+                value: 'false'
+          -
+            name: Disable Expo CLI telemetry
+            recommend: standard
+            docs: |-
+              This script stops the Expo command-line tool (`npx expo`) from sending usage data to Expo.
+
+              Expo is a toolkit for building apps with React Native. Its tools collect anonymous data about general usage, and
+              taking part is optional [1]. If you are signed in, the source code shows that this data includes a hash of your user
+              ID [2].
+
+              The script sets the `EXPO_NO_TELEMETRY` environment variable to `1`, which Expo documents as a way to opt out [1]. The
+              Expo CLI does not load its telemetry client when this variable is on [3].
+
+              This script is not documented to cover the separate EAS command-line tool or the apps that you build with Expo.
+
+              If you do not run this script, the Expo CLI sends usage data unless you opted out another way.
+
+              [1]: https://docs.expo.dev/more/expo-cli/#telemetry "Expo CLI | Expo Documentation | docs.expo.dev"
+              [2]: https://github.com/expo/expo/blob/main/packages/@expo/cli/src/utils/telemetry/Telemetry.ts "expo/packages/@expo/cli/src/utils/telemetry/Telemetry.ts | expo/expo | GitHub | github.com"
+              [3]: https://github.com/expo/expo/blob/main/packages/@expo/cli/src/utils/telemetry/index.ts "expo/packages/@expo/cli/src/utils/telemetry/index.ts | expo/expo | GitHub | github.com"
+            call:
+              function: PersistSystemEnvironmentVariable
+              parameters:
+                variable: EXPO_NO_TELEMETRY
+                value: '1'
+          -
+            name: Disable Supabase CLI telemetry
+            recommend: standard
+            docs: |-
+              This script stops the Supabase command-line tool (`supabase`) from sending usage data to Supabase.
+
+              The Supabase CLI collects usage data, such as the commands you run [1]. It links this data to a device ID and,
+              after you sign in, to your Supabase account [1]. Taking part is optional [1].
+
+              The script sets the `SUPABASE_TELEMETRY_DISABLED` environment variable to `1`, which Supabase documents as a way
+              to opt out [1]. The variable takes precedence over the setting saved with `supabase telemetry` [2].
+
+              The tool still checks GitHub for new versions, because that check is separate from telemetry [1]. This script does
+              not affect projects hosted on Supabase.
+
+              If you do not run this script, the Supabase CLI sends usage data unless you opted out another way.
+
+              [1]: https://supabase.com/docs/guides/local-development/cli/getting-started#telemetry "Supabase CLI | Supabase Docs | supabase.com"
+              [2]: https://github.com/supabase/cli/blob/HEAD/apps/cli/src/shared/telemetry/consent.ts "cli/apps/cli/src/shared/telemetry/consent.ts | supabase/cli | GitHub | github.com"
+            call:
+              function: PersistSystemEnvironmentVariable
+              parameters:
+                variable: SUPABASE_TELEMETRY_DISABLED
+                value: '1'
+          -
+            name: Disable Claude Code telemetry and error reports (turns off some features)
+            docs: |-
+              This script stops the Claude Code AI coding tool from sending usage metrics and error reports.
+
+              Claude Code sends usage metrics by default when you connect directly to Anthropic [1]. Since version 2.1.198, it
+              also sends error reports if you sign in with a Pro, Max or Ultra subscription [1]. According to Anthropic, the
+              metrics never include your code, prompts or file paths [1].
+
+              The script sets the `DISABLE_TELEMETRY` and `DISABLE_ERROR_REPORTING` environment variables to `1`, which
+              Anthropic documents as the ways to opt out [1]. Any other non-empty value, even `0` or `false`, opts out too, so
+              only removing the variables turns the data collection back on [2].
+
+              > **Caution:** Claude Code also stops fetching the feature flags that turn some features on. Features such as
+              > `/import`, `/ship`, ultrareview, channels and the keyboard shortcuts for the effort level stop working [2]. Remote
+              > Control no longer connects automatically by default, needs version 2.1.283 or later (2.1.304 in the Claude Desktop
+              > app), and is unavailable if your organization requires Trusted Devices [3]. Revert this script to get these features
+              > back.
+
+              The names of these variables are generic, so other programs may read them too.
+
+              Your prompts and code are still sent to the AI provider, because Claude Code needs them to answer.
+
+              If you do not run this script, Claude Code sends usage metrics, and error reports for the subscriptions above,
+              unless you opted out another way.
+
+              [1]: https://code.claude.com/docs/en/data-usage "Data usage | Claude Code Docs | code.claude.com"
+              [2]: https://code.claude.com/docs/en/env-vars "Environment variables | Claude Code Docs | code.claude.com"
+              [3]: https://code.claude.com/docs/en/remote-control "Remote Control | Claude Code Docs | code.claude.com"
+            call:
+              -
+                function: PersistSystemEnvironmentVariable
+                parameters:
+                  variable: DISABLE_TELEMETRY
+                  value: '1'
+              -
+                function: PersistSystemEnvironmentVariable
+                parameters:
+                  variable: DISABLE_ERROR_REPORTING
+                  value: '1'
       -
         category: Configure Firefox
         docs: |-
@@ -4873,11 +5788,15 @@ actions:
               > so you have to navigate to it yourself. This is why the script is not part of any
               > recommendation preset.
 
+              > **Caution:** On networks that only offer IPv6 and use NAT64, with DNS over HTTPS turned on in Firefox,
+              > websites that only support IPv4 may stop loading [5] [6]. Revert this script if this happens.
+
               [1]: https://web.archive.org/web/20221025194630/https://support.mozilla.org/en-US/kb/how-stop-firefox-making-automatic-connections#w_network-detection "How to stop Firefox from making automatic connections | Firefox Help | support.mozilla.org"
               [2]: https://web.archive.org/web/20221025201801/https://bugzilla.mozilla.org/show_bug.cgi?id=1363651 "1363651 - http://detectportal.firefox.com/ is hammering our firewalls | bugzilla.mozilla.org"
               [3]: https://web.archive.org/web/20221025201846/https://bugzilla.mozilla.org/show_bug.cgi?id=1359697#c3 "1359697 - Don't poll for captive portal detection | bugzilla.mozilla.org"
               [4]: https://web.archive.org/web/20221025162743/https://wiki.archlinux.org/title/Firefox/Privacy "Firefox/Privacy - ArchWiki | wiki.archlinux.org"
               [5]: https://github.com/mozilla-firefox/firefox/blob/release/netwerk/base/NetworkConnectivityService.cpp "firefox/netwerk/base/NetworkConnectivityService.cpp at release · mozilla-firefox/firefox | github.com"
+              [6]: https://github.com/mozilla-firefox/firefox/blob/release/netwerk/dns/TRRQuery.cpp "firefox/netwerk/dns/TRRQuery.cpp at release · mozilla-firefox/firefox | github.com"
             call:
               -
                 function: AddFirefoxPrefs
@@ -4914,6 +5833,41 @@ actions:
                 prefName: app.shield.optoutstudies.enabled
                 jsonValue: 'false'
           -
+            name: Disable Firefox remote feature changes between updates (delays fixes, may remove features)
+            # Not part of a preset: it delays fixes, and features such as the built-in VPN can disappear.
+            docs: |-
+              This script stops Mozilla from changing features in your Firefox between updates.
+
+              Mozilla can change performance, stability and features in an installed Firefox without an update [1]. This
+              is on by default [2].
+
+              The script sets `nimbus.rollouts.enabled` to `false`, which is the preference behind the option "Allow
+              Firefox to improve features, performance, and stability between updates" in the settings of Firefox [3]
+              [5]. Restart Firefox to apply it.
+
+              Mozilla's policy for this needs Firefox 148 or later, or Firefox ESR 153 or later [1].
+
+              Normal updates of Firefox continue. This does not stop studies, which Firefox handles separately [3]. It
+              is not a telemetry switch either.
+
+              > **Caution**:
+              > - Fixes that Mozilla sends this way arrive only with the next update of Firefox.
+              > - Features that Mozilla turned on this way may disappear. The built-in VPN of Firefox can be one of them
+              >   [4], so check it if you use it.
+
+              If you do not run this script, Mozilla can change features in your Firefox between updates.
+
+              [1]: https://firefox-admin-docs.mozilla.org/reference/policies/disableremoteimprovements/ "DisableRemoteImprovements | Firefox administrator reference | firefox-admin-docs.mozilla.org"
+              [2]: https://github.com/mozilla-firefox/firefox/blob/release/browser/app/profile/firefox.js "firefox/browser/app/profile/firefox.js at release · mozilla-firefox/firefox | github.com"
+              [3]: https://github.com/mozilla-firefox/firefox/blob/release/toolkit/components/nimbus/ExperimentAPI.sys.mjs "firefox/toolkit/components/nimbus/ExperimentAPI.sys.mjs at release · mozilla-firefox/firefox | github.com"
+              [4]: https://github.com/mozilla-firefox/firefox/blob/release/toolkit/components/nimbus/FeatureManifest.yaml "firefox/toolkit/components/nimbus/FeatureManifest.yaml at release · mozilla-firefox/firefox | github.com"
+              [5]: https://github.com/mozilla-firefox/firefox/blob/release/browser/locales/en-US/browser/preferences/preferences.ftl "firefox/browser/locales/en-US/browser/preferences/preferences.ftl at release · mozilla-firefox/firefox | github.com"
+            call:
+              function: AddFirefoxPrefs
+              parameters:
+                prefName: nimbus.rollouts.enabled
+                jsonValue: 'false'
+          -
             name: Disable Firefox extension and feature recommendations
             recommend: standard
             docs: |-
@@ -4942,6 +5896,57 @@ actions:
                 function: AddFirefoxPrefs
                 parameters:
                   prefName: browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features
+                  jsonValue: 'false'
+          -
+            name: Disable Firefox page preloading (pages may open slightly slower)
+            recommend: strict
+            docs: |-
+              This script reduces how often Firefox contacts websites before you open them.
+
+              To open pages faster, Firefox can prepare for what you may do next. By default, it looks up the addresses
+              of websites early [1] [2], opens connections early [3] and downloads pages that a website marks as likely
+              to come next [4]. Websites that you never open can see your IP address this way.
+
+              The script sets the preferences below. Restart Firefox to apply them.
+
+              - `network.dns.disablePrefetch` and `network.dns.disablePrefetchFromHTTPS` to `true`: Firefox stops early
+                address lookups. Mozilla's own policy for this sets the same two preferences [1].
+              - `network.http.speculative-parallel-limit` to `0`: Firefox should no longer open most connections early [3].
+              - `network.prefetch-next` to `false`: Firefox should no longer download pages in advance [4].
+
+              The effect of the last two is known from the source code of Firefox [3] [4]. This does not stop all early
+              contact. Some address lookups may still happen, and a website that you open can still ask Firefox to
+              connect to another website early [5].
+
+              > **Consideration:** Some pages may open slightly slower.
+
+              If you do not run this script, Firefox contacts some websites before you open them.
+
+              [1]: https://firefox-admin-docs.mozilla.org/reference/policies/networkprediction/ "NetworkPrediction | Firefox administrator reference | firefox-admin-docs.mozilla.org"
+              [2]: https://github.com/mozilla-firefox/firefox/blob/release/modules/libpref/init/StaticPrefList.yaml "firefox/modules/libpref/init/StaticPrefList.yaml at release · mozilla-firefox/firefox | github.com"
+              [3]: https://github.com/mozilla-firefox/firefox/blob/release/netwerk/protocol/http/nsHttpConnectionMgr.cpp "firefox/netwerk/protocol/http/nsHttpConnectionMgr.cpp at release · mozilla-firefox/firefox | github.com"
+              [4]: https://github.com/mozilla-firefox/firefox/blob/release/uriloader/prefetch/nsPrefetchService.cpp "firefox/uriloader/prefetch/nsPrefetchService.cpp at release · mozilla-firefox/firefox | github.com"
+              [5]: https://github.com/mozilla-firefox/firefox/blob/release/netwerk/protocol/http/EarlyHintPreconnect.cpp "firefox/netwerk/protocol/http/EarlyHintPreconnect.cpp at release · mozilla-firefox/firefox | github.com"
+            call:
+              -
+                function: AddFirefoxPrefs
+                parameters:
+                  prefName: network.dns.disablePrefetch
+                  jsonValue: 'true'
+              -
+                function: AddFirefoxPrefs
+                parameters:
+                  prefName: network.dns.disablePrefetchFromHTTPS
+                  jsonValue: 'true'
+              -
+                function: AddFirefoxPrefs
+                parameters:
+                  prefName: network.http.speculative-parallel-limit
+                  jsonValue: '0'
+              -
+                function: AddFirefoxPrefs
+                parameters:
+                  prefName: network.prefetch-next
                   jsonValue: 'false'
           -
             name: Disable Firefox sponsored content on the new tab page
@@ -5361,6 +6366,35 @@ actions:
                 policyName: UrlKeyedAnonymizedDataCollectionEnabled
                 jsonValue: 'false'
           -
+            name: Disable Chrome diagnostic log uploads from Google Meet
+            recommend: standard
+            docs: |-
+              This script stops Chrome from uploading diagnostic logs of Google Meet calls to Google.
+
+              By default, Chrome can collect text logs from Google services such as Google Meet and upload them to
+              Google [1]. Google uses them to find problems with audio and video calls. The logs describe the audio and
+              video streams and contain information about your system, but no audio or video of the call [1]. Google's
+              description does not say how often this happens.
+
+              Setting the `WebRtcTextLogCollectionAllowed` policy to `false` turns this off [1]. According to Google,
+              Chrome then uploads none of these logs, but they can still be stored on your computer [1]. Calls should
+              work as before. The policy needs Chrome 113 or later [1].
+
+              Chrome has a second kind of call log, called *event logs*, which this script does not change. By default,
+              Chrome uploads these only from most accounts that an organization manages from the cloud [2].
+
+              > **Consideration:** Google can no longer use these logs to help you with a problem in a call.
+
+              If you do not run this script, Chrome can upload these logs [1].
+
+              [1]: https://github.com/chromium/chromium/blob/159.0.8154.113/components/policy/resources/templates/policy_definitions/Miscellaneous/WebRtcTextLogCollectionAllowed.yaml "WebRtcTextLogCollectionAllowed.yaml | chromium/chromium | GitHub | github.com"
+              [2]: https://github.com/chromium/chromium/blob/159.0.8154.113/components/policy/resources/templates/policy_definitions/Miscellaneous/WebRtcEventLogCollectionAllowed.yaml "WebRtcEventLogCollectionAllowed.yaml | chromium/chromium | GitHub | github.com"
+            call:
+              function: SetChromePolicy
+              parameters:
+                policyName: WebRtcTextLogCollectionAllowed
+                jsonValue: 'false'
+          -
             name: Disable Chrome online spell check
             recommend: standard
             docs: |-
@@ -5423,6 +6457,32 @@ actions:
                 policyName: NetworkPredictionOptions
                 jsonValue: '2'
           -
+            name: Disable Chrome payment method checks by websites (may hide express checkout buttons)
+            recommend: strict # Shops may hide express payment buttons
+            docs: |-
+              This script stops websites from finding out in Chrome if you have a payment method set up.
+
+              By default, a website can ask Chrome about this before you choose to pay [1]. Chrome does not need to show
+              you anything for it. The answer tells the website something about you before you decide to buy.
+
+              Setting the `PaymentMethodQueryEnabled` policy to `false` hides this [1]. According to the source code of
+              Chrome, every website then gets the same fixed answers: yes to the question if the payment method is
+              supported, and no to the question if it is ready to use [2]. The description of the policy only says that
+              websites are told that no payment methods are available [1]. The policy needs Chrome 80 or later [1].
+
+              > **Caution:** Shops may hide express checkout buttons, such as Google Pay, or these buttons may not work.
+              > You can still type in your card details.
+
+              If you do not run this script, websites can check if you have payment methods saved [1].
+
+              [1]: https://github.com/chromium/chromium/blob/159.0.8154.113/components/policy/resources/templates/policy_definitions/Miscellaneous/PaymentMethodQueryEnabled.yaml "PaymentMethodQueryEnabled.yaml | chromium/chromium | GitHub | github.com"
+              [2]: https://github.com/chromium/chromium/blob/159.0.8154.113/components/payments/content/payment_request.cc "payment_request.cc | chromium/chromium | GitHub | github.com"
+            call:
+              function: SetChromePolicy
+              parameters:
+                policyName: PaymentMethodQueryEnabled
+                jsonValue: 'false'
+          -
             name: Block Chrome third party cookies (breaks some sign-ins and embedded content)
             recommend: strict
             docs: |-
@@ -5445,6 +6505,128 @@ actions:
                 policyName: BlockThirdPartyCookies
                 jsonValue: 'true'
           -
+            name: Disable Chrome promotions and surveys
+            recommend: standard
+            docs: |-
+              This script stops Chrome from showing promotions for Google features and surveys.
+
+              The promotions include welcome pages that ask you to sign in to Chrome, to make it your default browser,
+              or to try features [1]. The surveys ask for feedback inside the browser [2].
+
+              This script sets these policies to `false`:
+
+              - `PromotionsEnabled`, which allows promotions [1]. It needs Chrome 128 or later [1].
+              - `FeedbackSurveysEnabled`, which allows surveys [2]. It needs Chrome 120 or later [2].
+
+              Chrome may still show its message at startup that asks to be your default browser, because its code does
+              not check these policies [3]. Suggestions to use AI features have their own policy, which the script
+              that disables AI features in Chrome sets.
+
+              > **Consideration:** Chrome shows that it is managed by your organization while these policies are set.
+
+              If you do not run this script, Chrome can show promotions [1] and surveys [2].
+
+              [1]: https://github.com/chromium/chromium/blob/159.0.8154.113/components/policy/resources/templates/policy_definitions/Miscellaneous/PromotionsEnabled.yaml "PromotionsEnabled.yaml | chromium/chromium | GitHub | github.com"
+              [2]: https://github.com/chromium/chromium/blob/159.0.8154.113/components/policy/resources/templates/policy_definitions/Miscellaneous/FeedbackSurveysEnabled.yaml "FeedbackSurveysEnabled.yaml | chromium/chromium | GitHub | github.com"
+              [3]: https://github.com/chromium/chromium/blob/159.0.8154.113/chrome/browser/ui/startup/default_browser_prompt/default_browser_prompt.cc "default_browser_prompt.cc | chromium/chromium | GitHub | github.com"
+            call:
+              -
+                function: SetChromePolicy
+                parameters:
+                  policyName: PromotionsEnabled
+                  jsonValue: 'false'
+              -
+                function: SetChromePolicy
+                parameters:
+                  policyName: FeedbackSurveysEnabled
+                  jsonValue: 'false'
+          -
+            name: Disable Chrome default browser prompt (turns off the Make default button in Chrome)
+            recommend: strict # The button in the settings of Chrome stops working
+            docs: |-
+              This script stops Chrome from asking to become your default browser when it starts.
+
+              By default, Chrome checks at startup if it is the default browser. If it is not, it can show a message
+              that asks you to change this [1] [2].
+
+              Setting the `DefaultBrowserSettingEnabled` policy to `false` stops this. According to Google, Chrome then
+              never checks if it is the default browser [1]. Your current default browser does not change. The policy
+              needs Chrome 11 or later [1].
+
+              > **Caution:** You can no longer make Chrome the default browser with the button in its own settings [1]
+              > [3]. Use the settings of your desktop instead.
+
+              If you do not run this script, users decide if Chrome is the default browser and if it shows these
+              messages [1].
+
+              [1]: https://github.com/chromium/chromium/blob/159.0.8154.113/components/policy/resources/templates/policy_definitions/Miscellaneous/DefaultBrowserSettingEnabled.yaml "DefaultBrowserSettingEnabled.yaml | chromium/chromium | GitHub | github.com"
+              [2]: https://github.com/chromium/chromium/blob/159.0.8154.113/chrome/browser/ui/startup/default_browser_prompt/default_browser_prompt.cc "default_browser_prompt.cc | chromium/chromium | GitHub | github.com"
+              [3]: https://github.com/chromium/chromium/blob/159.0.8154.113/chrome/browser/ui/webui/settings/settings_default_browser_handler.cc "settings_default_browser_handler.cc | chromium/chromium | GitHub | github.com"
+            call:
+              function: SetChromePolicy
+              parameters:
+                policyName: DefaultBrowserSettingEnabled
+                jsonValue: 'false' # Do not use `true`, Chrome then tries to become the default browser
+          -
+            name: Disable Chrome sign-in and profile suggestions
+            recommend: strict # Chrome no longer offers a separate profile for a second account
+            docs: |-
+              This script stops Chrome from suggesting a browser sign-in or another profile after you sign in to a
+              Google website.
+
+              When you sign in to a website such as Gmail, Chrome can ask you to sign in to the browser with the same
+              account. For a second account, it can suggest that you switch to another profile or create one [1] [2].
+
+              Setting the `SigninInterceptionEnabled` policy to `false` should stop these suggestions [1]. You can still
+              sign in to Chrome and create profiles yourself. The policy needs Chrome 89 or later [1].
+
+              This removes only the question. If you chose earlier that Chrome signs in with an account automatically
+              [2], change that in the settings of Chrome. Messages that a work or school account requires can still
+              appear [1].
+
+              > **Consideration:** Chrome no longer offers to keep a second Google account in its own profile, so data
+              > of both accounts can end up in one profile.
+
+              If you do not run this script, Chrome shows these suggestions [1].
+
+              [1]: https://github.com/chromium/chromium/blob/159.0.8154.113/components/policy/resources/templates/policy_definitions/Miscellaneous/SigninInterceptionEnabled.yaml "SigninInterceptionEnabled.yaml | chromium/chromium | GitHub | github.com"
+              [2]: https://github.com/chromium/chromium/blob/159.0.8154.113/chrome/browser/signin/dice_web_signin_interceptor.cc "dice_web_signin_interceptor.cc | chromium/chromium | GitHub | github.com"
+            call:
+              function: SetChromePolicy
+              parameters:
+                policyName: SigninInterceptionEnabled
+                jsonValue: 'false'
+          -
+            name: Minimize Chrome feature experiments (new features may arrive later)
+            docs: |-
+              This script stops Google from switching features of your Chrome on or off for experiments.
+
+              Google can change features of Chrome without a new version of the browser. It calls these changes
+              *variations* [1] [2]. Google uses them to try new features with a small group of users, to roll out
+              changes slowly and to deliver urgent fixes [2].
+
+              Setting the `ChromeVariations` policy to `1` allows only variations that are critical for security or
+              stability [1] [2]. According to Google, this turns off all experiments and gradual rollouts [2]. The
+              policy needs Chrome 83 or later [1].
+
+              This does not stop the contact with Google. Chrome still downloads the list of variations [3], and Google
+              does not say that Chrome sends less data with this policy.
+
+              > **Caution:** New features and smaller fixes that Google rolls out gradually may arrive later or not at
+              > all. Google says that this policy might increase the risk of compatibility issues [2]. Revert this
+              > script if Chrome or a website misbehaves.
+
+              If you do not run this script, Chrome applies all variations [1].
+
+              [1]: https://github.com/chromium/chromium/blob/159.0.8154.113/components/policy/resources/templates/policy_definitions/Miscellaneous/ChromeVariations.yaml "ChromeVariations.yaml | chromium/chromium | GitHub | github.com"
+              [2]: https://support.google.com/chrome/a/answer/9805991?hl=en "Manage the Chrome variations framework - Chrome Enterprise and Education Help | support.google.com"
+              [3]: https://github.com/chromium/chromium/blob/159.0.8154.113/components/variations/service/variations_service.cc "variations_service.cc | chromium/chromium | GitHub | github.com"
+            call:
+              function: SetChromePolicy
+              parameters:
+                policyName: ChromeVariations
+                jsonValue: '1' # 0: All, 1: Critical fixes only, 2: None (can delay security fixes)
+          -
             name: Disable AI features in Chrome (removes AI Mode buttons, Help me write and other AI tools)
             recommend: strict
             docs: |-
@@ -5465,11 +6647,15 @@ actions:
               - Suggestions to use AI features (`ChromeSuggestionsSettings`) [8].
               - Voice typing with AI, called "Talk to type" (`VoiceTypingSettings`) [9].
               - Trying on clothes from websites virtually, called "Try on You" (`TryOnYouSettings`) [10].
+              - Automated password change (`AutomatedPasswordChangeSettings`) [12], where AI changes your password on a
+                website for you. It uses the address, title and content of the page [13].
 
               Google's combined policy for these features, `GenAiDefaultSettings`, only works on computers that an
               organization manages from the cloud [11]. The script therefore sets each policy.
 
               > **Caution:** You can no longer use these features while the policies are set. AI websites keep working.
+              > Chrome no longer offers to change a leaked password for you. The script does not turn off the password manager
+              > or the warnings about leaked passwords, so change such a password yourself.
 
               If you do not run this script, Chrome offers these features where Google makes them available.
 
@@ -5484,6 +6670,8 @@ actions:
               [9]: https://chromium.googlesource.com/chromium/src/+/main/components/policy/resources/templates/policy_definitions/GenerativeAI/VoiceTypingSettings.yaml "VoiceTypingSettings.yaml - chromium/src - Git at Google | chromium.googlesource.com"
               [10]: https://chromium.googlesource.com/chromium/src/+/main/components/policy/resources/templates/policy_definitions/GenerativeAI/TryOnYouSettings.yaml "TryOnYouSettings.yaml - chromium/src - Git at Google | chromium.googlesource.com"
               [11]: https://chromium.googlesource.com/chromium/src/+/main/components/policy/resources/templates/policy_definitions/GenerativeAI/GenAiDefaultSettings.yaml "GenAiDefaultSettings.yaml - chromium/src - Git at Google | chromium.googlesource.com"
+              [12]: https://chromium.googlesource.com/chromium/src/+/main/components/policy/resources/templates/policy_definitions/PasswordManager/AutomatedPasswordChangeSettings.yaml "AutomatedPasswordChangeSettings.yaml - chromium/src - Git at Google | chromium.googlesource.com"
+              [13]: https://support.google.com/chrome/a/answer/16497834 "Automated password change | Chrome Enterprise and Education Help | support.google.com"
             call:
               -
                 function: SetChromePolicy
@@ -5534,6 +6722,11 @@ actions:
                 function: SetChromePolicy
                 parameters:
                   policyName: TryOnYouSettings
+                  jsonValue: '2'
+              -
+                function: SetChromePolicy
+                parameters:
+                  policyName: AutomatedPasswordChangeSettings
                   jsonValue: '2'
           -
             name: Disable on-device AI models in Chrome (breaks built-in AI features of Chrome and websites)
@@ -5678,6 +6871,65 @@ actions:
                 policyName: BraveWalletDisabled
                 jsonValue: 'true'
           -
+            name: Disable Brave News
+            recommend: strict # Removes the built-in news feed
+            docs: |-
+              This script turns off Brave News, the news feed on Brave's new tab page.
+
+              Brave News shows articles from various sources [1]. Brave can offer it on the new tab page by default,
+              depending on your language [2]. The feed itself normally stays off until you turn it on [2]. Brave's
+              source code also has an option, off by default [3], that turns the feed on for new users [4]. If the
+              feed is off, this script mainly removes the offer.
+
+              Setting the `BraveNewsDisabled` policy to `true` always disables Brave News and hides everything that
+              belongs to it in the browser, according to Brave [1]. The policy needs a Brave version based on Chromium
+              138 or later [1]. Brave Origin does not include Brave News [6], so this script has no effect there.
+
+              > **Consideration:** You can no longer use Brave News in this browser. If you had turned it on, its item
+              > in the sidebar may stay, because Brave's source code does not check the policy there [5]. It should
+              > then show no articles [4].
+
+              If you do not run this script, Brave News is available and you can turn it on or off in Brave [1].
+
+              [1]: https://github.com/brave/brave-core/blob/v1.101.68/components/policy/resources/templates/policy_definitions/BraveSoftware/BraveNewsDisabled.yaml "BraveNewsDisabled.yaml | brave/brave-core | GitHub | github.com"
+              [2]: https://github.com/brave/brave-core/blob/v1.101.68/components/brave_news/common/pref_names.cc "pref_names.cc | brave/brave-core | GitHub | github.com"
+              [3]: https://github.com/brave/brave-core/blob/v1.101.68/components/brave_news/common/features.cc "features.cc | brave/brave-core | GitHub | github.com"
+              [4]: https://github.com/brave/brave-core/blob/v1.101.68/components/brave_news/browser/brave_news_controller.cc "brave_news_controller.cc | brave/brave-core | GitHub | github.com"
+              [5]: https://github.com/brave/brave-core/blob/v1.101.68/components/sidebar/browser/sidebar_service.cc "sidebar_service.cc | brave/brave-core | GitHub | github.com"
+              [6]: https://github.com/brave/brave-core/blob/v1.101.68/components/brave_news/common/buildflags/buildflags.gni "buildflags.gni | brave/brave-core | GitHub | github.com"
+            call:
+              function: SetBravePolicy
+              parameters:
+                policyName: BraveNewsDisabled
+                jsonValue: 'true'
+          -
+            name: Disable Brave Talk
+            recommend: strict # Removes the built-in shortcuts to video calls
+            docs: |-
+              This script turns off Brave Talk, the video call feature built into Brave.
+
+              Brave Talk lets you start video calls from the browser [1]. This script removes a feature that you may
+              not need. It is not known to change what Brave sends.
+
+              Setting the `BraveTalkDisabled` policy to `true` always disables Brave Talk and hides everything that
+              belongs to it in the browser, according to Brave [1]. The policy needs a Brave version based on Chromium
+              138 or later [1]. Brave Origin does not include Brave Talk [4], so this script has no effect there.
+
+              > **Consideration:** The Brave Talk card on the new tab page [2] and the Brave Talk item in the sidebar
+              > [3] should disappear.
+
+              If you do not run this script, Brave Talk is enabled unless you hide it in Brave [1].
+
+              [1]: https://github.com/brave/brave-core/blob/v1.101.68/components/policy/resources/templates/policy_definitions/BraveSoftware/BraveTalkDisabled.yaml "BraveTalkDisabled.yaml | brave/brave-core | GitHub | github.com"
+              [2]: https://github.com/brave/brave-core/blob/v1.101.68/browser/ui/webui/brave_new_tab_page_refresh/new_tab_page_initializer.cc "new_tab_page_initializer.cc | brave/brave-core | GitHub | github.com"
+              [3]: https://github.com/brave/brave-core/blob/v1.101.68/components/sidebar/browser/sidebar_service.cc "sidebar_service.cc | brave/brave-core | GitHub | github.com"
+              [4]: https://github.com/brave/brave-core/blob/v1.101.68/components/brave_talk/buildflags/buildflags.gni "buildflags.gni | brave/brave-core | GitHub | github.com"
+            call:
+              function: SetBravePolicy
+              parameters:
+                policyName: BraveTalkDisabled
+                jsonValue: 'true'
+          -
             name: Disable Brave Leo AI assistant
             recommend: strict # Removes the built-in AI chat assistant
             docs: |-
@@ -5704,14 +6956,17 @@ actions:
           Thunderbird to send technical and interaction data to Mozilla" [2] [3], or "Share anonymous performance data
           with Mozilla" in newer versions [11].
 
-          This script sets to `false` the same preferences that Thunderbird's own `DisableTelemetry` policy sets [4]:
+          This script sets these preferences to `false`. Thunderbird's own `DisableTelemetry` policy sets them too [4]:
 
           - `datareporting.healthreport.uploadEnabled`, which that option controls [3] and which is required to send
             telemetry [1].
           - `datareporting.policy.dataSubmissionEnabled`, the main switch for data submission [5].
           - `toolkit.telemetry.archive.enabled`, which keeps copies of telemetry data on your computer [5].
 
-          They are written to the `user.js` file of every Thunderbird profile, which Thunderbird reads at every start
+          Newer versions of the policy also set `datareporting.usage.uploadEnabled` [4]. This script does not change it,
+          because it controls a usage report that only Firefox sends [13].
+
+          The preferences are written to the `user.js` file of every Thunderbird profile, which Thunderbird reads at every start
           [6]. Profiles are found in `~/.thunderbird` [7], in `~/.config/thunderbird`, which Thunderbird 154 and later
           use for new installations [8], in the Snap folder `~/snap/thunderbird/common/.thunderbird` [10], in
           `~/snap/thunderbird/current/.config/thunderbird`, which the Snap uses for new installations of these
@@ -5728,7 +6983,7 @@ actions:
           [1]: https://web.archive.org/web/20240801091131/https://searchfox.org/comm-central/source/mail/app/profile/all-thunderbird.js "all-thunderbird.js - mozsearch | searchfox.org"
           [2]: https://web.archive.org/web/20260211234224/https://support.mozilla.org/en-US/kb/thunderbird-telemetry "Thunderbird Telemetry | support.mozilla.org"
           [3]: https://web.archive.org/web/20241004072339/https://searchfox.org/comm-central/source/mail/components/preferences/privacy.js "privacy.js - mozsearch | searchfox.org"
-          [4]: https://web.archive.org/web/20240803023925/https://searchfox.org/comm-central/source/mail/components/enterprisepolicies/Policies.sys.mjs "Policies.sys.mjs - mozsearch | searchfox.org"
+          [4]: https://hg.mozilla.org/releases/comm-release/file/tip/mail/components/enterprisepolicies/Policies.sys.mjs "mail/components/enterprisepolicies/Policies.sys.mjs | hg.mozilla.org"
           [5]: https://web.archive.org/web/20260825050609/https://firefox-source-docs.mozilla.org/toolkit/components/telemetry/internals/preferences.html "Preferences and Defines | Firefox Source Docs documentation | firefox-source-docs.mozilla.org"
           [6]: https://web.archive.org/web/20230811005205/https://kb.mozillazine.org/User.js_file "User.js file - MozillaZine Knowledge Base | kb.mozillazine.org"
           [7]: https://web.archive.org/web/20260617145916/https://support.mozilla.org/en-US/kb/profiles-where-thunderbird-stores-user-data "Profiles - Where Thunderbird stores your messages and other user data | support.mozilla.org"
@@ -5737,6 +6992,7 @@ actions:
           [10]: https://web.archive.org/web/20240804213019/https://git.launchpad.net/~desktop-snappers/thunderbird/+git/snap/tree/snapcraft.yaml?h=stable "snapcraft.yaml - ~desktop-snappers/thunderbird/+git/snap | git.launchpad.net"
           [11]: https://web.archive.org/web/20261109173030/https://searchfox.org/comm-central/source/mail/locales/en-US/messenger/preferences/preferences.ftl "preferences.ftl - mozsearch | searchfox.org"
           [12]: https://support.mozilla.org/en-US/kb/channel-choices-thunderbird-snap-and-flatpak "Channel choices for Thunderbird Snap and Flatpak | Thunderbird Help | support.mozilla.org"
+          [13]: https://github.com/mozilla-firefox/firefox/blob/release/toolkit/components/telemetry/app/UsageReporting.sys.mjs "firefox/toolkit/components/telemetry/app/UsageReporting.sys.mjs at release · mozilla-firefox/firefox | github.com"
         call:
           -
             function: AddThunderbirdPrefs
@@ -5753,6 +7009,70 @@ actions:
             parameters:
               prefName: toolkit.telemetry.archive.enabled
               jsonValue: 'false'
+      -
+        name: Disable Thunderbird donation and survey notifications
+        recommend: strict
+        docs: |-
+          This script stops Thunderbird from showing notifications that ask for a donation or invite you to a survey.
+
+          By default, Thunderbird downloads a list of notifications every six hours [1] and can show them in the app, in
+          a tab or in your browser [2]. Some of them ask for a donation or invite you to a survey [2].
+
+          The script sets the preferences below to `false`. Thunderbird's own `InAppNotification` policy sets the same
+          ones [2] [3]. The policy exists since Thunderbird 139 [2]. Restart Thunderbird to apply them.
+
+          - `mail.inappnotifications.donation_enabled`: notifications that ask for a donation [3].
+          - `mail.inappnotifications.blog_enabled`: notifications that invite you to a survey [3].
+
+          This is not a telemetry switch. Thunderbird still downloads the list, and still shows its other notifications.
+
+          > **Consideration:** You no longer see when Thunderbird asks for support. You can still donate on its website
+          > [4].
+
+          If you do not run this script, Thunderbird can show these notifications.
+
+          [1]: https://hg-edge.mozilla.org/releases/comm-release/file/tip/mail/app/profile/all-thunderbird.js "mail/app/profile/all-thunderbird.js | comm-release | hg-edge.mozilla.org"
+          [2]: https://github.com/thunderbird/policy-templates/blob/master/docs/policies/release/README.md#inappnotification "policy-templates/docs/policies/release/README.md at master · thunderbird/policy-templates | GitHub | github.com"
+          [3]: https://hg-edge.mozilla.org/releases/comm-release/file/tip/mail/components/enterprisepolicies/Policies.sys.mjs "mail/components/enterprisepolicies/Policies.sys.mjs | comm-release | hg-edge.mozilla.org"
+          [4]: https://www.thunderbird.net/en-US/donate/ "Donate | Thunderbird | thunderbird.net"
+        call:
+          -
+            function: AddThunderbirdPrefs
+            parameters:
+              prefName: mail.inappnotifications.donation_enabled
+              jsonValue: 'false'
+          -
+            function: AddThunderbirdPrefs
+            parameters:
+              prefName: mail.inappnotifications.blog_enabled
+              jsonValue: 'false'
+      -
+        name: Disable Thunderbird start page (leaves the message pane empty at startup)
+        recommend: strict
+        docs: |-
+          This script stops Thunderbird from loading its start page from the internet.
+
+          By default, Thunderbird loads this page into the message pane when it starts [1] [2]. The address of the page
+          tells the server your language, the version and build of Thunderbird, and your operating system [3].
+
+          The script sets `mailnews.start_page.enabled` to `false`. It is the preference behind the option *Show the
+          Start Page when Thunderbird opens* in the settings. Restart Thunderbird to apply it.
+
+          You can still open the page yourself from the menu of Thunderbird.
+
+          > **Consideration:** The message pane stays empty until you select a message.
+
+          If you do not run this script, Thunderbird loads this page when it starts, unless you turn it off in the
+          settings.
+
+          [1]: https://hg-edge.mozilla.org/releases/comm-release/file/tip/mail/base/content/about3Pane.js "mail/base/content/about3Pane.js | comm-release | hg-edge.mozilla.org"
+          [2]: https://hg-edge.mozilla.org/releases/comm-release/file/tip/mailnews/mailnews.js "mailnews/mailnews.js | comm-release | hg-edge.mozilla.org"
+          [3]: https://hg-edge.mozilla.org/releases/comm-release/file/tip/mail/branding/include/release-prefs.js "mail/branding/include/release-prefs.js | comm-release | hg-edge.mozilla.org"
+        call:
+          function: AddThunderbirdPrefs
+          parameters:
+            prefName: mailnews.start_page.enabled
+            jsonValue: 'false'
   -
     category: Security improvements
     docs: |-
@@ -6015,6 +7335,43 @@ actions:
               parameters:
                 key: kernel.unprivileged_bpf_disabled
                 value: '2'
+          -
+            name: Disable unprivileged io_uring access (may break some databases and virtual machines)
+            docs: |-
+              This script stops programs without administrator rights from using io_uring.
+
+              io_uring is a part of the Linux kernel that lets programs read and write files and network data faster.
+              It has had many security flaws that let a program take over the system. Google reported in 2023 that 60%
+              of the kernel attacks sent to its reward program used io_uring, and turned it off on ChromeOS and on its
+              production servers [1].
+
+              When this setting is `0`, the kernel's default, every program can use io_uring. Setting it to `1` allows
+              it only for programs with the `CAP_SYS_ADMIN` capability, which usually means administrators, and for
+              members of a group that `kernel.io_uring_group` can name [2]. `2` blocks it for every program [2]. If
+              the running value is already `1` or higher, the script leaves it unchanged.
+
+              Programs that already use io_uring keep their access until they restart [2]. The setting exists since
+              Linux 6.6 [3]. The script skips older kernels.
+
+              > **Caution:** Programs that are set up to use io_uring can fail to start or become slower. Examples are
+              > PostgreSQL with `io_method` set to `io_uring` [4], and virtual machine disks with `io` set to
+              > `io_uring` [5].
+
+              If you do not run this script, any local program can use io_uring, unless your distribution
+              already limits it.
+
+              [1]: https://security.googleblog.com/2023/06/learnings-from-kctf-vrps-42-linux.html "Learnings from kCTF VRP's 42 Linux kernel exploits submissions | Google Online Security Blog | security.googleblog.com"
+              [2]: https://docs.kernel.org/admin-guide/sysctl/kernel.html#io-uring-disabled "Documentation for /proc/sys/kernel/ | The Linux Kernel documentation | docs.kernel.org"
+              [3]: https://raw.githubusercontent.com/torvalds/linux/v6.6/Documentation/admin-guide/sysctl/kernel.rst "kernel.rst (tag v6.6) | torvalds/linux | raw.githubusercontent.com"
+              [4]: https://www.postgresql.org/docs/18/runtime-config-resource.html "PostgreSQL: Documentation: 18: 19.4. Resource Consumption | www.postgresql.org"
+              [5]: https://libvirt.org/formatdomain.html "libvirt: Domain XML format | libvirt.org"
+            call:
+              function: SetKernelParameter
+              parameters:
+                key: kernel.io_uring_disabled
+                value: '1'
+                keepStricterValue: 'true'
+                skipIfMissing: 'true' # Kernels before 6.6 do not have it
           -
             name: Disable automatic loading of TTY line disciplines
             recommend: standard
@@ -6295,7 +7652,8 @@ actions:
           These scripts change GNOME settings for the user who runs the script, through GSettings [1]. Settings that do
           not exist on the current system are skipped, so the scripts are safe to run on other desktops. Some desktops,
           such as Cinnamon on Linux Mint, have these GNOME settings installed but use their own instead. There, a script
-          can report success without changing how the desktop behaves. Reverting restores the value that was set before.
+          can report success without changing how the desktop behaves. *Disable automatic mounting of removable media in
+          GNOME* also changes Cinnamon's own settings. Reverting restores the value that was set before.
 
           [1]: https://web.archive.org/web/20240404013714/https://manpages.ubuntu.com/manpages/jammy/man1/gsettings.1.html "gsettings manual page | manpages.ubuntu.com"
         children:
@@ -6340,12 +7698,19 @@ actions:
               to `false`. That setting is meant to open a folder for mounted media [1], but recent versions of GNOME Shell
               and Files do not appear to read it.
 
+              Cinnamon, the desktop made by Linux Mint, has its own copies of these two settings, which are also on by
+              default [2]. It uses them to mount drives and to open their folders [3] [4]. This script turns them off too.
+              Settings that do not exist on your system are skipped.
+
               > **Consideration:** Connected drives are no longer mounted for you. Open them in the Files application
-              > to mount them before you use them.
+              > to mount them before you use them. This includes drives that a backup program expects to find.
 
               If you do not run this script, every drive you connect is mounted automatically.
 
               [1]: https://web.archive.org/web/20261109165503/https://gitlab.gnome.org/GNOME/gsettings-desktop-schemas/-/raw/51.0/schemas/org.gnome.desktop.media-handling.gschema.xml.in "org.gnome.desktop.media-handling.gschema.xml.in (tag 51.0) | gitlab.gnome.org"
+              [2]: https://github.com/linuxmint/cinnamon-desktop/blob/master/schemas/org.cinnamon.desktop.media-handling.gschema.xml.in "cinnamon-desktop/schemas/org.cinnamon.desktop.media-handling.gschema.xml.in at master · linuxmint/cinnamon-desktop | github.com"
+              [3]: https://github.com/linuxmint/cinnamon-settings-daemon/blob/master/plugins/automount/csd-automount-manager.c "cinnamon-settings-daemon/plugins/automount/csd-automount-manager.c at master · linuxmint/cinnamon-settings-daemon | github.com"
+              [4]: https://github.com/linuxmint/cinnamon-settings-daemon/blob/master/plugins/automount/csd-autorun.c "cinnamon-settings-daemon/plugins/automount/csd-autorun.c at master · linuxmint/cinnamon-settings-daemon | github.com"
             call:
               -
                 function: SetGnomeSetting
@@ -6357,6 +7722,18 @@ actions:
                 function: SetGnomeSetting
                 parameters:
                   schema: org.gnome.desktop.media-handling
+                  key: automount-open
+                  value: 'false'
+              -
+                function: SetGnomeSetting
+                parameters:
+                  schema: org.cinnamon.desktop.media-handling
+                  key: automount
+                  value: 'false'
+              -
+                function: SetGnomeSetting
+                parameters:
+                  schema: org.cinnamon.desktop.media-handling
                   key: automount-open
                   value: 'false'
           -
@@ -7792,6 +9169,9 @@ functions:
     #   Some keys are one-way switches, such as `kernel.kexec_load_disabled`: once set, the kernel rejects
     #   any attempt to write the old value until the next restart. For those, revert removes the persisted
     #   value and says that a restart is needed, instead of a live write that can only fail.
+    # ❗️ Why `skipIfMissing` exists:
+    #   Without it, a key that the running kernel does not have is still saved, with a message that it applies
+    #   after a reboot. That is wrong for keys that only newer kernels have, such as `kernel.io_uring_disabled`.
     # References:
     #   - https://web.archive.org/web/20240523090109/https://man7.org/linux/man-pages/man5/sysctl.d.5.html
     #   - https://web.archive.org/web/20240418183746/https://man7.org/linux/man-pages/man8/sysctl.8.html
@@ -7802,14 +9182,19 @@ functions:
         optional: true
       - name: revertNeedsRestart # When set, revert does not write the previous value to the running kernel.
         optional: true
+      - name: skipIfMissing # When set, skips if the running kernel does not have `key`.
+        optional: true
     code: |-
       kernel_key='{{ $key }}'
       kernel_value='{{ $value }}'
       kernel_keep_stricter_value='{{ with $keepStricterValue }}true{{ end }}'
+      kernel_skip_if_missing='{{ with $skipIfMissing }}true{{ end }}'
       config_file='/etc/sysctl.d/60-privacy-sexy.conf'
       previous_marker="# privacy.sexy-previous:$kernel_key="
       if ! command -v sysctl > /dev/null 2>&1; then
         >&2 echo 'Cannot configure kernel parameters because "sysctl" is not found.'
+      elif [ "$kernel_skip_if_missing" = 'true' ] && [ ! -e "/proc/sys/${kernel_key//.//}" ]; then
+        echo "Skipping, this kernel does not have the setting \"$kernel_key\"."
       else
         current_value="$(sysctl --values "$kernel_key" 2>/dev/null | head --lines=1)"
         if [ "$kernel_keep_stricter_value" = 'true' ] && [[ "$current_value" =~ ^[0-9]+$ ]] \

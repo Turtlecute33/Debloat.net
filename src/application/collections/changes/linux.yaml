@@ -206,6 +206,64 @@ changes:
     added:
       - name: Disable GNOME donation reminders
         recommend: strict
+      - name: Disable GitHub CLI telemetry
+        recommend: standard
+      - name: Disable Vercel CLI telemetry
+        recommend: standard
+      - name: Disable Cloudflare Wrangler telemetry
+        recommend: standard
+      - name: Disable Expo CLI telemetry
+        recommend: standard
+      - name: Disable Supabase CLI telemetry
+        recommend: standard
+      - name: Disable Claude Code telemetry and error reports (turns off some features)
+      - name: Disable AWS CDK CLI telemetry
+        recommend: standard
+      - name: Disable Cypress telemetry and crash reports
+        recommend: standard
+      - name: Disable Gradio analytics
+        recommend: strict
+      - name: Disable Streamlit usage statistics
+        recommend: standard
+      - name: Disable Anaconda and Miniconda telemetry
+        recommend: standard
+      - name: Disable PlatformIO telemetry
+        recommend: standard
+      - name: Disable Homebrew user behavior analytics
+        recommend: standard
+      - name: Disable Brave News
+        recommend: strict
+      - name: Disable Brave Talk
+        recommend: strict
+      - name: Disable Chrome promotions and surveys
+        recommend: standard
+      - name: Disable Chrome diagnostic log uploads from Google Meet
+        recommend: standard
+      - name: Disable Chrome payment method checks by websites (may hide express checkout buttons)
+        recommend: strict
+      - name: Disable Chrome default browser prompt (turns off the Make default button in Chrome)
+        recommend: strict
+      - name: Disable Chrome sign-in and profile suggestions
+        recommend: strict
+      - name: Minimize Chrome feature experiments (new features may arrive later)
+      - name: Disable Thunderbird donation and survey notifications
+        recommend: strict
+      - name: Disable Thunderbird start page (leaves the message pane empty at startup)
+        recommend: strict
+      - name: Disable Firefox remote feature changes between updates (delays fixes, may remove features)
+      - name: Disable Firefox page preloading (pages may open slightly slower)
+        recommend: strict
+      - name: Disable AI features in Visual Studio Code (removes Copilot chat and inline suggestions)
+        recommend: strict
+      - name: Disable keeping KDE clipboard history between sessions (deletes saved clipboard history)
+      - name: Disable KRunner search history (no suggestions from earlier searches)
+        recommend: strict
+      - name: Disable KDE recent documents list (also deletes the recent files list of other apps)
+      - name: Disable GNOME screen time history (deletes recorded history and stops the daily limit)
+      - name: Disable GNOME Software reviews (removes ratings and reviews from app pages)
+        recommend: strict
+      - name: Disable sending the computer name to networks (the computer may no longer be reachable by name)
+      - name: Disable unprivileged io_uring access (may break some databases and virtual machines)
     leftPresets:
       - name: Disable GNOME software usage statistics
         reason: No current program is known to read this setting, so it has no proven effect.
