@@ -17,16 +17,16 @@ docker run --name "$container-setup" "$image" sh -c '
     export DEBIAN_FRONTEND=noninteractive
     apt-get update
     apt-get install --yes systemd systemd-sysv dbus dbus-user-session sudo curl ca-certificates python3 kmod procps \
-      dconf-cli gsettings-desktop-schemas libglib2.0-bin network-manager avahi-daemon popularity-contest
+      dconf-cli gsettings-desktop-schemas libglib2.0-bin network-manager avahi-daemon popularity-contest libkf6config-bin
   elif command -v dnf; then
     dnf install --assumeyes systemd dbus-daemon sudo curl python3 kmod procps-ng dconf gsettings-desktop-schemas glib2 \
-      NetworkManager avahi abrt findutils which hostname libatomic
+      NetworkManager avahi abrt findutils which hostname libatomic kf6-kconfig
   elif command -v pacman; then
     pacman -Syu --noconfirm --needed gcc-libs systemd dbus dbus-broker-units sudo curl python kmod procps-ng dconf gsettings-desktop-schemas glib2 \
-      networkmanager avahi pkgstats which
+      networkmanager avahi pkgstats which kconfig
   else
     zypper --non-interactive install systemd dbus-1 sudo curl python3 kmod procps dconf gsettings-desktop-schemas glib2-tools \
-      NetworkManager avahi findutils which gawk libatomic1
+      NetworkManager avahi findutils which gawk libatomic1 kf6-kconfig
   fi
   useradd --create-home --shell /bin/bash tester
   mkdir -p /etc/sudoers.d

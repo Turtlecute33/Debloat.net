@@ -7851,7 +7851,8 @@ actions:
 
                                     Guides describe this value for Windows 10 before version 2004 [1] [2] [4]. Current Windows 11 search components
                                     still contain it, but *Disable Bing search and recent search suggestions (hides recent searches
-                                    in File Explorer)* sets the value usually recommended for the older search box of Windows 11. For the new search in 26H2, use *Disable web results in Windows Search*.
+                                    in File Explorer)* sets the value usually recommended for the older search box of Windows 11. For the new search
+                                    in 26H2, use *Disable web results in Windows Search*.
 
                                     [1]: https://web.archive.org/web/20240120182931/https://www.windowslatest.com/2020/10/04/disable-bing-in-windows-search/ "How to disable Bing search in the Windows 10 Start menu | www.windowslatest.com"
                                     [2]: https://web.archive.org/web/20240120135454/https://www.winhelponline.com/blog/disable-web-results-windows-10-start-menu/ "How to Disable Web Search in Windows 10 Start menu | Winhelponline | www.winhelponline.com"
@@ -7873,7 +7874,8 @@ actions:
                                 docs: |-
                                     This script sets an older policy against web search in Windows Desktop Search [1] [2] [3]. It has no proven effect on
                                     supported Windows versions. Use *Disable web results in Windows Search* first. For Windows 10 or the older search box
-                                    of Windows 11, see also *Disable Bing search and recent search suggestions (hides recent searches in File Explorer)*.
+                                    of Windows 11, see also *Disable Bing search and recent search suggestions (hides recent searches in File
+                                    Explorer)*.
 
                                     With this policy, searches made from the desktop are meant to be restricted to local content, omitting
                                     results from the web [1] [2] [3].
