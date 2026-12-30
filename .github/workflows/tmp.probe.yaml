@@ -1,0 +1,507 @@
+# Temporary: finds out which change makes the Windows 11 machine stop answering. Removed before the pull request.
+name: tmp-probe
+
+on:
+  push:
+    branches: [ review/2026-12-audit ]
+    paths: [ .github/workflows/tmp.probe.yaml ]
+
+permissions:
+  contents: read
+
+jobs:
+  updates-on:
+    runs-on: windows-11-arm
+    timeout-minutes: 25
+    steps:
+      -
+        name: Change
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: powershell
+        run: |
+          foreach ($e in @{ wuauserv = 'Manual'; UsoSvc = 'Automatic'; WSearch = 'Automatic'; BITS = 'Manual' }.GetEnumerator()) { Get-Service $e.Key | Format-List Name, StartType, Status | Out-String; Set-Service -Name $e.Key -StartupType $e.Value }
+          exit 0
+      -
+        name: Idle 1
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 2
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 3
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 4
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 5
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 6
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 7
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+  updates-on-search:
+    runs-on: windows-11-arm
+    timeout-minutes: 25
+    steps:
+      -
+        name: Change
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: powershell
+        run: |
+          foreach ($e in @{ wuauserv = 'Manual'; UsoSvc = 'Automatic'; WSearch = 'Automatic'; BITS = 'Manual' }.GetEnumerator()) { Get-Service $e.Key | Format-List Name, StartType, Status | Out-String; Set-Service -Name $e.Key -StartupType $e.Value }
+          $s = (New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher(); $r = $s.Search("IsInstalled=0 and Type='Software'"); $r.ResultCode; $r.Updates | ForEach-Object { $_.Title }
+          exit 0
+      -
+        name: Idle 1
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 2
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 3
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 4
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 5
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 6
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 7
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+  firewall-on:
+    runs-on: windows-11-arm
+    timeout-minutes: 25
+    steps:
+      -
+        name: Change
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Get-NetFirewallProfile | Format-Table Name, Enabled, DefaultInboundAction | Out-String; Get-NetConnectionProfile | Format-List | Out-String; Set-NetFirewallProfile -All -Enabled True
+          exit 0
+      -
+        name: Idle 1
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 2
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 3
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 4
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 5
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 6
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 7
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+  defender-on:
+    runs-on: windows-11-arm
+    timeout-minutes: 25
+    steps:
+      -
+        name: Change
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Get-MpPreference | Format-List ExclusionPath, DisableRealtimeMonitoring, DisableBehaviorMonitoring | Out-String; Set-MpPreference -DisableRealtimeMonitoring $false -DisableBehaviorMonitoring $false -DisableIOAVProtection $false -DisableScriptScanning $false -DisableArchiveScanning $false; $x = @((Get-MpPreference).ExclusionPath | Where-Object { $_ }); if ($x.Count) { Remove-MpPreference -ExclusionPath $x }
+          exit 0
+      -
+        name: Idle 1
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 2
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 3
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 4
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 5
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 6
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 7
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+  defender-signatures:
+    runs-on: windows-11-arm
+    timeout-minutes: 25
+    steps:
+      -
+        name: Change
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Update-MpSignature
+          exit 0
+      -
+        name: Idle 1
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 2
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 3
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 4
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 5
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 6
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 7
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+  all-restored:
+    runs-on: windows-11-arm
+    timeout-minutes: 25
+    steps:
+      -
+        name: Change
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: powershell
+        run: |
+          foreach ($e in @{ wuauserv = 'Manual'; UsoSvc = 'Automatic'; WSearch = 'Automatic'; BITS = 'Manual' }.GetEnumerator()) { Get-Service $e.Key | Format-List Name, StartType, Status | Out-String; Set-Service -Name $e.Key -StartupType $e.Value }
+          Get-NetFirewallProfile | Format-Table Name, Enabled, DefaultInboundAction | Out-String; Get-NetConnectionProfile | Format-List | Out-String; Set-NetFirewallProfile -All -Enabled True
+          Get-MpPreference | Format-List ExclusionPath, DisableRealtimeMonitoring, DisableBehaviorMonitoring | Out-String; Set-MpPreference -DisableRealtimeMonitoring $false -DisableBehaviorMonitoring $false -DisableIOAVProtection $false -DisableScriptScanning $false -DisableArchiveScanning $false; $x = @((Get-MpPreference).ExclusionPath | Where-Object { $_ }); if ($x.Count) { Remove-MpPreference -ExclusionPath $x }
+          exit 0
+      -
+        name: Idle 1
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 2
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 3
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 4
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 5
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 6
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
+      -
+        name: Idle 7
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 75
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, Id, CPU | Format-Table | Out-String
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32','Microsoft-Windows-Kernel-Power'} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          exit 0
