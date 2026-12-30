@@ -201,3 +201,13 @@ changes:
         from: standard
         to: strict
         reason: Embedded posts and comments on some websites load only after a click.
+
+  - date: 2026-12-30
+    added:
+      - name: Disable GNOME donation reminders
+        recommend: strict
+    leftPresets:
+      - name: Disable GNOME software usage statistics
+        reason: No current program is known to read this setting, so it has no proven effect.
+      - name: Disable GNOME recent files history
+        reason: It can delete the existing list of recent files, and reverting does not bring that back.

@@ -162,3 +162,25 @@ changes:
         from: standard
         to: strict
         reason: Other computers can no longer print through this Mac.
+
+  - date: 2026-12-30
+    renamed:
+      - from: Clear saved application state
+        to: Clear saved application state left by macOS 14 and earlier
+      - from: Clear all system logs
+        to: Clear log files in /private/var/log
+      - from: Clear Safari last session (open tabs) history
+        to: Clear Safari last session file (keeps open tabs on Safari 15 and later)
+    removed:
+      - name: Clear Firefox HTML5 cookies
+        reason: Firefox no longer uses the file that it deleted. Clear Firefox cookies deletes the current site data, but also signs you out of websites.
+    leftPresets:
+      - name: Remove Siri from status menu
+        reason: No source shows that it has an effect on macOS 15 or later.
+      - name: Disable Parallels Desktop advertisements
+        reason: It has no proven effect on current Parallels Desktop versions.
+    levelChanged:
+      - name: Enable location icon for system services
+        from: standard
+        to: strict
+        reason: A location arrow can appear in the menu bar when no app of yours is using your location.

@@ -597,3 +597,139 @@ changes:
         from: standard
         to: strict
         reason: Start no longer shows your most used apps.
+
+  - date: 2026-12-30
+    renamed:
+      - from: Clear Quick Access pinned items
+        to: Clear jump lists created by apps
+      - from: Clear Windows Search history
+        to: Clear File Explorer search history
+      - from: Disable license telemetry
+        to: Disable sending of KMS activation data (volume-licensed PCs)
+      - from: Opt out of Windows privacy consent
+        to: Withdraw consent for inking and typing personalization
+      - from: Clear Visual Studio 2010 license
+        to: Clear Visual Studio 2012 license
+      - from: Remove the controversial `default0` user
+        to: Remove the `defaultuser0` user
+      - from: Disable app access to screen capture (may break screen recording and sharing apps)
+        to: Disable app access to screen capture (may break screenshots, screen recording and sharing apps)
+      - from: Clear Internet Explorer cookies
+        to: Clear leftover Internet Explorer cookie files
+      - from: Disable app access to microphone (breaks Sound Recorder)
+        to: Disable app access to microphone (breaks calls, voice chat and Sound Recorder)
+      - from: Disable compatibility adjustment data sharing (`SdbinstMergeDbTask`)
+        to: Disable merging of compatibility databases (`SdbinstMergeDbTask`)
+      - from: Disable startup application data tracking (`StartupAppTask`)
+        to: Disable warnings about too many startup apps (`StartupAppTask`)
+      - from: Disable SSLv3 fallback
+        to: Disable SSLv3 fallback in Internet Explorer
+      - from: Disable certificate error ignoring
+        to: Disable certificate error ignoring in Internet Explorer
+      - from: Block Photos app sync hosts
+        to: Block Photos app configuration host
+      - from: Disable Defender Antivirus Azure data collection
+        to: Disable built-in fallback copy of Defender Antivirus Azure upload library
+      - from: Disable Secure Boot driver
+        to: Disable Microsoft Security Core Boot Driver
+      - from: Minimize daily quick scan frequency
+        to: Disable interval quick scans
+      - from: Disable scanning files larger than 1 KB (minimum possible)
+        to: Disable scanning downloads and attachments larger than 1 KB
+      - from: Disable real-time protection process scanning
+        to: Disable process scan when real-time protection turns on
+      - from: Enable automatically purging items from quarantine folder
+        to: Delete quarantined items after one day
+      - from: Disable Antimalware Scan Interface (AMSI) for current user
+        to: Disable Antimalware Scan Interface (AMSI) for Windows Script (current user)
+      - from: Minimize spyware security intelligence (signature) updates
+        to: Disable out-of-date status for spyware security intelligence (signature)
+      - from: Minimize virus security intelligence (signature) updates
+        to: Disable out-of-date status for virus security intelligence (signature)
+      - from: Minimize checks for security intelligence (signature) updates
+        to: Disable interval-based security intelligence (signature) update checks
+      - from: Disable SmartScreen Enhanced Phishing Protection audit mode
+        to: Disable all SmartScreen Enhanced Phishing Protection monitoring and warnings
+      - from: Disable automatic daily installation of Windows updates
+        to: Remove configured Windows update installation day
+      - from: Disable scheduled automatic updates
+        to: Remove configured Windows update installation time
+      - from: Disable Windows Update hardware information collection
+        to: Disable device metadata downloads
+      - from: Remove "OneNote" app
+        to: Remove "OneNote for Windows 10" app
+      - from: Remove "ChxApp" app
+        to: Remove "ChxApp" app (part of SmartScreen)
+      - from: Remove "Dev Home" app (discontinued)
+        to: Remove "Windows Advanced Settings" app (formerly Dev Home)
+      - from: Remove "File Explorer" app
+        to: Remove "File Explorer" UWP app (not the desktop File Explorer)
+      - from: Remove ".NET Framework" capability
+        to: Remove ".NET Framework 3.5" capability (breaks older apps)
+      - from: Disable Microsoft Account Sign-in Assistant (breaks Microsoft Store and Microsoft Account sign-in)
+        to: Disable Microsoft Account Sign-in Assistant (breaks Microsoft Store, Microsoft Account sign-in and Windows feature updates)
+      - from: Disable Shadow Copy (breaks System Restore and Windows Backup)
+        to: Disable Shadow Copy (breaks System Restore, point-in-time restore and Windows Backup)
+    removed:
+      - name: Disable processing of Desktop Analytics
+        reason: It wrote the default value of a policy that has no effect on current Windows versions.
+      - name: Disable diagnostics data processing for Business cloud
+        reason: It wrote the default value of a policy that has no effect on current Windows versions.
+      - name: Disable Update Compliance processing of diagnostics data
+        reason: It wrote the default value of a policy that has no effect on current Windows versions.
+      - name: Disable commercial usage of collected data
+        reason: It wrote the default value of a policy that has no effect on current Windows versions.
+      - name: Clear password change events
+        reason: Windows keeps the only file of this script open, so the script could not delete it.
+      - name: Disable disk diagnostic user notifications
+        reason: Windows keeps this task off until a disk reports a fault, so the script could only hide a warning about a failing disk.
+      - name: Remove "Search" app
+        reason: It only worked on Windows 11 21H2. Newer versions do not have this app.
+      - name: Minimize scanning depth of archive files
+        reason: It set the value that Windows already uses by default, so it changed nothing.
+      - name: Disable Defender Antivirus service automatic launch
+        reason: It wrote the value that Defender already uses by default, so it does not stop Defender from starting.
+      - name: Disable Defender Antivirus service active state
+        reason: It changed a status marker that Defender writes itself, so it did not stop Defender.
+    leftPresets:
+      - name: Disable sending of KMS activation data (volume-licensed PCs)
+        reason: It only covers volume-licensed PCs.
+      - name: Withdraw consent for inking and typing personalization
+        reason: Its effect on current Windows versions is not proven.
+      - name: Disable app access to physical movement
+        reason: Microsoft supports this setting only on HoloLens 2.
+      - name: Disable Bing search in start menu
+        reason: It has no proven effect on supported Windows versions.
+      - name: Disable web search in search bar
+        reason: It has no proven effect on supported Windows versions.
+      - name: Disable Wi-Fi Sense
+        reason: Windows has not had this feature since Windows 10 version 1803.
+      - name: Disable text and handwriting data collection
+        reason: It deletes what Windows has learned about your handwriting.
+      - name: Disable Microsoft Office client telemetry
+        reason: Microsoft does not document these values, and it is not proven that they reduce the data that Office sends.
+      - name: Disable Internet Explorer geolocation
+        reason: Windows 11 does not include Internet Explorer, and no effect in Edge is documented.
+      - name: Disable Microsoft feature trials
+        reason: No effect on current Windows versions is confirmed.
+      - name: Disable participation in IntelliCode data collection
+        reason: Microsoft shut down the servers for this feature, so the script no longer has an effect.
+      - name: Disable insecure "SSL 2.0" protocol
+        reason: Supported Windows versions no longer contain SSL 2.0, so the script changes nothing in practice.
+      - name: Disable insecure "RC2" ciphers
+        reason: Microsoft lists no RC2 cipher suite for current Windows versions, so it is not expected to change anything.
+      - name: Disable participation in Nvidia telemetry
+        reason: NVIDIA does not document these registry values, and their effect is not confirmed.
+      - name: Disable "Order Prints" picture task
+        reason: It targets a task list from Windows XP, and no effect on Windows 10 or 11 has been shown.
+      - name: Disable "Publish to Web" option for files and folders
+        reason: It targets a task list from Windows XP, and no effect on Windows 10 or 11 has been shown.
+    levelChanged:
+      - name: Disable personal cloud content search in taskbar
+        from: standard
+        to: strict
+        reason: Windows Search no longer shows cloud results from OneDrive, Outlook or SharePoint.
+      - name: Disable Windows Search access to cloud files such as OneDrive and SharePoint
+        from: standard
+        to: strict
+        reason: Windows Search may no longer show files that are only in OneDrive or SharePoint.

@@ -260,8 +260,43 @@ describe('compiled Unix collection safety', () => {
         ], script.name);
         expectInOrder(revert, [
           'if [ ! -e "$stealth_state_file" ]; then',
-          'if [ "$current_state" != \'on\' ]; then',
+          'Skipping, no stealth mode state recorded',
           '--setstealthmode off',
+          'rm -f "$stealth_state_file"',
+        ], script.name);
+        // macOS reports stealth mode as off while the firewall is off. Revert then skipped it, and
+        // it came back with the firewall.
+        expect(revert).to.not.include('--getstealthmode');
+      });
+
+      it.each([
+        {
+          name: 'Disable automatic incoming connections for signed apps',
+          stateFile: '/var/db/privacy.sexy-firewall-allow-signed-state',
+          option: '--setallowsigned',
+        },
+        {
+          name: 'Disable automatic incoming connections for downloaded signed apps',
+          stateFile: '/var/db/privacy.sexy-firewall-allow-signed-app-state',
+          option: '--setallowsignedapp',
+        },
+      ])('allows connections again only if they were allowed before: $name', ({ name, stateFile, option }) => {
+        const script = getScript(OperatingSystem.macOS, name);
+
+        expectInOrder(script.code.execute, [
+          stateFile,
+          '--getallowsigned',
+          'printf \'on\\n\' > "$signed_state_file"',
+          '[ ! -e "$signed_state_file" ]',
+          'printf \'off\\n\' > "$signed_state_file"',
+          `${option} off`,
+        ], script.name);
+        expectInOrder(getRevert(script), [
+          stateFile,
+          '= \'off\' ]; then',
+          'Skipping',
+          `${option} on`,
+          'rm -f "$signed_state_file"',
         ], script.name);
       });
     });

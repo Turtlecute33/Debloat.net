@@ -196,7 +196,7 @@ describe('compiled collection regressions', () => {
     it('reverts removed Windows capabilities using the capability name', () => {
       // `"$capability.Name"` stringifies the object and appends a literal `.Name`, so every
       // capability removal was irreversible in practice.
-      const script = getScript(OperatingSystem.Windows, 'Remove ".NET Framework" capability');
+      const script = getScript(OperatingSystem.Windows, 'Remove ".NET Framework 3.5" capability (breaks older apps)');
 
       expect(script.code.revert).to.include('Add-WindowsCapability -Online -Name $capability.Name');
       expect(script.code.revert).to.not.include('"$capability.Name"');
@@ -215,7 +215,7 @@ describe('compiled collection regressions', () => {
     it('re-adds only the capabilities that privacy.sexy removed', () => {
       // Revert used to add every capability matching the prefix, so reverting "Remove OpenSSH
       // Server" installed sshd on machines that never had it.
-      const script = getScript(OperatingSystem.Windows, 'Remove ".NET Framework" capability');
+      const script = getScript(OperatingSystem.Windows, 'Remove ".NET Framework 3.5" capability (breaks older apps)');
 
       expect(script.code.execute).to.include("'privacy.sexy\\state\\capabilities'");
       expect(script.code.execute).to.include("Where-Object { \"^\"\"$($_.State)\"^\"\" -eq 'Installed' }");
@@ -417,7 +417,7 @@ describe('compiled collection regressions', () => {
     it('restores boot and system drivers with sc.exe, which Set-Service silently ignores', () => {
       // `Set-Service -StartupType Boot` changes nothing in Windows PowerShell 5.1 and reports no
       // error, so reverting left the driver disabled while printing "Reverted".
-      const script = getScript(OperatingSystem.Windows, 'Disable Secure Boot driver');
+      const script = getScript(OperatingSystem.Windows, 'Disable Microsoft Security Core Boot Driver');
 
       expect(script.code.revert).to.include("if (@('Boot', 'System') -contains $defaultStartupMode)");
       expect(script.code.revert).to.include('sc.exe"^"" config');
@@ -435,6 +435,49 @@ describe('compiled collection regressions', () => {
       expect(script.code.execute).to.include(
         '$linkItems += @(Get-Item -Path $expandedPath -Force -ErrorAction SilentlyContinue)',
       );
+    });
+
+    it('does not write values that Windows already uses or no longer reads', () => {
+      const values = [
+        'AllowDesktopAnalyticsProcessing', 'AllowWUfBCloudProcessing',
+        'AllowUpdateComplianceProcessing', 'AllowCommercialDataPipeline', // Windows 10 1809 only
+        'ArchiveMaxDepth', 'ServiceStartStates', 'IsServiceRunning', // Written with the default
+      ];
+      const offenders = getScripts(OperatingSystem.Windows)
+        .filter((script) => values.some((value) => script.code.execute.includes(value)))
+        .map((script) => script.name);
+
+      expect(offenders).to.deep.equal([]);
+    });
+
+    it('finds the update tasks of Edge, Google and Dropbox by the start of their name', () => {
+      // Their full names contain a version or an identifier, so the exact names matched nothing.
+      const getCode = (name: string) => getScript(OperatingSystem.Windows, name).code.execute;
+
+      expect(getCode('Disable Edge automatic update scheduled tasks')).to.not.include('{*}');
+      expect(getCode('Disable Google automatic updates scheduled tasks (breaks Google Credential Provider)'))
+        .to.include('GoogleUpdaterTaskUser*');
+      expect(getCode('Disable Dropbox automatic updates scheduled tasks'))
+        .to.include('DropboxUpdaterTaskSystem*');
+    });
+
+    it('sets the value that SmartScreen reads for apps from outside the Store', () => {
+      const script = getScript(
+        OperatingSystem.Windows,
+        'Disable SmartScreen "App Install Control" feature',
+      );
+
+      expectInOrder(script.code.execute, [
+        'ConfigureAppInstallControl', 'Anywhere', 'ConfigureAppInstallControlEnabled',
+      ], script.name);
+    });
+
+    it('checks for a file in the OneDrive folder before it deletes the folder', () => {
+      const script = getScript(OperatingSystem.Windows, 'Remove empty OneDrive folders');
+
+      expect(script.code.execute).to.include('(Split-Path -Parent $path) -ne $env:USERPROFILE');
+      expect(script.code.execute).to.include('-Recurse -Force -ErrorAction Stop');
+      expect(script.code.execute).to.not.include('Test-Path -Path $path');
     });
 
     it('finds the current user by its session, not by its name', () => {
