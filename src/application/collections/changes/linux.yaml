@@ -264,6 +264,10 @@ changes:
         recommend: strict
       - name: Disable sending the computer name to networks (the computer may no longer be reachable by name)
       - name: Disable unprivileged io_uring access (may break some databases and virtual machines)
+      - name: Enable encrypted DNS lookups in Chrome (other policies turn them off)
+        recommend: standard
+      - name: Enable encrypted DNS lookups in Brave (other policies turn them off)
+        recommend: standard
     leftPresets:
       - name: Disable GNOME software usage statistics
         reason: No current program is known to read this setting, so it has no proven effect.

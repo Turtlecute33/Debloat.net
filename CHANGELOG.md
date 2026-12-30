@@ -17,6 +17,10 @@ tweaks that were renamed, removed or moved.
 
 If you ran an older version, check these:
 
+- Chrome, Edge and Brave stop encrypting DNS lookups as soon as any policy is set, even if you chose a DNS
+  provider in their settings. Most scripts for these browsers set policies, and both presets include some.
+  The new "Enable encrypted DNS lookups in ..." scripts (Standard) turn the encryption back on. Run the
+  preset again, or only these scripts.
 - "Clear Firefox crash reports" (macOS, Linux) also deleted your choice not to send crash reports. Check it
   in the Firefox settings.
 - "Disable Firefox telemetry" (macOS): a revert turned off every other Firefox policy on the Mac. If you

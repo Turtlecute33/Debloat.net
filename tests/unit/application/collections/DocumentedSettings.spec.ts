@@ -35,6 +35,15 @@ const READER = 'HKLM\\SOFTWARE\\Policies\\Adobe\\Acrobat Reader\\DC\\FeatureLock
 const ZOOM = 'HKLM\\SOFTWARE\\Policies\\Zoom\\Zoom Meetings\\General';
 
 const REGISTRY_VALUES: Readonly<Record<string, readonly string[]>> = {
+  'Enable encrypted DNS lookups in Chrome (other policies turn them off)': [
+    `${CHROME}!DnsOverHttpsMode=automatic`,
+  ],
+  'Enable encrypted DNS lookups in Edge (other policies turn them off)': [
+    `${EDGE}!DnsOverHttpsMode=automatic`,
+  ],
+  'Enable encrypted DNS lookups in Brave (other policies turn them off)': [
+    `${BRAVE}!DnsOverHttpsMode=automatic`,
+  ],
   'Disable Edge news feed on the new tab page': [`${EDGE}!NewTabPageContentEnabled=0`],
   'Disable automatic Edge sign-in with your Windows account (sync needs manual sign-in)': [
     `${EDGE}!ImplicitSignInEnabled=0`, `${EDGE}!WebToBrowserSignInEnabled=0`,
@@ -234,6 +243,32 @@ describe('documented settings', () => {
 
     expect(scriptsByFile.size).to.be.greaterThan(10);
     expect(shared).to.deep.equal([], formatAssertionMessage(['Shared policy files:', JSON.stringify(shared)]));
+  });
+
+  describe('keeps encrypted DNS lookups on in browsers that a preset sets policies for', () => {
+    // Chromium turns it off as soon as one machine policy exists, unless a policy sets it.
+    const { Windows, macOS, Linux } = OperatingSystem;
+    it.each([
+      { browser: 'Chrome', os: Windows, policies: 'Policies\\Google\\Chrome' },
+      { browser: 'Edge', os: Windows, policies: 'Policies\\Microsoft\\Edge' },
+      { browser: 'Brave', os: Windows, policies: 'Policies\\BraveSoftware\\Brave' },
+      { browser: 'Brave', os: macOS, policies: 'com.brave.Browser.plist' },
+      { browser: 'Chrome', os: Linux, policies: '/etc/opt/chrome/policies/managed' },
+      { browser: 'Brave', os: Linux, policies: '/etc/brave/policies/managed' },
+    ])('$browser ($os)', ({ browser, os, policies }) => {
+      const levels = getScripts(os)
+        .filter((script) => script.level !== undefined && script.code.execute.includes(policies))
+        .map((script) => script.level!);
+      const script = getScript(
+        os,
+        `Enable encrypted DNS lookups in ${browser} (other policies turn them off)`,
+      );
+
+      expect(levels.length).to.be.greaterThan(1);
+      expect(script.level).to.equal(Math.min(...levels));
+      expect(script.code.execute).to.match(/DnsOverHttpsMode[\s\S]*automatic/);
+      expect(script.code.revert).to.include('DnsOverHttpsMode');
+    });
   });
 
   it('leaves later versions of the Copilot app installed instead of hiding them', () => {

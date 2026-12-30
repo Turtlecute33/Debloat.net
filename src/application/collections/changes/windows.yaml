@@ -807,6 +807,12 @@ changes:
       - name: Disable AI features in Visual Studio Code (removes Copilot chat and inline suggestions)
         recommend: strict
       - name: Disable Visual Studio Code automatic type acquisition in TypeScript
+      - name: Enable encrypted DNS lookups in Chrome (other policies turn them off)
+        recommend: standard
+      - name: Enable encrypted DNS lookups in Edge (other policies turn them off)
+        recommend: standard
+      - name: Enable encrypted DNS lookups in Brave (other policies turn them off)
+        recommend: standard
     leftPresets:
       - name: Disable sending of KMS activation data (volume-licensed PCs)
         reason: It only covers volume-licensed PCs.

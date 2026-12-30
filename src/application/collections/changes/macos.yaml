@@ -215,6 +215,8 @@ changes:
         recommend: strict
       - name: Configure Microsoft Office to show local folders first when opening and saving files
         recommend: strict
+      - name: Enable encrypted DNS lookups in Brave (other policies turn them off)
+        recommend: standard
     leftPresets:
       - name: Remove Siri from status menu
         reason: No source shows that it has an effect on macOS 15 or later.
