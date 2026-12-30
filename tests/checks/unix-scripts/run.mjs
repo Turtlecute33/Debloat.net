@@ -30,7 +30,7 @@ import {
   appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { homedir, platform, userInfo } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
 const SCRIPT_TIMEOUT_IN_MS = 5 * 60 * 1000;
 const PRESET_TIMEOUT_IN_MS = 30 * 60 * 1000;
@@ -79,17 +79,18 @@ function runScripts() {
     const record = { ...entry, runs: {}, changes: {} };
     const initial = readState();
     let previous = initial;
+    const code = readCode(entry);
     const phases = ['apply1', 'apply2', ...(entry.reversible ? ['revert1', 'revert2'] : [])];
     for (const phase of phases) {
       const file = `${String(entry.index).padStart(4, '0')}.${phase.slice(0, -1)}.sh`;
       const run = runFile(join(input, file), SCRIPT_TIMEOUT_IN_MS);
       const state = readState();
       record.runs[phase] = run;
-      record.changes[phase] = compareStates(previous, state);
+      record.changes[phase] = compareStates(previous, state, code);
       previous = state;
     }
     if (entry.reversible) {
-      record.changes.residual = compareStates(initial, previous);
+      record.changes.residual = compareStates(initial, previous, code);
     }
     appendFileSync(join(output, 'results.jsonl'), `${JSON.stringify(record)}\n`);
     addToSections(sections, record);
@@ -124,6 +125,8 @@ function addToSections(sections, record) {
 
 function runPresets() {
   const problems = [];
+  const code = ['standard.apply', 'strict.apply', 'strict.revert']
+    .map((step) => readFileSync(join(input, `${step}.sh`), 'utf8')).join('\n');
   const before = runChecks();
   const initial = readState();
   const record = { checks: { before }, runs: {}, changes: {} };
@@ -144,7 +147,7 @@ function runPresets() {
     }
     record.checks[step] = checks;
     record.runs[step] = { exitCode: run.exitCode, seconds: run.seconds, finished: run.finished };
-    record.changes[step] = compareStates(initial, readState());
+    record.changes[step] = compareStates(initial, readState(), code);
   }
   writeFileSync(join(output, 'presets.json'), JSON.stringify(record, null, 2));
   const residual = record.changes['strict.revert'];
@@ -290,12 +293,15 @@ function readMacOsSettings(state) {
   readDefaults('defaults', 'defaults read');
   readDefaults('defaults (this host)', 'defaults -currentHost read');
   readDefaults('defaults (root)', 'sudo -H defaults read');
-  for (const file of shell('sudo find /Library/Preferences "/Library/Managed Preferences" /private/var/db/SystemPolicy-prefs.plist -name "*.plist" -type f 2>/dev/null').stdout.split('\n').filter(Boolean)) {
-    for (const line of shell(`sudo defaults read '${file.replace(/\.plist$/, '')}' 2>/dev/null`).stdout.split('\n')) {
-      const match = /^ {4}(\S.*?) = +(.*)$/.exec(line);
-      if (match) {
-        state.set(`plist:${file} ${match[1]}`, match[2]);
-      }
+  // One shell for all files: starting one for each file takes most of the time of a run.
+  const readPlists = `find /Library/Preferences "/Library/Managed Preferences" /private/var/db/SystemPolicy-prefs.plist -name "*.plist" -type f 2>/dev/null | while IFS= read -r file; do echo "@file $file"; defaults read "\${file%.plist}" 2>/dev/null; done`;
+  let file = '';
+  for (const line of shell(`sudo bash -c '${readPlists}'`, 3 * 60 * 1000).stdout.split('\n')) {
+    const match = /^ {4}(\S.*?) = +(.*)$/.exec(line);
+    if (line.startsWith('@file ')) {
+      file = line.slice('@file '.length);
+    } else if (match) {
+      state.set(`plist:${file} ${match[1]}`, match[2]);
     }
   }
   const user = userInfo().uid;
@@ -337,11 +343,17 @@ function findUnstableNames() {
   return names;
 }
 
-function compareStates(before, after) {
+function readCode(entry) {
+  return ['apply', ...(entry.reversible ? ['revert'] : [])]
+    .map((direction) => readFileSync(join(input, `${String(entry.index).padStart(4, '0')}.${direction}.sh`), 'utf8'))
+    .join('\n');
+}
+
+function compareStates(before, after, code) {
   const changes = [];
   for (const name of new Set([...before.keys(), ...after.keys()])) {
     const [old, current] = [before.get(name), after.get(name)];
-    if (old !== current && !unstableNames.has(name) && !isAlwaysChanging(name)) {
+    if (old !== current && !unstableNames.has(name) && !isAlwaysChanging(name) && !isMacOsBackgroundWork(name, code)) {
       changes.push(`${name}: ${old ?? '<absent>'} => ${current ?? '<absent>'}`);
     }
   }
@@ -352,6 +364,24 @@ function isAlwaysChanging(name) {
   return /^kernel:(fs\.(dentry|inode|file-nr|quota)|kernel\.(random|ns_last_pid|pty\.nr)|net\.netfilter\.nf_conntrack_count|vm\.stat)/.test(name)
     || /^(loaded \(system\)|launchd \(user\)):com\.apple\./.test(name)
     || /(Date|Timestamp|LastSuccess|lastCheck|Count)"?$/i.test(name);
+}
+
+/*
+ * macOS services rewrite their own settings and databases all the time. Changes in them count only when
+ * the script names the settings domain or the file, or when the file belongs to a program with sample files.
+ */
+function isMacOsBackgroundWork(name, code) {
+  if (!isMacOs) {
+    return false;
+  }
+  const domain = /^defaults[^:]*:"?(com\.apple\.[\w.-]+)/.exec(name)?.[1];
+  if (domain) {
+    return !code.includes(domain);
+  }
+  const library = `file:${home}/Library/`;
+  return name.startsWith(library)
+    && !/^(LaunchAgents|Caches\/com\.apple\.Safari|Application Support\/(Firefox|Code|Google|BraveSoftware|Microsoft Edge))\//.test(name.slice(library.length))
+    && !code.includes(basename(name));
 }
 
 /* Something to find for the scripts that clean up or that change the settings of a program. */

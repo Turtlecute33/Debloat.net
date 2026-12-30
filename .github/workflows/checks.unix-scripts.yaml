@@ -128,7 +128,7 @@ jobs:
           SHARD: ${{ matrix.shard }}/2
         run: |-
           echo "IMAGE_NAME=${IMAGE//[:\/]/-}" >> "$GITHUB_ENV"
-          ./tests/checks/unix-scripts/start-container.sh "$IMAGE" \
+          bash tests/checks/unix-scripts/start-container.sh "$IMAGE" \
             node tests/checks/unix-scripts/run.mjs --input dist-unix-scripts --output unix-script-results \
             --shard "$SHARD" --only "$ONLY"
       -
