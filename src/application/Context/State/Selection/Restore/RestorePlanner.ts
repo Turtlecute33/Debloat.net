@@ -112,9 +112,16 @@ function resolveHeadings(
       });
     } else if (restored.has(script) || revertUnavailable.has(script)) {
       // Two old scripts can be one script now. The first one in the file decides.
-      const savedNames = restored.get(script)?.savedNames;
-      if (savedNames && !savedNames.includes(name)) {
-        savedNames.push(name);
+      const existing = restored.get(script);
+      if (existing && !existing.savedNames.includes(name)) {
+        if (existing.isReverted === isReverted) {
+          existing.savedNames.push(name);
+        } else {
+          unavailable.set(name, {
+            name,
+            reason: `It is now part of "${script.name}", which this file has with the opposite setting.`,
+          });
+        }
       }
     } else if (isReverted && !script.canRevert()) {
       revertUnavailable.add(script);

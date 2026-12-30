@@ -58,19 +58,38 @@ describe('createRestorePlan', () => {
       expect(plan.restored.map(({ script, savedNames }) => [script.name, savedNames]))
         .to.deep.equal([['new', ['old']]]);
     });
-    it('restores two old names of one script once, the first one decides', () => {
-      // act
-      const plan = createPlan({
-        scripts: [createScript('merged')],
-        headings: [{ name: 'old 2', isReverted: true }, { name: 'old 1', isReverted: false }],
-        changes: [{
-          date: DayAfterSave,
-          renamed: [{ from: 'old 1', to: 'merged' }, { from: 'old 2', to: 'merged' }],
-        }],
+    describe('two old names of one script', () => {
+      const changes: readonly CatalogChangeSetData[] = [{
+        date: DayAfterSave,
+        renamed: [{ from: 'old 1', to: 'merged' }, { from: 'old 2', to: 'merged' }],
+      }];
+      [true, false].forEach((isReverted) => {
+        it(`restores the script once if both have the same setting (reverted: ${isReverted})`, () => {
+          // act
+          const plan = createPlan({
+            scripts: [createScript('merged')],
+            headings: [{ name: 'old 2', isReverted }, { name: 'old 1', isReverted }],
+            changes,
+          });
+          // assert
+          expect(plan.restored.map((restored) => [restored.savedNames, restored.isReverted]))
+            .to.deep.equal([[['old 2', 'old 1'], isReverted]]);
+          expect(plan.unavailable).to.have.lengthOf(0);
+        });
+        it(`follows the first and reports the second if it has the opposite setting (first reverted: ${isReverted})`, () => {
+          // act
+          const plan = createPlan({
+            scripts: [createScript('merged')],
+            headings: [{ name: 'old 2', isReverted }, { name: 'old 1', isReverted: !isReverted }],
+            changes,
+          });
+          // assert
+          expect(plan.restored.map((restored) => [restored.savedNames, restored.isReverted]))
+            .to.deep.equal([[['old 2'], isReverted]]);
+          expect(plan.unavailable.map(({ name }) => name)).to.deep.equal(['old 1']);
+          expect(plan.unavailable[0].reason).to.include('"merged"');
+        });
       });
-      // assert
-      expect(plan.restored.map(({ savedNames, isReverted }) => [savedNames, isReverted]))
-        .to.deep.equal([[['old 2', 'old 1'], true]]);
     });
     it('remembers the name of a script that was merged into another one of the file', () => {
       // act
