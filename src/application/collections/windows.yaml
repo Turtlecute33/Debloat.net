@@ -24495,6 +24495,8 @@ actions:
                                                     > This script may reduce your security by disabling a protection mechanism against malicious scripts.
                                                     > Windows registers the same COM class as Defender's `IOfficeAntiVirus` implementation [6].
                                                     > Removing it may also stop Defender from scanning downloaded files and attachments.
+                                                    > Reverting can fail on Windows 11, because Defender can block changes to these keys at any time. This happened in one of our tests.
+                                                    > The original keys then stay in the registry with `.OLD` at the end of their names. Create a restore point before you run this script.
 
                                                     ### Technical Details
 
