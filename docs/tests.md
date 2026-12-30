@@ -75,6 +75,9 @@ only parse the generated code; this check shows what the code does.
   the whole *Strict* preset, and then reverts both. Before and after each step it tries what no preset may break:
   networking, Windows Update, Microsoft Defender, the Microsoft Store, search, the sign-in services and Edge. This
   part passes or fails. The differences that stay after the revert are a report to read.
+  A check that failed before any script ran counts as not tested. On Windows 11 this is the detection of a test file
+  by Defender, because the image stops responding without its Defender exclusions, and `winget`, which it does not
+  have. Windows Server tests both.
 
 Start it from the *Actions* tab or with `gh workflow run checks.windows-scripts.yaml`. Add `-f parts=presets` or
 `-f parts=scripts` to run one half of it. Then:
