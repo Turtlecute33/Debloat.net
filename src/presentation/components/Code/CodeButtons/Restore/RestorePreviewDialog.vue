@@ -133,7 +133,7 @@ import type { ExecutableId } from '@/domain/Executables/Identifiable';
 import type { Script } from '@/domain/Executables/Script/Script';
 import { RecommendationLevel } from '@/domain/Executables/Script/RecommendationLevel';
 import { getOperatingSystemDisplayName } from '@/presentation/components/Shared/OperatingSystemNames';
-import { removeMarkdownFormatting } from '@/presentation/components/Scripts/View/Content/Markdown/RemoveMarkdownFormatting';
+import { removeMarkdownFormatting } from '@/application/Common/Text/RemoveMarkdownFormatting';
 import SelectionCheckbox from '@/presentation/components/Scripts/View/Selection/SelectionCheckbox.vue';
 import FlatButton from '@/presentation/components/Shared/FlatButton.vue';
 import ModalDialog from '@/presentation/components/Shared/Modal/ModalDialog.vue';

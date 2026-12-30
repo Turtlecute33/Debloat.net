@@ -15,8 +15,8 @@ import {
 import { injectKey } from '@/presentation/injectionSymbols';
 import type { NodeMetadata } from '@/presentation/components/Scripts/View/Content/NodeMetadata';
 import type { CategoryCollection } from '@/domain/Collection/CategoryCollection';
+import { removeMarkdownFormatting } from '@/application/Common/Text/RemoveMarkdownFormatting';
 import { getReverter } from './Reverter/ReverterFactory';
-import { removeMarkdownFormatting } from './Markdown/RemoveMarkdownFormatting';
 import ToggleSwitch from './ToggleSwitch.vue';
 import type { Reverter } from './Reverter/Reverter';
 

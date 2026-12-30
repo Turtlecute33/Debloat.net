@@ -3,6 +3,7 @@ import type { ScriptCode } from '@/domain/Executables/Script/Code/ScriptCode';
 import type { Documentable } from '@/domain/Executables/Documentable';
 import type { CategoryCollection } from '@/domain/Collection/CategoryCollection';
 import type { Script } from '@/domain/Executables/Script/Script';
+import { removeMarkdownFormatting } from '@/application/Common/Text/RemoveMarkdownFormatting';
 import { AppliedFilterResult } from '../Result/AppliedFilterResult';
 import type { FilterStrategy } from './FilterStrategy';
 import type { FilterResult } from '../Result/FilterResult';
@@ -89,7 +90,11 @@ function matchName(
   name: string,
   filterLowercase: string,
 ): boolean {
-  return name.toLowerCase().includes(filterLowercase);
+  return matchesAny(
+    () => name.toLowerCase().includes(filterLowercase),
+    // As shown on the page, so that a copied name finds its script
+    () => removeMarkdownFormatting(name).toLowerCase().includes(filterLowercase),
+  );
 }
 
 function matchCode(
