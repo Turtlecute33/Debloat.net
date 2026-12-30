@@ -28,7 +28,7 @@
 
 import { spawnSync } from 'node:child_process';
 import {
-  appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync,
+  appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { homedir, platform, userInfo } from 'node:os';
 import {
@@ -322,13 +322,13 @@ function readMacOsSettings(state) {
   readDefaults('defaults (root)', 'sudo -H defaults read');
   // One shell for all files: starting one for each file takes most of the time of a run.
   const readPlists = 'find /Library/Preferences "/Library/Managed Preferences" /private/var/db/SystemPolicy-prefs.plist -name "*.plist" -type f 2>/dev/null | while IFS= read -r file; do echo "@file $file"; defaults read "${file%.plist}" 2>/dev/null; done';
-  let file = '';
+  let plistPath = '';
   for (const line of shell(`sudo bash -c '${readPlists}'`, 3 * 60 * 1000).stdout.split('\n')) {
     const match = /^ {4}(\S.*?) = +(.*)$/.exec(line);
     if (line.startsWith('@file ')) {
-      file = line.slice('@file '.length);
+      plistPath = line.slice('@file '.length);
     } else if (match) {
-      state.set(`plist:${file} ${match[1]}`, match[2]);
+      state.set(`plist:${plistPath} ${match[1]}`, match[2]);
     }
   }
   const user = userInfo().uid;
@@ -465,13 +465,13 @@ function createSampleFiles() {
   for (const [name, content] of Object.entries(samples)) {
     const file = join(home, name);
     try {
-      if (!existsSync(file)) {
-        mkdirSync(dirname(file), { recursive: true });
-        writeFileSync(file, content);
-      }
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, content, { flag: 'wx' }); // Fails if the file exists
     } catch (error) {
-      console.log(`Could not create ${file}: ${error.message}`);
-      rmSync(file, { force: true });
+      if (error.code !== 'EEXIST') {
+        console.log(`Could not create ${file}: ${error.message}`);
+        rmSync(file, { force: true });
+      }
     }
   }
 }
