@@ -77,14 +77,23 @@ actions:
                 It is one of the most used shells and has been the default shell in Kali Linux since 2020.4 [2].
                 Arch Linux installer uses zsh [3] but sets bash on disk as default [4].
 
+                This script deletes `~/.zsh_history`, the file that many distributions configure, and `~/.histfile`, the file
+                that the setup wizard of Zsh suggests [5]. If you set `HISTFILE` to another file, that file is not deleted.
+
                 [1]: https://web.archive.org/web/20221029134900/https://en.wikipedia.org/wiki/Z_shell "Z shell - Wikipedia | wikipedia.org"
                 [2]: https://web.archive.org/web/20221029134925/https://www.kali.org/blog/kali-linux-2020-4-release/ "Kali Linux 2020.4 Release (ZSH, Bash, CME, MOTD, AWS, Docs, Win-KeX & Vagrant) | Kali Linux Blog | kali.org"
                 [3]: https://web.archive.org/web/20221029181441/https://gitlab.archlinux.org/archlinux/archiso/-/blob/9f16862acd7e7be02da72f63a03b4c0e256dabff/configs/releng/packages.x86_64#L32 "configs/releng/packages.x86_64 · 9f16862acd7e7be02da72f63a03b4c0e256dabff · Arch Linux / archiso · GitLab"
                 [4]: https://web.archive.org/web/20221029181616/https://wiki.archlinux.org/title/bash "Bash - ArchWiki"
+                [5]: https://github.com/zsh-users/zsh/blob/master/Functions/Newuser/zsh-newuser-install "zsh/Functions/Newuser/zsh-newuser-install at master · zsh-users/zsh · GitHub | github.com"
               call:
-                function: DeleteFileFromUserAndRootHome
-                parameters:
-                  file: .zsh_history
+                -
+                  function: DeleteFileFromUserAndRootHome
+                  parameters:
+                    file: .zsh_history
+                -
+                  function: DeleteFileFromUserAndRootHome
+                  parameters:
+                    file: .histfile
             -
               name: Clear tcsh history
               docs: |-
@@ -263,17 +272,23 @@ actions:
             name: Clear MySQL client history
             docs: |-
               The `mysql` command-line client saves the statements you run in it to `~/.mysql_history` [1]. The
-              `mariadb` client of MariaDB uses the same file [2]. These statements reveal your databases, their
-              structure and the data you looked up or changed.
+              `mariadb` client of MariaDB 11.4 and later uses `~/.mariadb_history`, or `~/.mysql_history` if only
+              that file exists [2]. Older versions use `~/.mysql_history`. This script deletes both files. The
+              statements in them reveal your databases, their structure and the data you looked up or changed.
 
               If you do not run this script, the history file keeps the statements you ran in these clients.
 
               [1]: https://web.archive.org/web/20260520200608/https://dev.mysql.com/doc/refman/8.4/en/mysql-logging.html "MySQL :: MySQL 8.4 Reference Manual :: 6.5.1.3 mysql Client Logging | dev.mysql.com"
-              [2]: https://web.archive.org/web/20260809080625/https://mariadb.com/docs/server/clients-and-utilities/mariadb-client/mariadb-command-line-client "mariadb Command-Line Client | Server | MariaDB Documentation | mariadb.com"
+              [2]: https://github.com/MariaDB/server/blob/11.8/client/mysql.cc "server/client/mysql.cc at 11.8 · MariaDB/server · GitHub | github.com"
             call:
-              function: DeleteFileFromUserAndRootHomeAsOwner
-              parameters:
-                file: .mysql_history
+              -
+                function: DeleteFileFromUserAndRootHomeAsOwner
+                parameters:
+                  file: .mysql_history
+              -
+                function: DeleteFileFromUserAndRootHomeAsOwner
+                parameters:
+                  file: .mariadb_history
           -
             name: Clear PostgreSQL client history
             docs: |-
@@ -335,17 +350,24 @@ actions:
               GNU Wget is a command-line program that downloads files from the web. It supports HTTP Strict Transport
               Security (HSTS), which lets a website tell clients to connect to it only over HTTPS [1]. Wget remembers
               every site that sent it this instruction in `~/.wget-hsts` [1], so the file lists websites you
-              downloaded from.
+              downloaded from. Wget2, which provides the `wget` command on Fedora, keeps this list in
+              `~/.local/share/wget/.wget-hsts` by default [2]. This script deletes both files.
 
               > **Caution:** This list is also a security feature. Until a website sends its HSTS instruction again,
               > Wget no longer insists on HTTPS for it, which makes a downgrade to an unencrypted connection possible
               > for an attacker on your network [1].
 
               [1]: https://web.archive.org/web/20261030184801/https://www.gnu.org/software/wget/manual/wget.html "GNU Wget Manual | gnu.org"
+              [2]: https://github.com/rockdaboot/wget2/blob/master/src/options.c "wget2/src/options.c at master · rockdaboot/wget2 · GitHub | github.com"
             call:
-              function: DeleteFileFromUserAndRootHomeAsOwner
-              parameters:
-                file: .wget-hsts
+              -
+                function: DeleteFileFromUserAndRootHomeAsOwner
+                parameters:
+                  file: .wget-hsts
+              -
+                function: DeleteFileFromUserAndRootHomeAsOwner
+                parameters:
+                  file: .local/share/wget/.wget-hsts
       -
         category: Clear third-party application data
         docs: |-
@@ -358,18 +380,26 @@ actions:
             docs: |-
               Steam is a video game digital distribution service and storefront by Valve [1].
 
-              Clearing Steam cache is safe without any side effects. This may resolve issues with Steam and help you save
+              Steam downloads most of the cached data again. Clearing the cache may resolve issues with Steam and help you save
               space and increase privacy, but may lead to a single-time application performance decrease due to cache renewal.
+
+              > **Caution:** The `appcache` folder can also hold local achievement data (in `appcache/stats` [2]). If you
+              > played offline, go online in Steam and then close it before you run this script, so that Steam can upload
+              > your achievements first [3]. We do not know whether progress that was not uploaded survives.
 
               See also: [Steam Homepage](https://web.archive.org/web/20221029212925/https://store.steampowered.com/)
 
               [1]: https://web.archive.org/web/20221029135718/https://en.wikipedia.org/wiki/Steam_%28service%29 "Steam | Wikipedia | wikipedia.org"
+              [2]: https://github.com/gibbed/SteamAchievementManager/blob/master/SAM.Game/Manager.cs "SteamAchievementManager/SAM.Game/Manager.cs at master · gibbed/SteamAchievementManager | github.com"
+              [3]: https://partner.steamgames.com/doc/features/achievements "Stats and Achievements (Steamworks Documentation) | partner.steamgames.com"
             call:
               function: RunAsTargetUser
               parameters:
                 code: |-
                   # Global installation
                   run_as_target_user rm -rfv -- ~/.local/share/Steam/appcache/*
+                  # Debian and Ubuntu package (steam-installer)
+                  run_as_target_user rm -rfv -- ~/.steam/debian-installation/appcache/*
                   # Snap
                   run_as_target_user rm -rfv -- ~/snap/steam/common/.cache/*
                   run_as_target_user rm -rfv -- ~/snap/steam/common/.local/share/Steam/appcache/*
@@ -412,18 +442,24 @@ actions:
                 docs: |-
                   Wine has two different caches:
 
-                  1. Temporary Windows files. Wine saves temporary Windows files at `<wine folder>/drive_c/windows/temp/` [1] [2].
+                  1. Temporary Windows files. Wine saves them at `<wine folder>/drive_c/windows/temp/` for the system [1] [2], and
+                     at `<wine folder>/drive_c/users/<user>/AppData/Local/Temp/` for the programs you run [4].
                   2. Temporary Wine application cache [3] that is not connected to inner Windows files.
+
+                  Close Windows programs that run in Wine before you run this script.
 
                   [1]: https://web.archive.org/web/20180328090608/http://www.zdnet.com/article/keeping-temp-folders-clean/ "Keeping temp folders clean | ZDNet | zdnet.com"
                   [2]: https://web.archive.org/web/20221029135944/https://ubuntuforums.org/showthread.php?t=1006132 "Why does Wine have its own temp folders? | UbuntuForums | ubuntuforums.org"
                   [3]: https://web.archive.org/web/20221029135955/https://wiki.debian.org/Wine#Mono_and_Gecko "Wine - Debian Wiki | wiki.debian.org"
+                  [4]: https://github.com/wine-mirror/wine/blob/master/dlls/shell32/shellpath.c "wine/dlls/shell32/shellpath.c at master · wine-mirror/wine · GitHub | github.com"
                 call:
                   function: RunAsTargetUser
                   parameters:
                     code: |-
                       # Temporary Windows files for global prefix
                       run_as_target_user rm -rfv -- ~/.wine/drive_c/windows/temp/*
+                      # Temporary files of the programs that the user runs in the global prefix
+                      run_as_target_user rm -rfv -- ~/.wine/drive_c/users/*/AppData/Local/Temp/*
                       # Wine cache:
                       run_as_target_user rm -rfv -- ~/.cache/wine/
               -
@@ -454,6 +490,9 @@ actions:
               It is found inside the user settings directory (`~/.config/libreoffice/4/user`) [2].
               It includes thumbnails generated [3], and a recent document list [4].
 
+              LibreOffice also keeps backup copies of this file in `pack/registrymodifications.pack`, in the same directory [5].
+              This script deletes them too, so LibreOffice can no longer restore your earlier settings from them.
+
               > **Caution:** Deleting this file also resets every LibreOffice setting you changed, not only the usage history.
               > It cannot be undone. Close LibreOffice before you run this script.
 
@@ -463,16 +502,20 @@ actions:
               [2]: https://web.archive.org/web/20221029140313/https://wiki.documentfoundation.org/images/b/b0/LibreOffice_config_extension_writing.pdf "Config specification | LibreOffice documentation | wiki.documentfoundation.org"
               [3]: https://web.archive.org/web/20221029140438/https://askubuntu.com/questions/996397/where-are-libre-office-thumbnails-stored/996528 "Where are Libre Office thumbnails stored? | Ask Ubuntu Forums | askubuntu.com"
               [4]: https://web.archive.org/web/20221029140501/https://forum.openoffice.org/en/forum/viewtopic.php?f=6&t=102020 "Restoring Recent documents list | Apache OpenOffice Community Forum | forum.openoffice.org"
+              [5]: https://github.com/LibreOffice/core/blob/master/comphelper/source/misc/backupfilehelper.cxx "core/comphelper/source/misc/backupfilehelper.cxx at master · LibreOffice/core · GitHub | github.com"
             call:
               function: RunAsTargetUser
               parameters:
                 code: |-
                   # Global installation
                   run_as_target_user rm -f -- ~/.config/libreoffice/4/user/registrymodifications.xcu
+                  run_as_target_user rm -fv -- ~/.config/libreoffice/4/user/pack/registrymodifications.pack
                   # Snap package
                   run_as_target_user rm -fv -- ~/snap/libreoffice/*/.config/libreoffice/4/user/registrymodifications.xcu
+                  run_as_target_user rm -fv -- ~/snap/libreoffice/*/.config/libreoffice/4/user/pack/registrymodifications.pack
                   # Flatpak installation
                   run_as_target_user rm -fv -- ~/.var/app/org.libreoffice.LibreOffice/config/libreoffice/4/user/registrymodifications.xcu
+                  run_as_target_user rm -fv -- ~/.var/app/org.libreoffice.LibreOffice/config/libreoffice/4/user/pack/registrymodifications.pack
           -
             category: Clear Thunderbird data
             docs: |-
@@ -521,12 +564,19 @@ actions:
                 docs: |-
                   The default window layout is saved in the session file (`session.json`) [1].
                   It includes data on what tabs are open [1].
+                  Thunderbird keeps a backup of this file in `session.json.backup` [2]. This script deletes both files.
 
                   [1]: https://web.archive.org/web/20221029140819/https://kb.mozillazine.org/Files_and_folders_in_the_profile_-_Thunderbird "Files and folders in the profile | Thunderbird | kb.mozillazine.org"
+                  [2]: https://github.com/thunderbird/thunderbird-desktop/blob/main/mail/modules/SessionStoreManager.sys.mjs "thunderbird-desktop/mail/modules/SessionStoreManager.sys.mjs at main · thunderbird/thunderbird-desktop · GitHub | github.com"
                 call:
-                  function: DeleteFileFromThunderbirdProfiles
-                  parameters:
-                    file: session.json
+                  -
+                    function: DeleteFileFromThunderbirdProfiles
+                    parameters:
+                      file: session.json
+                  -
+                    function: DeleteFileFromThunderbirdProfiles
+                    parameters:
+                      file: session.json.backup
               -
                 name: Clear Thunderbird passwords
                 docs: |-
@@ -535,12 +585,16 @@ actions:
 
                   `logins-backup.json` is stored to recreate `logins.json` [2].
 
+                  Beta versions keep passwords in the `logins.db` database [3] [4]. This script deletes it too.
+
                   > **Caution:** This cannot be undone and there is no revert. Every password saved in Thunderbird is
                   > destroyed, which includes the passwords for your mail accounts: you will have to enter them again
                   > to send or receive mail.
 
                   [1]: https://web.archive.org/web/20221029140819/https://kb.mozillazine.org/Files_and_folders_in_the_profile_-_Thunderbird "Files and folders in the profile | Thunderbird | kb.mozillazine.org"
                   [2]: https://web.archive.org/web/20221029141151/https://support.mozilla.org/id/questions/1362315#answer-1469311 "Mozilla Support | support.mozilla.org"
+                  [3]: https://github.com/mozilla-firefox/firefox/blob/release/toolkit/components/passwordmgr/storage-rust.sys.mjs "firefox/toolkit/components/passwordmgr/storage-rust.sys.mjs at release · mozilla-firefox/firefox | github.com"
+                  [4]: https://github.com/mozilla-firefox/firefox/blob/release/modules/libpref/init/all.js "firefox/modules/libpref/init/all.js at release · mozilla-firefox/firefox | github.com"
                 call:
                   -
                     function: DeleteFileFromThunderbirdProfiles
@@ -550,6 +604,22 @@ actions:
                     function: DeleteFileFromThunderbirdProfiles
                     parameters:
                       file: logins-backup.json
+                  -
+                    function: DeleteFileFromThunderbirdProfiles
+                    parameters:
+                      file: logins.db
+                  -
+                    function: DeleteFileFromThunderbirdProfiles
+                    parameters:
+                      file: logins.db-wal
+                  -
+                    function: DeleteFileFromThunderbirdProfiles
+                    parameters:
+                      file: logins.db-shm
+                  -
+                    function: DeleteFileFromThunderbirdProfiles
+                    parameters:
+                      file: logins.db-journal
               -
                 name: Clear clicked links history in Thunderbird
                 docs: |-
@@ -642,12 +712,13 @@ actions:
                       Visual Studio Code does not follow platform conventions for cache directories, but stores them in user data
                       directories instead [2].
 
-                      Folders include `Cache`, `CachedData`, `Code Cache`, `GPUCache`, `CachedExtensions`, `CachedExtensionVSIXs` [3] [4].
+                      Folders include `Cache`, `CachedData`, `Code Cache`, `GPUCache`, `CachedExtensions`, `CachedExtensionVSIXs` [3] [4], and `CachedProfilesData` [5].
 
                       [1]: https://web.archive.org/web/20221029142053/https://github.com/microsoft/vscode/issues/132509#issuecomment-914576815 "Provide functionality to delete temporary and cached files that do not affect core functionality · microsoft/vscode | GitHub | github.com"
                       [2]: https://web.archive.org/web/20221029142453/https://github.com/microsoft/vscode/issues/3884 "Revisit VS Code folder structure for app data, settings,extensions · Issue #3884 · microsoft/vscode | GitHub | github.com"
                       [3]: https://web.archive.org/web/20221029142505/https://github.com/microsoft/vscode/issues/126182#issue-919877609 "Cache files not stored under appropriate XDG directory · Issue #126182 · microsoft/vscode | GitHub | github.com"
                       [4]: https://web.archive.org/web/20221029142526/https://stackoverflow.com/questions/46246437/visual-studio-for-mac-cache-location/66295480 "macos - Visual Studio for Mac: Cache Location | Stack Overflow | stackoverflow.com"
+                      [5]: https://github.com/microsoft/vscode/blob/main/src/vs/platform/userDataProfile/common/userDataProfile.ts "vscode/src/vs/platform/userDataProfile/common/userDataProfile.ts at main · microsoft/vscode · GitHub | github.com"
                     call:
                       -
                         function: ClearDirFromVsCodeUserDataDir
@@ -673,6 +744,10 @@ actions:
                         function: ClearDirFromVsCodeUserDataDir
                         parameters:
                           directory: CachedExtensionVSIXs
+                      -
+                        function: ClearDirFromVsCodeUserDataDir
+                        parameters:
+                          directory: CachedProfilesData
                   -
                     name: Clear Visual Studio Code logs
                     docs: |-
@@ -695,26 +770,32 @@ actions:
                   -
                     name: Clear Azure CLI telemetry data
                     docs: |-
-                      The Azure CLI stores telemetry in the `telemetry` directory and `telemetry.txt`, `logs/telemetry.txt` files [1].
+                      The Azure CLI stores telemetry in the `telemetry` directory and `telemetry.txt`, `logs/telemetry.log` files [1].
+                      It also keeps up to five older copies of `logs/telemetry.log` [2], which this script deletes too.
 
                       [1]: https://web.archive.org/web/20221029142939/https://github.com/Azure/azure-cli/blob/29767d75d850ddc1c24cc85bd46d861b61d77a47/src/azure-cli-telemetry/azure/cli/telemetry/const.py "Azure CLI Source Code | GitHub | github.com"
+                      [2]: https://github.com/Azure/azure-cli/blob/dev/src/azure-cli-telemetry/azure/cli/telemetry/components/telemetry_logging.py "Azure CLI Source Code | GitHub | github.com"
                     call:
                       function: RunAsTargetUser
                       parameters:
                         code: |-
                           run_as_target_user rm -rfv -- ~/.azure/telemetry
                           run_as_target_user rm -fv -- ~/.azure/telemetry.txt
-                          run_as_target_user rm -fv -- ~/.azure/logs/telemetry.txt
+                          run_as_target_user rm -fv -- ~/.azure/logs/telemetry.log*
                   -
                     name: Clear Azure CLI logs
                     docs: |-
                       Azure CLI saves logs in the `logs` directory [1].
+                      By default, it also writes one log file per command, with the command name and time, in the `commands` directory [2].
 
                       [1]: https://web.archive.org/web/20221029143112/https://github.com/Azure/azure-cli/blob/87c9c3c5a46de622b38e1ec4d5797bb9a3eb9e6f/src/azure/cli/_logging.py#L23 "Azure CLI Source Code | GitHub | github.com"
+                      [2]: https://github.com/Azure/azure-cli/blob/dev/src/azure-cli-core/azure/cli/core/azlogging.py "Azure CLI Source Code | GitHub | github.com"
                     call:
                       function: RunAsTargetUser
                       parameters:
-                        code: run_as_target_user rm -rfv -- ~/.azure/logs
+                        code: |-
+                          run_as_target_user rm -rfv -- ~/.azure/logs
+                          run_as_target_user rm -rfv -- ~/.azure/commands
                   -
                     name: Clear Azure CLI cache
                     docs: |-
@@ -726,9 +807,10 @@ actions:
                       function: RunAsTargetUser
                       parameters:
                         # As root, `az` writes root-owned files to `~/.azure`, which the user's own `az`
-                        # then cannot update. `sudo` resets `PATH`, so `az` runs by the path found here.
+                        # then cannot update. `sudo` resets `PATH`, so `az` runs by the path found here. The install
+                        # script of Microsoft puts `az` in `~/bin`, which this `PATH` does not include.
                         code: |-
-                          if ! azure_cli="$(command -v az)"; then
+                          if ! azure_cli="$(PATH="$PATH:$HOME/bin:$HOME/.local/bin"; command -v az)"; then
                             echo 'Skipping because "az" is not found.'
                           else
                             run_as_target_user "$azure_cli" cache purge
@@ -759,13 +841,13 @@ actions:
                       parameters:
                         # Runs as the user for the same reason as "Clear Azure CLI cache".
                         code: |-
-                          if ! azure_cli="$(command -v az)"; then
+                          if ! azure_cli="$(PATH="$PATH:$HOME/bin:$HOME/.local/bin"; command -v az)"; then
                             echo 'Skipping because "az" is not found.'
                           else
                             run_as_target_user "$azure_cli" logout &> /dev/null
                             run_as_target_user "$azure_cli" account clear
-                            run_as_target_user rm -fv -- "$HOME/.azure/accessTokens.json"
                           fi
+                          run_as_target_user rm -fv -- "$HOME/.azure/accessTokens.json"
       -
         category: Clear browser history
         docs: |-
@@ -889,28 +971,42 @@ actions:
                 docs: |-
                   Firefox stores crash reports in `~/.mozilla/firefox/Crash Reports/` to submit them later [1].
                   They are also seen to be stored in the profile directory [2].
+                  Memory dumps can stay in the `minidumps` folder of the profile, for example when crash reporting is turned
+                  off with an environment variable [3].
 
                   You can run `about:crashes` in the address bar to see crash reports and their submission dates [1].
 
+                  This script keeps `crashreporter_settings.json`, which stores your choice to send crash reports or not [3] [4].
+
                   [1]: https://web.archive.org/web/20221029145258/https://support.mozilla.org/en-US/kb/mozillacrashreporter "Mozilla Crash Reporter | Firefox Help | support.mozilla.org"
                   [2]: https://web.archive.org/web/20221029145312/https://bugzilla.mozilla.org/show_bug.cgi?id=1653852#c16 "1653852 - Flatpak sandbox breaks crash reporting | Bugzilla | mozilla.org"
+                  [3]: https://github.com/mozilla-firefox/firefox/blob/release/toolkit/crashreporter/nsExceptionHandler.cpp "firefox/toolkit/crashreporter/nsExceptionHandler.cpp at release · mozilla-firefox/firefox · GitHub | github.com"
+                  [4]: https://github.com/mozilla-firefox/firefox/blob/release/toolkit/crashreporter/client/app/src/settings.rs "firefox/toolkit/crashreporter/client/app/src/settings.rs at release · mozilla-firefox/firefox · GitHub | github.com"
                 call:
                   -
                     function: RunAsTargetUser
                     parameters:
                       code: |-
-                        # Global installation
-                        run_as_target_user rm -rfv -- ~/.mozilla/firefox/Crash\ Reports/*
-                        # Global installation, Firefox 147 and later on a new installation (XDG Base Directory location)
-                        run_as_target_user rm -rfv -- ~/.config/mozilla/firefox/Crash\ Reports/*
-                        # Flatpak installation
-                        run_as_target_user rm -rfv -- ~/.var/app/org.mozilla.firefox/.mozilla/firefox/Crash\ Reports/*
-                        # Flatpak installation, Firefox 147 and later on a new installation
-                        run_as_target_user rm -rfv -- ~/.var/app/org.mozilla.firefox/config/mozilla/firefox/Crash\ Reports/*
-                        # Snap installation
-                        run_as_target_user rm -rfv -- ~/snap/firefox/common/.mozilla/firefox/Crash\ Reports/*
-                        # Snap installation, if its package does not keep the old location
-                        run_as_target_user rm -rfv -- ~/snap/firefox/*/.config/mozilla/firefox/Crash\ Reports/*
+                        firefox_crash_directories=(
+                          # Global installation
+                          ~/.mozilla/firefox/Crash\ Reports
+                          # Global installation, Firefox 147 and later on a new installation (XDG Base Directory location)
+                          ~/.config/mozilla/firefox/Crash\ Reports
+                          # Flatpak installation
+                          ~/.var/app/org.mozilla.firefox/.mozilla/firefox/Crash\ Reports
+                          # Flatpak installation, Firefox 147 and later on a new installation
+                          ~/.var/app/org.mozilla.firefox/config/mozilla/firefox/Crash\ Reports
+                          # Snap installation
+                          ~/snap/firefox/common/.mozilla/firefox/Crash\ Reports
+                          # Snap installation, if its package does not keep the old location
+                          ~/snap/firefox/*/.config/mozilla/firefox/Crash\ Reports
+                        )
+                        for firefox_crash_directory in "${firefox_crash_directories[@]}"; do
+                          if [ -d "$firefox_crash_directory" ]; then
+                            # crashreporter_settings.json holds the choice to send crash reports or not. The default is to send them.
+                            run_as_target_user find -H "$firefox_crash_directory" -mindepth 1 -maxdepth 1 ! -name crashreporter_settings.json -exec rm -rfv -- {} +
+                          fi
+                        done
                   -
                     function: DeleteFilesFromFirefoxProfiles
                     parameters:
@@ -919,6 +1015,10 @@ actions:
                     function: DeleteFilesFromFirefoxProfiles
                     parameters:
                       pathGlob: crashes/events/*
+                  -
+                    function: DeleteFilesFromFirefoxProfiles
+                    parameters:
+                      pathGlob: minidumps/*
               -
                 name: Clear Firefox cookies
                 docs: |-
@@ -967,7 +1067,8 @@ actions:
 
                   **Downloads**: Stored in the 'places.sqlite' database, within the 'moz_annos' table [5]. The entries in `moz_annos` are linked to `moz_places` that store the actual history entry
                   (`moz_places.id = moz_annos.place_id`) [6]. Associated URL information is stored within the 'moz_places' table [5]. Downloads have been historically stored in `downloads.rdf` for Firefox 2.x
-                  and below [7], and `downloads.sqlite` later on [7].
+                  and below [7], and `downloads.sqlite` later on [7]. Current versions keep unfinished, paused and blocked downloads in `downloads.json` [13]. This script deletes this file too,
+                  so you cannot resume those downloads.
 
                   **Favicons**: Older Firefox versions stored favicons in `places.sqlite` within the `moz_favicons` table [5], while newer versions use `favicons.sqlite` and the `moz_icons` table [5].
 
@@ -995,6 +1096,7 @@ actions:
                   [10]: https://web.archive.org/web/20231023123349/https://searchfox.org/mozilla-central/source/toolkit/components/places/PlacesBackups.sys.mjs "PlacesBackups.sys.mjs - mozsearch | searchfox.org"
                   [11]: https://web.archive.org/web/20250711143321/https://searchfox.org/mozilla-central/source/browser/components/places/PlacesBrowserStartup.sys.mjs "PlacesBrowserStartup.sys.mjs - mozsearch | searchfox.org"
                   [12]: https://web.archive.org/web/20261209112326/https://support.mozilla.org/en-US/kb/firefox-backup "Restore your Firefox browsing data with a backup file | Firefox Help | support.mozilla.org"
+                  [13]: https://github.com/mozilla-firefox/firefox/blob/release/toolkit/components/downloads/DownloadIntegration.sys.mjs "firefox/toolkit/components/downloads/DownloadIntegration.sys.mjs at release · mozilla-firefox/firefox · GitHub | github.com"
                 call:
                   -
                     function: DeleteFilesFromFirefoxProfiles
@@ -1004,6 +1106,10 @@ actions:
                     function: DeleteFilesFromFirefoxProfiles
                     parameters:
                       pathGlob: downloads.sqlite
+                  -
+                    function: DeleteFilesFromFirefoxProfiles
+                    parameters:
+                      pathGlob: downloads.json
                   -
                     function: DeleteFilesFromFirefoxProfiles
                     parameters:
@@ -1040,12 +1146,17 @@ actions:
 
                   Back-ups are stored in the `logins-backup.json` file [2].
 
+                  Firefox Beta, Developer Edition and Nightly keep passwords in the `logins.db` database [3] [4]. This script
+                  deletes it too.
+
                   > **Caution:** This cannot be undone and there is no revert. Every password saved in Firefox is
                   > destroyed, including any that exist nowhere else. Export your logins or confirm they are in a
                   > password manager before running this.
 
                   [1]: https://web.archive.org/web/20221029145535/https://www.foxtonforensics.com/browser-history-examiner/firefox-history-location "Mozilla Firefox History Location | Firefox History Viewer | foxtonforensics.com"
                   [2]: https://web.archive.org/web/20221029145757/https://bugzilla.mozilla.org/show_bug.cgi?id=1593467 "1593467 - Automatically restore from logins-backup.json when logins.json is missing or corrupt | Bugzilla | mozilla.org | bugzilla.mozilla.org"
+                  [3]: https://github.com/mozilla-firefox/firefox/blob/release/toolkit/components/passwordmgr/storage-rust.sys.mjs "firefox/toolkit/components/passwordmgr/storage-rust.sys.mjs at release · mozilla-firefox/firefox | github.com"
+                  [4]: https://github.com/mozilla-firefox/firefox/blob/release/modules/libpref/init/all.js "firefox/modules/libpref/init/all.js at release · mozilla-firefox/firefox | github.com"
                 call:
                   -
                     function: DeleteFilesFromFirefoxProfiles
@@ -1059,6 +1170,22 @@ actions:
                     function: DeleteFilesFromFirefoxProfiles
                     parameters:
                       pathGlob: signons.sqlite
+                  -
+                    function: DeleteFilesFromFirefoxProfiles
+                    parameters:
+                      pathGlob: logins.db
+                  -
+                    function: DeleteFilesFromFirefoxProfiles
+                    parameters:
+                      pathGlob: logins.db-wal
+                  -
+                    function: DeleteFilesFromFirefoxProfiles
+                    parameters:
+                      pathGlob: logins.db-shm
+                  -
+                    function: DeleteFilesFromFirefoxProfiles
+                    parameters:
+                      pathGlob: logins.db-journal
               -
                 name: Clear Firefox autocomplete history
                 docs: |-
@@ -1319,8 +1446,9 @@ actions:
               `Brave-Browser-Nightly` next to it for the other channels [1] [2]. Brave Origin uses `Brave-Origin`,
               `Brave-Origin-Beta` and `Brave-Origin-Nightly` in the same place. Inside it, it uses one subfolder per
               profile, as Chromium does: `Default`, `Profile 1`, `Profile 2` and so on [3]. The Flathub package uses
-              `~/.var/app/com.brave.Browser/config/BraveSoftware/Brave-Browser` [4] [5]. These scripts clean every
-              profile in these folders. Files are deleted as your user.
+              `~/.var/app/com.brave.Browser/config/BraveSoftware/Brave-Browser` [4] [5]. The Snap package uses
+              `~/snap/brave/<revision>/.config/BraveSoftware/Brave-Browser`, one folder for each revision that Snap
+              keeps [6]. These scripts clean every profile in these folders. Files are deleted as your user.
 
               > **Caution:** Close Brave before you run these scripts. A running browser keeps these files open and can
               > write their contents back.
@@ -1330,6 +1458,7 @@ actions:
               [3]: https://web.archive.org/web/20261109170443/https://chromium.googlesource.com/chromium/src/+/main/chrome/common/chrome_constants.h "chrome/common/chrome_constants.h - chromium/src - Git at Google | chromium.googlesource.com"
               [4]: https://web.archive.org/web/20261024162023/https://docs.flatpak.org/en/latest/conventions.html "Requirements & Conventions - Flatpak documentation | docs.flatpak.org"
               [5]: https://github.com/flathub/com.brave.Browser/blob/master/cobalt.ini "com.brave.Browser/cobalt.ini at master · flathub/com.brave.Browser · GitHub | github.com"
+              [6]: https://github.com/brave/brave-browser/issues/53936 "Snap update resets brave · Issue #53936 · brave/brave-browser · GitHub | github.com"
             children:
               -
                 name: Clear Brave cache
@@ -1341,13 +1470,16 @@ actions:
                   is in the same place under `~/.cache` [1]. This gives `~/.cache/BraveSoftware/Brave-Browser` (with
                   `-Beta` and `-Nightly` for the other channels, and `Brave-Origin` for Brave Origin), and
                   `~/.var/app/com.brave.Browser/cache/BraveSoftware/Brave-Browser` for the Flathub package, because
-                  Flatpak moves the cache folder into the application's own folder [2].
+                  Flatpak moves the cache folder into the application's own folder [2]. The Snap package uses
+                  `~/snap/brave/common/.cache/BraveSoftware/Brave-Browser`, because the desktop support for Snap packages
+                  moves the cache folder too [3].
 
                   This script deletes everything inside these folders. Websites load more slowly the first time you visit
                   them again.
 
                   [1]: https://web.archive.org/web/20260922150720/https://chromium.googlesource.com/chromium/src/+/main/docs/user_data_dir.md "Chromium Docs - User Data Directory | chromium.googlesource.com"
                   [2]: https://web.archive.org/web/20261024162023/https://docs.flatpak.org/en/latest/conventions.html "Requirements & Conventions - Flatpak documentation | docs.flatpak.org"
+                  [3]: https://github.com/canonical/snapcraft-desktop-integration/blob/main/common/desktop-exports "snapcraft-desktop-integration/common/desktop-exports at main · canonical/snapcraft-desktop-integration · GitHub | github.com"
                 call:
                   function: ClearUserDirectoryContents
                   parameters:
@@ -1359,6 +1491,7 @@ actions:
                       "$HOME/.cache/BraveSoftware/Brave-Origin-Beta"
                       "$HOME/.cache/BraveSoftware/Brave-Origin-Nightly"
                       "$HOME/.var/app/com.brave.Browser/cache/BraveSoftware/Brave-Browser"
+                      "$HOME/snap/brave/common/.cache/BraveSoftware/Brave-Browser"
               -
                 name: Clear Brave browsing history
                 docs: |-
@@ -1506,14 +1639,17 @@ actions:
           -
             name: Clear KDE-tracked recently used items list
             docs: |-
-              `.desktop` files are used by KDE to store recent documents and are exposed through an API [1].
+              KDE Frameworks 5 and older store recent documents as `.desktop` files and expose them through an API [1].
+              KDE Frameworks 6, which Plasma 6 uses, stores them only in `~/.local/share/recently-used.xbel` [2].
+              GTK applications use the same file, so this script clears their recent files list too.
 
-              They are not only specific to the desktop environment, but also used by applications.
+              Recent documents are not only specific to the desktop environment, but also used by applications.
               Likewise, they are used by the KDE implementation of QT components, such as [QFileDialog](https://web.archive.org/web/20221029221146/https://doc.qt.io/qt-5/qfiledialog.html)
               ([KFileWidget](https://web.archive.org/web/20221029221152/https://api.kde.org/frameworks/kio/html/classKFileWidget.html)) [1].
               Furthermore, they are used by other [KDE apps](https://web.archive.org/web/20221029221245/https://apps.kde.org/) and can even be used by GTK applications [1].
 
               [1]: https://web.archive.org/web/20221029151634/https://api.kde.org/frameworks/kio/html/classKRecentDocument.html "KIO - KRecentDocument Class Reference | api.kde.org"
+              [2]: https://invent.kde.org/frameworks/kio/-/raw/v6.0.0/src/core/krecentdocument.cpp "krecentdocument.cpp (tag v6.0.0) | invent.kde.org"
             call:
               function: RunAsTargetUser
               parameters:
@@ -1522,10 +1658,13 @@ actions:
                   run_as_target_user rm -rfv -- ~/.local/share/RecentDocuments/*.desktop
                   run_as_target_user rm -rfv -- ~/.kde/share/apps/RecentDocuments/*.desktop
                   run_as_target_user rm -rfv -- ~/.kde4/share/apps/RecentDocuments/*.desktop
+                  run_as_target_user rm -fv -- ~/.local/share/recently-used.xbel
                   # From snap packages
                   run_as_target_user rm -rfv -- ~/snap/*/*/.local/share/RecentDocuments/*.desktop
+                  run_as_target_user rm -fv -- ~/snap/*/*/.local/share/recently-used.xbel
                   # From Flatpak packages
                   run_as_target_user rm -rfv -- ~/.var/app/*/data/RecentDocuments/*.desktop
+                  run_as_target_user rm -fv -- ~/.var/app/*/data/recently-used.xbel
           -
             name: Clear KDE activity history
             docs: |-
@@ -1537,6 +1676,9 @@ actions:
               `database`, `database-wal` and `database-shm` [3]. This script deletes these files as your user. The
               database also holds the links that applications create between items and activities [4], which are
               deleted too.
+
+              The activity manager can also keep copies of these files in the `test-backup` and `working-backup` folders
+              there [3]. This script deletes these copies too.
 
               Use *Disable KDE activity tracking* to stop new entries from being recorded.
 
@@ -1556,13 +1698,15 @@ actions:
                   if [ ! -d "$kde_activity_directory" ]; then
                     echo "Skipping, \"$kde_activity_directory\" does not exist."
                   else
-                    for kde_activity_file in database database-wal database-shm; do
-                      kde_activity_path="$kde_activity_directory/$kde_activity_file"
-                      if [ -e "$kde_activity_path" ] || [ -L "$kde_activity_path" ]; then
-                        if ! run_as_target_user rm -fv -- "$kde_activity_path"; then
-                          >&2 echo "Failed to delete \"$kde_activity_path\"."
+                    for kde_activity_folder in "$kde_activity_directory" "$kde_activity_directory/test-backup" "$kde_activity_directory/working-backup"; do
+                      for kde_activity_file in database database-wal database-shm; do
+                        kde_activity_path="$kde_activity_folder/$kde_activity_file"
+                        if [ -e "$kde_activity_path" ] || [ -L "$kde_activity_path" ]; then
+                          if ! run_as_target_user rm -fv -- "$kde_activity_path"; then
+                            >&2 echo "Failed to delete \"$kde_activity_path\"."
+                          fi
                         fi
-                      fi
+                      done
                     done
                   fi
       -
@@ -1664,12 +1808,13 @@ actions:
               -
                 name: Remove old Snap packages
                 docs: |-
-                  This script removes all disabled Snap packages.
+                  This script removes old revisions of enabled Snap packages. Snaps that you turned off are kept.
 
                   Old and unused snaps get "disabled" by Snap. This is due to the snapd that keeps
                   multiple revisions of the same package [1].
                   Disabled state means that the binaries and services of the snap will no longer be available [2].
-                  But all the data is still available, and the snap can easily be enabled again [2].
+
+                  You cannot use `snap revert` to return to a removed revision.
 
                   [1]: https://web.archive.org/web/20221029153110/https://forum.snapcraft.io/t/configure-number-of-old-revisions-to-keep/2337/7 "Configure number of old revisions to keep - snapd | forum.snapcraft.io"
                   [2]: https://web.archive.org/web/20221029153125/https://www.mankier.com/8/snap#Commands-disable "snap man page - snapd - System Administration | ManKier | www.mankier.com"
@@ -1679,9 +1824,15 @@ actions:
                     command: snap
                     code: |-
                       # `snap` translates "disabled". It reads the language from LC_MESSAGES and LANG, and ignores LC_ALL.
+                      # Every revision of a snap that the user turned off is "disabled". Removing the last one uninstalls the snap.
+                      enabled_snaps=" $(LC_MESSAGES=C LANG=C snap list --all | awk 'NR > 1 && $NF !~ /disabled/ { print $1 }' | tr '\n' ' ') "
                       LC_MESSAGES=C LANG=C snap list --all | while read name version rev tracking publisher notes; do
                         if [[ $notes = *disabled* ]]; then
-                          sudo snap remove "$name" --revision="$rev";
+                          if [[ $enabled_snaps = *" $name "* ]]; then
+                            sudo snap remove "$name" --revision="$rev";
+                          else
+                            echo "Skipping \"$name\" (revision $rev), because this snap is turned off."
+                          fi
                         fi
                       done
           -
@@ -1780,9 +1931,19 @@ actions:
                   An `apt-get update` will repopulate the necessary information and recreate the list file [2].
                   The list files should be recreated as they get lost over time [2].
 
+                  This script keeps the `InRelease`, `Release` and `Release.gpg` files, as `apt-get distclean` does,
+                  because APT uses them to prevent attacks [3].
+
                   [1]: https://web.archive.org/web/20221029153731/https://www.debian.org/doc/manuals/debian-handbook/sect.apt-cache.en.html "6.3. The apt-cache Command | Debian Handbook | www.debian.org"
                   [2]: https://web.archive.org/web/20221029154335/https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=775163 "#775163 - apt pigs out in /var, particularly with multi-arch - Debian Bug report logs | bugs.debian.org"
-                code: sudo rm -rfv /var/lib/apt/lists/*
+                  [3]: https://manpages.debian.org/testing/apt/apt-get.8.en.html "apt-get(8) - apt - Debian testing - Debian Manpages | manpages.debian.org"
+                code: |-
+                  if [ ! -d /var/lib/apt/lists ]; then
+                    echo 'Skipping, "/var/lib/apt/lists" does not exist.'
+                  else
+                    # "*Release" also matches "InRelease".
+                    sudo find /var/lib/apt/lists/ -type f ! -name '*Release' ! -name '*Release.gpg' ! -name lock -print -delete
+                  fi
               -
                 name: Clear orphaned APT package dependencies
                 docs: |-
@@ -1856,10 +2017,11 @@ actions:
           -
             name: Clear Snap application cache
             docs: |-
-              Application caches are isolated per application and stored in the `~/snaps/APP-NAME/VERSION/.cache`
-              folders for Snap applications [1].
+              Application caches are isolated per application and stored in the `~/snap/APP-NAME/common/.cache` [2] and
+              `~/snap/APP-NAME/REVISION/.cache` folders for Snap applications [1].
 
               [1]: https://web.archive.org/web/20221029154850/https://bugs.launchpad.net/snappy/+bug/1744584 "Bug #1744584 “Exclude Snap .cache from Dejadup backups” : Bugs : Snappy | bugs.launchpad.net/snappy"
+              [2]: https://github.com/canonical/snapcraft-desktop-integration/blob/main/common/desktop-exports "snapcraft-desktop-integration/common/desktop-exports at main · canonical/snapcraft-desktop-integration · GitHub | github.com"
             call:
               function: RunAsTargetUser
               parameters:
@@ -1972,19 +2134,17 @@ actions:
         children:
           -
             name: Disable GNOME software usage statistics
-            recommend: standard
+            # No recommendation: no current program is known to read this setting, so it has no proven effect.
             docs: |-
-              This script stops GNOME from collecting and sending statistics about which software you use.
+              This script turns off the GNOME setting for sending statistics about the applications you install and remove to
+              the vendor [1].
 
-              When enabled, GNOME Software submits a report of installed and used applications to a central
-              server [1]. The data is used to produce popularity information for the software catalogue [1].
+              GNOME ships this setting turned off [1]. It is on only if you, or your distribution's first-run setup, turned it on.
 
-              GNOME ships this setting turned off [2]. It is on only if you, or your distribution's first-run setup, turned it on.
+              Current versions of GNOME Software do not read this setting, and no other current program is known to read it.
+              This script is only a precaution, for example for older versions.
 
-              If it is on and you do not run this script, your application usage continues to be reported.
-
-              [1]: https://web.archive.org/web/20240523104715/https://gitlab.gnome.org/GNOME/gnome-software/-/blob/main/data/org.gnome.software.gschema.xml "org.gnome.software.gschema.xml | GNOME GitLab | gitlab.gnome.org"
-              [2]: https://web.archive.org/web/20240523105320/https://gitlab.gnome.org/GNOME/gsettings-desktop-schemas/-/blob/master/schemas/org.gnome.desktop.privacy.gschema.xml.in "org.gnome.desktop.privacy.gschema.xml.in | GNOME GitLab | gitlab.gnome.org"
+              [1]: https://web.archive.org/web/20240523105320/https://gitlab.gnome.org/GNOME/gsettings-desktop-schemas/-/blob/master/schemas/org.gnome.desktop.privacy.gschema.xml.in "org.gnome.desktop.privacy.gschema.xml.in | GNOME GitLab | gitlab.gnome.org"
             call:
               function: SetGnomeSetting
               parameters:
@@ -1998,19 +2158,49 @@ actions:
               This script stops GNOME from automatically sending technical problem reports.
 
               When enabled, crashes and other technical problems are submitted to the distribution vendor,
-              along with information about your system and the program that failed [1]. Crash reports can
-              contain memory contents, file paths and command-line arguments.
+              along with information about your system and the program that failed [1].
+
+              ABRT, the crash reporter that uses this setting on Fedora, sends short reports by default. They contain a
+              stack trace, the path of the program and package versions, but no contents of variables [2].
 
               GNOME ships this setting turned off [1]. It is on only if you, or your distribution's first-run setup, turned it on.
 
               If it is on and you do not run this script, technical problem reports continue to be submitted automatically.
 
               [1]: https://web.archive.org/web/20240523105320/https://gitlab.gnome.org/GNOME/gsettings-desktop-schemas/-/blob/master/schemas/org.gnome.desktop.privacy.gschema.xml.in "org.gnome.desktop.privacy.gschema.xml.in | GNOME GitLab | gitlab.gnome.org"
+              [2]: https://abrt.readthedocs.io/en/latest/ureport.html "μReport | ABRT documentation | abrt.readthedocs.io"
             call:
               function: SetGnomeSetting
               parameters:
                 schema: org.gnome.desktop.privacy
                 key: report-technical-problems
+                value: 'false'
+          -
+            name: Disable GNOME donation reminders
+            recommend: strict # You no longer see requests to support GNOME
+            docs: |-
+              This script stops GNOME from showing notifications that ask you for a donation.
+
+              GNOME 49 and later have this setting, and it is enabled by default [1] [3]. Your distribution may already turn it off.
+
+              Since version 51.1 of its settings service, GNOME also downloads the current campaign from
+              `donate.gnome.org` one hour after you sign in, and then once a day [2]. The *Donate* button in the
+              notification adds the name and version of your distribution to the link that it opens [2], for analytics [3].
+
+              GNOME reads this setting when you sign in [2], so sign out and in again after you run this script.
+
+              If you do not run this script, GNOME can continue to show these reminders.
+
+              > **Consideration:** GNOME no longer asks you to support the project. You can still donate on its website.
+
+              [1]: https://raw.githubusercontent.com/GNOME/gnome-settings-daemon/51.0/data/org.gnome.settings-daemon.plugins.housekeeping.gschema.xml.in "org.gnome.settings-daemon.plugins.housekeeping.gschema.xml.in (tag 51.0) | GNOME/gnome-settings-daemon | raw.githubusercontent.com"
+              [2]: https://raw.githubusercontent.com/GNOME/gnome-settings-daemon/51.1/plugins/housekeeping/gsd-donation-reminder.c "gsd-donation-reminder.c (tag 51.1) | GNOME/gnome-settings-daemon | raw.githubusercontent.com"
+              [3]: https://raw.githubusercontent.com/GNOME/gnome-settings-daemon/51.1/NEWS "NEWS (tag 51.1) | GNOME/gnome-settings-daemon | raw.githubusercontent.com"
+            call:
+              function: SetGnomeSetting
+              parameters:
+                schema: org.gnome.settings-daemon.plugins.housekeeping
+                key: donation-reminder-enabled
                 value: 'false'
           -
             name: Disable GNOME location services (breaks automatic time zone)
@@ -2046,7 +2236,7 @@ actions:
                 value: 'false'
           -
             name: Disable GNOME recent files history
-            recommend: strict # Removes the "Recent" file list, which some users rely on
+            # No recommendation: it can delete the existing "Recent" file list, and reverting does not bring that back.
             docs: |-
               This script stops GNOME from recording the files you have recently opened.
 
@@ -2054,13 +2244,17 @@ actions:
               application and in the file chooser of many programs [1]. The list reveals which documents you
               opened and when.
 
-              This setting is enabled by default [1]. Use it together with *Clear recently used files list* to
-              also remove the entries that were already recorded.
+              This setting is enabled by default [1].
 
-              > **Consideration:** After running this script, the "Recent" list stays empty and applications can
-              > no longer offer your recently opened documents.
+              > **Caution:** After running this script, the "Recent" list stays empty and applications can
+              > no longer offer your recently opened documents. Running GTK applications can also empty the existing
+              > list when this is turned off [2]. Reverting turns recording on again, but does not bring back the old
+              > entries.
+
+              To be sure that the old entries are gone, also run the scripts in *Clear recently used files list*.
 
               [1]: https://web.archive.org/web/20240523105320/https://gitlab.gnome.org/GNOME/gsettings-desktop-schemas/-/blob/master/schemas/org.gnome.desktop.privacy.gschema.xml.in "org.gnome.desktop.privacy.gschema.xml.in | GNOME GitLab | gitlab.gnome.org"
+              [2]: https://gitlab.gnome.org/GNOME/gtk/-/blob/main/gtk/gtkrecentmanager.c "gtkrecentmanager.c | GNOME GitLab | gitlab.gnome.org"
             call:
               function: SetGnomeSetting
               parameters:
@@ -2078,10 +2272,12 @@ actions:
 
               This setting is enabled by default [1].
 
-              > **Consideration:** After running this script, application search results are no longer ordered by
-              > how often you use them.
+              > **Consideration:** After running this script, the order of application search results no longer adapts
+              > to your use. The usage recorded so far stays in `~/.local/share/gnome-shell/application_state` and still
+              > affects the order [2].
 
               [1]: https://web.archive.org/web/20240523105320/https://gitlab.gnome.org/GNOME/gsettings-desktop-schemas/-/blob/master/schemas/org.gnome.desktop.privacy.gschema.xml.in "org.gnome.desktop.privacy.gschema.xml.in | GNOME GitLab | gitlab.gnome.org"
+              [2]: https://gitlab.gnome.org/GNOME/gnome-shell/-/blob/main/src/shell-app-usage.c "shell-app-usage.c | GNOME GitLab | gitlab.gnome.org"
             call:
               function: SetGnomeSetting
               parameters:
@@ -2555,12 +2751,11 @@ actions:
             docs: |-
               Zorin OS pings Zorin OS servers [1].
               It sends pings on an hourly basis [2].
-              It sends a unique ID, the operating system version, the number of user accounts and the city and country the user is in [3].
+              It sends an ID for the installation, the operating system version, the number of user accounts and, if there is one, the OEM partner batch [1].
               It can be disabled by deleting the `zorin-os-census` package [1].
 
-              [1]: https://web.archive.org/web/20221029162136/https://zorin.com/legal/privacy/ "Privacy Policy - Zorin | zorin.com"
+              [1]: https://zorin.com/legal/privacy/ "Privacy Policy - Zorin | zorin.com"
               [2]: https://web.archive.org/web/20221029162148/https://launchpad.net/~zorinos/+archive/ubuntu/stable/+sourcepub/7408190/+listing-archive-extra "Zorin OS source code | launchpad.net"
-              [3]: https://web.archive.org/web/20221029162231/https://launchpadlibrarian.net/425925849/zorin-os-census_1.1~zorinos15_1.2.diff.gz "Zorin OS source code | launchpad.net"
             call:
               function: UninstallAptPackage
               parameters:
@@ -2571,16 +2766,13 @@ actions:
               Census submits a unique ID associated with the installation when pings are sent [1].
               Removing the identifier reduces the risk of your computer being identified.
 
+              If census is still installed, it gets a new ID from the server at its next hourly ping [2]. Use this script
+              together with *Disable Zorin OS census pings*. The deleted ID cannot be restored.
+
               [1]: https://web.archive.org/web/20221029162231/https://launchpadlibrarian.net/425925849/zorin-os-census_1.1~zorinos15_1.2.diff.gz "Zorin OS source code | launchpad.net"
+              [2]: https://launchpad.net/~zorinos/+archive/ubuntu/stable/+sourcefiles/zorin-os-census/1.3+1/zorin-os-census_1.3+1.tar.xz "Zorin OS census 1.3+1 source code | launchpad.net"
+            # No revert: census gets a new ID by itself, and a random one would not restore the deleted one.
             code: sudo rm -fv '/var/lib/zorin-os-census/uuid'
-            revertCode: |-
-              if [ -f /var/lib/zorin-os-census/uuid ]; then
-                echo 'Skipping, uuid already exists.'
-              elif [ ! -d /var/lib/zorin-os-census ]; then
-                echo 'Skipping, Zorin OS census is not installed.'
-              else
-                uuidgen | sudo tee /var/lib/zorin-os-census/uuid > /dev/null
-              fi
       -
         category: Disable Ubuntu telemetry
         docs: |-
@@ -3012,8 +3204,12 @@ actions:
                     name: Disable participation in Apport error messaging system
                     recommend: standard
                     docs: |-
-                      Opting out of Apport prevents it from creating crash files after a crash [1].
-                      It can be disabled by setting `enabled=0` in `/etc/default/apport` [1] [2].
+                      This script sets `enabled=0` in `/etc/default/apport` [1] [2]. This turns off Apport's crash prompts and
+                      its reports for Python and Java programs.
+
+                      On Ubuntu 24.04 and later, the Apport service does not read this setting [4] and still saves crash files of
+                      other programs in `/var/crash`. Use this script together with *Disable Apport service* to stop that.
+
                       This setting comes enabled by default in a clean installation of Ubuntu and
                       some of its derivatives (such as Pop!_OS).
 
@@ -3022,17 +3218,18 @@ actions:
                       [1]: https://web.archive.org/web/20221029163213/https://help.ubuntu.com/community/ReportingBugs?action=recall&rev=321#Reporting_a_crash_when_no_message_shows_up_and_crash_files_not_created "ReportingBugs - Community Help Wiki | help.ubuntu.com"
                       [2]: https://web.archive.org/web/20221029163228/https://bugs.launchpad.net/ubuntu/+source/xorg/+bug/1773087/comments/1 "Comment #1 : Bug #1773087 : Bugs : xorg package : Ubuntu | help.ubuntu.com"
                       [3]: https://web.archive.org/web/20221029163054/https://www.ncsc.gov.uk/files/ubuntu1804_post_install.sh_.txt "ubuntu1804_post_install.sh_.txt | nscs.gov.uk"
+                      [4]: https://github.com/canonical/apport/blob/2.34.0/data/systemd/apport.service "apport/data/systemd/apport.service (tag 2.34.0) · canonical/apport | github.com"
                     code: |-
                       if [ -f /etc/default/apport ]; then
                         sudo sed -i 's/enabled=1/enabled=0/g' /etc/default/apport
-                        echo 'Successfully disabled apport.'
+                        echo 'Set enabled=0 in /etc/default/apport.'
                       else
                         echo 'Skipping, apport is not configured to be enabled.'
                       fi
                     revertCode: |-
                       if [ -f /etc/default/apport ]; then
                         sudo sed -i 's/enabled=0/enabled=1/g' /etc/default/apport
-                        echo 'Successfully enabled apport.'
+                        echo 'Set enabled=1 in /etc/default/apport.'
                       else
                         echo 'Skipping, apport is not configured to be disabled.'
                       fi
@@ -3423,6 +3620,9 @@ actions:
           This script ensures that this file is immutable by changing the file attributes [4], so Python can no
           longer update the file.
 
+          Python 3.14 and later may show the warning "failed to open the history file for writing" in interactive
+          sessions [5]. This is expected while this script is applied.
+
           If the file does not exist yet, the script creates it as an empty file owned by you. Reverting removes
           the immutable attribute, and also deletes the file again if this script created it and it is still
           empty, so Python can create and write its history as before.
@@ -3431,6 +3631,7 @@ actions:
           [2]: https://web.archive.org/web/20221029170303/https://github.com/python/cpython/blob/b2499669ef2e6dc9a2cdb49b4dc498e078167e26/Lib/site.py#L430-L451 "cpython/site.py at b2499669ef2e6dc9a2cdb49b4dc498e078167e26 · python/cpython · Source code that registers it | github.com"
           [3]: https://web.archive.org/web/20221029170501/https://bugs.python.org/issue20886 "Issue 20886: Disabling logging to ~/.python_history is not simple enough | Python tracker | bugs.python.org"
           [4]: https://web.archive.org/web/20221029170511/https://man7.org/linux/man-pages/man1/chattr.1.html "Chattr manpage | chattr - Linux manual page | man7.org"
+          [5]: https://github.com/python/cpython/blob/3.14/Lib/_pyrepl/simple_interact.py "cpython/Lib/_pyrepl/simple_interact.py at 3.14 · python/cpython | github.com"
         # The file is created as the invoking user: as root, `touch` created a root-owned file that stayed
         # root-owned after revert removed the immutable flag, so Python could still never write it.
         # Revert deletes the file only if this script recorded creating it and it is still empty. An empty,
@@ -3529,24 +3730,27 @@ actions:
               `~/.node_repl_history` [1].
 
               The `NODE_REPL_HISTORY` environment variable chooses a different file, and an empty value turns the history off [1] [2].
-              This script adds `NODE_REPL_HISTORY=` with an empty value to `/etc/environment`. `pam_env`, which reads that file,
-              sets a variable written this way to an empty value instead of leaving it out [3] [4].
+              This script adds `NODE_REPL_HISTORY=" "` to `/etc/environment`. Node.js removes the space, so the value counts as
+              empty [1]. The space is needed because on some distributions `pam_env`, which reads that file, skips a variable
+              without a value [3] [4].
 
               If you do not run this script, the Node.js prompt keeps saving what you type.
 
               [1]: https://web.archive.org/web/20261029130002/https://nodejs.org/api/repl.html "REPL | Node.js Documentation | nodejs.org"
               [2]: https://web.archive.org/web/20261024073738/https://nodejs.org/api/cli.html "Command-line API | Node.js Documentation | nodejs.org"
               [3]: https://web.archive.org/web/20260514102659/https://github.com/linux-pam/linux-pam/blob/master/modules/pam_env/pam_env.c "linux-pam/modules/pam_env/pam_env.c at master · linux-pam/linux-pam · GitHub | github.com"
-              [4]: https://web.archive.org/web/20261029041524/https://man7.org/linux/man-pages/man3/pam_putenv.3.html "pam_putenv(3) - Linux manual page | man7.org"
+              [4]: https://github.com/openSUSE/libeconf/blob/v0.8.3/lib/getfilecontents.c "libeconf/lib/getfilecontents.c at v0.8.3 · openSUSE/libeconf | github.com"
             call:
               function: PersistSystemEnvironmentVariable
               parameters:
                 variable: NODE_REPL_HISTORY
+                value: '" "'
           -
             name: Disable MySQL client history
             docs: |-
-              The `mysql` command-line client, and the `mariadb` client of MariaDB, save the statements you run in them to
-              `~/.mysql_history` [1] [2].
+              The `mysql` command-line client saves the statements you run in it to `~/.mysql_history` [1]. The `mariadb`
+              client of MariaDB 11.4 and later saves them to `~/.mariadb_history`, or to `~/.mysql_history` if only that file
+              exists [3]. Older versions use `~/.mysql_history`.
 
               This script sets `MYSQL_HISTFILE` to `/dev/null`, which is how MySQL and MariaDB document turning this history off [1] [2].
 
@@ -3554,6 +3758,7 @@ actions:
 
               [1]: https://web.archive.org/web/20260520200608/https://dev.mysql.com/doc/refman/8.4/en/mysql-logging.html "MySQL :: MySQL 8.4 Reference Manual :: 6.5.1.3 mysql Client Logging | dev.mysql.com"
               [2]: https://web.archive.org/web/20260809080625/https://mariadb.com/docs/server/clients-and-utilities/mariadb-client/mariadb-command-line-client "mariadb Command-Line Client | Server | MariaDB Documentation | mariadb.com"
+              [3]: https://github.com/MariaDB/server/blob/11.8/client/mysql.cc "server/client/mysql.cc at 11.8 · MariaDB/server · GitHub | github.com"
             call:
               function: PersistSystemEnvironmentVariable
               parameters:
@@ -3813,13 +4018,14 @@ actions:
                 for npm dependencies [1]. By default, this feature is enabled [2]. Current versions fetch data only from
                 `https://registry.npmjs.org` [3]. Older versions also fetched data from `https://registry.bower.io` [1].
 
-                This script prevents the automatic fetching of package information.
-
-                You can disable this feature by setting `npm.fetchOnlinePackageInfo` to `false` [2].
+                This script sets `npm.fetchOnlinePackageInfo` to `false` [2]. This stops these lookups only when Visual Studio
+                Code does not find npm, or when you have not marked the folder as trusted. If npm is installed, suggestions and
+                hover information in `package.json` can still contact the npm registry [4].
 
                 [1]: https://web.archive.org/web/20221029172113/https://github.com/microsoft/vscode/blob/21504708043941c1e9e45b7d0892a9a8a03470d7/extensions/npm/package.nls.json#L17 "vscode/package.nls.json at 21504708043941c1e9e45b7d0892a9a8a03470d7 · microsoft/vscode · GitHub | github.com"
                 [2]: https://web.archive.org/web/20221029172220/https://github.com/microsoft/vscode/blob/29e985eca0713c8458ae8349c1742d6fb75719e4/extensions/npm/package.json#L293-L300 "vscode/package.json at 29e985eca0713c8458ae8349c1742d6fb75719e4 · microsoft/vscode · GitHub | github.com"
                 [3]: https://github.com/microsoft/vscode/blob/main/extensions/npm/src/features/jsonContributions.ts "vscode/jsonContributions.ts at main · microsoft/vscode · GitHub | github.com"
+                [4]: https://github.com/microsoft/vscode/blob/main/extensions/npm/src/features/packageJSONContribution.ts "vscode/packageJSONContribution.ts at main · microsoft/vscode · GitHub | github.com"
               call:
                   function: SetVsCodeSetting
                   parameters:
@@ -4166,16 +4372,26 @@ actions:
               Hugging Face libraries, such as `transformers`, `datasets` and `gradio`, collect some data by default to monitor usage,
               debug issues and prioritize features [1].
 
-              This script sets `HF_HUB_DISABLE_TELEMETRY` to `1`, which turns telemetry off for all of them [1].
+              This script sets `HF_HUB_DISABLE_TELEMETRY` to `1`, which turns telemetry off in the libraries that use the telemetry
+              function of `huggingface_hub` [1]. Gradio ignores this variable [2], so the script also sets `GRADIO_ANALYTICS_ENABLED`
+              to `False` [3].
 
               If you do not run this script, these libraries keep sending this data.
 
               [1]: https://web.archive.org/web/20261030023729/https://huggingface.co/docs/huggingface_hub/package_reference/environment_variables "Environment variables · Hugging Face | huggingface.co"
+              [2]: https://github.com/gradio-app/gradio/blob/74208ce014e5b1c08c2e88ebc5d064c4de7a62b0/gradio/analytics.py "gradio/gradio/analytics.py | gradio-app/gradio | GitHub | github.com"
+              [3]: https://www.gradio.app/guides/environment-variables "Environment Variables | Gradio | gradio.app"
             call:
-              function: PersistSystemEnvironmentVariable
-              parameters:
-                variable: HF_HUB_DISABLE_TELEMETRY
-                value: '1'
+              -
+                function: PersistSystemEnvironmentVariable
+                parameters:
+                  variable: HF_HUB_DISABLE_TELEMETRY
+                  value: '1'
+              -
+                function: PersistSystemEnvironmentVariable
+                parameters:
+                  variable: GRADIO_ANALYTICS_ENABLED
+                  value: 'False'
           -
             name: Disable vcpkg telemetry
             recommend: standard
@@ -4281,8 +4497,8 @@ actions:
                       - `0`: All trackers and third-party content are allowed.
 
                       This script sets the value to `5`, which blocks trackers and partitions third-party storage.
-                      This aligns with recommended privacy practices because even if you choose the `4` value, the older First-Party
-                      Isolation (FPI) will still be active [6].
+                      If the older First-Party Isolation (FPI) is on, Firefox treats `5` as `4` [6], so FPI must be off for this
+                      value to work.
 
                       > **Caution:** If you chose to block all third-party cookies (`1`) or all cookies (`2`), this script replaces your
                       > choice with `5`, which is less strict.
@@ -4339,6 +4555,13 @@ actions:
                   By default, Firefox blocks tracking content only in private windows [3]. This script enables the
                   `privacy.trackingprotection.enabled` preference [1][2], which blocks it in all windows.
 
+                  Firefox resets this preference at startup in its Standard mode, so the script also switches Enhanced
+                  Tracking Protection to Custom [5].
+
+                  > **Caution:** If you use the Strict mode of Enhanced Tracking Protection, do not run this script. Strict
+                  > already blocks this content in all windows, and Custom does not get changes that Mozilla later makes to
+                  > Strict [5].
+
                   > **Caution:** Some websites may not load fully. Embedded posts from X and TikTok, and Disqus comments,
                   > can be replaced by a placeholder that you must click to load [4]. To turn the protection off for one
                   > website, use the shield icon in the address bar [1].
@@ -4350,11 +4573,18 @@ actions:
                   [2]: https://web.archive.org/web/20221025195843/https://wiki.mozilla.org/Security/Tracking_protection#Prefs "Enhanced Tracking Protection in Firefox for desktop | Firefox Help | wiki.mozilla.org"
                   [3]: https://searchfox.org/firefox-main/source/modules/libpref/init/StaticPrefList.yaml "StaticPrefList.yaml - mozsearch | searchfox.org"
                   [4]: https://github.com/mozilla-firefox/firefox/blob/main/browser/extensions/webcompat/data/shims.js "firefox/browser/extensions/webcompat/data/shims.js at main · mozilla-firefox/firefox | github.com"
+                  [5]: https://github.com/mozilla-firefox/firefox/blob/release/browser/components/protections/ContentBlockingPrefs.sys.mjs "firefox/browser/components/protections/ContentBlockingPrefs.sys.mjs at release · mozilla-firefox/firefox | github.com"
                 call:
-                  function: AddFirefoxPrefs
-                  parameters:
-                    prefName: privacy.trackingprotection.enabled
-                    jsonValue: 'true'
+                  -
+                    function: AddFirefoxPrefs
+                    parameters:
+                      prefName: privacy.trackingprotection.enabled
+                      jsonValue: 'true'
+                  -
+                    function: AddFirefoxPrefs
+                    parameters:
+                      prefName: browser.contentblocking.category
+                      jsonValue: '"custom"'
               -
                 name: Enable Firefox anti-fingerprinting (may break some websites)
                 # No recommendation: YouTube can stop playing after about a minute with this preference (Mozilla bug
@@ -4528,7 +4758,11 @@ actions:
                       This script sets `toolkit.telemetry.server` to be empty.
                       This preference defines the server to which telemetry pings are sent [1].
 
+                      This covers only the older telemetry system of Firefox. Its newer one, Glean, does not use this preference [2].
+                      Use *Disable collection of technical and interaction data in Firefox* to turn off its data upload.
+
                       [1]: https://web.archive.org/web/20221015102124/https://firefox-source-docs.mozilla.org/toolkit/components/telemetry/internals/preferences.html "Preferences and Defines | Firefox Source Docs documentation | firefox-source-docs.mozilla.org"
+                      [2]: https://github.com/mozilla-firefox/firefox/blob/release/toolkit/components/glean/src/init/mod.rs "firefox/toolkit/components/glean/src/init/mod.rs at release · mozilla-firefox/firefox | github.com"
                     call:
                       function: AddFirefoxPrefs
                       parameters:
@@ -4629,8 +4863,11 @@ actions:
 
               See also: [Captive portal | Wikipedia](https://web.archive.org/web/20221029163002/https://en.wikipedia.org/wiki/Captive_portal).
 
-              This script sets `network.captive-portal-service.enabled` to 'false', thereby disabling automatic
+              This script sets `network.captive-portal-service.enabled` to 'false', thereby disabling these automatic
               connections [1].
+
+              It also sets `network.connectivity-service.enabled` to 'false'. Otherwise Firefox still contacts a Mozilla
+              server over IPv4 and IPv6, and looks up test domains, after it starts and when the network changes [5].
 
               > **Caution:** Firefox will no longer offer to open the sign-in page of a public Wi-Fi network,
               > so you have to navigate to it yourself. This is why the script is not part of any
@@ -4640,11 +4877,18 @@ actions:
               [2]: https://web.archive.org/web/20221025201801/https://bugzilla.mozilla.org/show_bug.cgi?id=1363651 "1363651 - http://detectportal.firefox.com/ is hammering our firewalls | bugzilla.mozilla.org"
               [3]: https://web.archive.org/web/20221025201846/https://bugzilla.mozilla.org/show_bug.cgi?id=1359697#c3 "1359697 - Don't poll for captive portal detection | bugzilla.mozilla.org"
               [4]: https://web.archive.org/web/20221025162743/https://wiki.archlinux.org/title/Firefox/Privacy "Firefox/Privacy - ArchWiki | wiki.archlinux.org"
+              [5]: https://github.com/mozilla-firefox/firefox/blob/release/netwerk/base/NetworkConnectivityService.cpp "firefox/netwerk/base/NetworkConnectivityService.cpp at release · mozilla-firefox/firefox | github.com"
             call:
-              function: AddFirefoxPrefs
-              parameters:
-                prefName: network.captive-portal-service.enabled
-                jsonValue: 'false'
+              -
+                function: AddFirefoxPrefs
+                parameters:
+                  prefName: network.captive-portal-service.enabled
+                  jsonValue: 'false'
+              -
+                function: AddFirefoxPrefs
+                parameters:
+                  prefName: network.connectivity-service.enabled
+                  jsonValue: 'false'
           -
             name: Disable Firefox studies
             recommend: standard
@@ -4784,6 +5028,10 @@ actions:
               > **Consideration:** The address bar no longer shows live results, such as stock prices, sports scores and
               > the status of flights [4]. Firefox may show an offer to turn them on again.
 
+              Weather results are separate. Where they are available, Firefox still contacts Mozilla when you type a
+              weather search, and sends the name of the city if you typed one [5]. *Disable Firefox sponsored address bar
+              suggestions* turns them off.
+
               Suggestions from your bookmarks, history and open tabs stay. What you type can still go to your search
               engine, which *Disable Firefox search suggestions* turns off.
 
@@ -4794,6 +5042,7 @@ actions:
               [2]: https://web.archive.org/web/20261219065343/https://firefox-admin-docs.mozilla.org/reference/policies/firefoxsuggest/ "FirefoxSuggest | Firefox for Enterprise | firefox-admin-docs.mozilla.org"
               [3]: https://github.com/mozilla-firefox/firefox/blob/release/browser/app/profile/firefox.js "firefox/browser/app/profile/firefox.js at release · mozilla-firefox/firefox | github.com"
               [4]: https://github.com/mozilla-firefox/firefox/blob/release/browser/components/urlbar/private/RealtimeSuggestProvider.sys.mjs "firefox/browser/components/urlbar/private/RealtimeSuggestProvider.sys.mjs at release · mozilla-firefox/firefox | github.com"
+              [5]: https://github.com/mozilla-firefox/firefox/blob/release/browser/components/urlbar/private/WeatherSuggestions.sys.mjs "firefox/browser/components/urlbar/private/WeatherSuggestions.sys.mjs at release · mozilla-firefox/firefox | github.com"
             call:
               function: AddFirefoxPrefs
               parameters:
@@ -4831,8 +5080,11 @@ actions:
               sets the preferences below. Restart Firefox to apply them.
 
               - `browser.ai.control.default` to `"blocked"`: the main switch. It sets the default for all AI features [1],
-                so it also covers features added later. It blocks Smart Window, generated widgets and the built-in speech
-                recognition as well [1].
+                so it also covers features added later.
+              - `browser.ai.control.smartWindow`, `browser.ai.control.generatedWidgets` and
+                `browser.ai.control.speechRecognition` to `"blocked"`: Smart Window, generated widgets and the built-in speech
+                recognition [2]. They are set as well because a choice you made earlier in Firefox overrides the main
+                switch [5].
               - `extensions.ml.enabled` to `false`: the AI interface for extensions [2].
               - `browser.ml.linkPreview.enabled` to `false`: summaries of linked pages [3].
               - `browser.tabs.groups.smart.userEnabled` to `false`: suggested tab groups and names [3].
@@ -4853,11 +5105,27 @@ actions:
               [2]: https://github.com/mozilla-firefox/firefox/blob/release/browser/components/preferences/config/aiFeatures.mjs "firefox/browser/components/preferences/config/aiFeatures.mjs at release · mozilla-firefox/firefox | github.com"
               [3]: https://github.com/mozilla-firefox/firefox/blob/release/browser/components/preferences/OnDeviceModelManager.mjs "firefox/browser/components/preferences/OnDeviceModelManager.mjs at release · mozilla-firefox/firefox | github.com"
               [4]: https://github.com/mozilla-firefox/firefox/blob/release/browser/components/genai/GenAI.sys.mjs "firefox/browser/components/genai/GenAI.sys.mjs at release · mozilla-firefox/firefox | github.com"
+              [5]: https://github.com/mozilla-firefox/firefox/blob/release/browser/components/aiwindow/ui/modules/AIWindow.sys.mjs "firefox/browser/components/aiwindow/ui/modules/AIWindow.sys.mjs at release · mozilla-firefox/firefox | github.com"
             call:
               -
                 function: AddFirefoxPrefs
                 parameters:
                   prefName: browser.ai.control.default
+                  jsonValue: '"blocked"'
+              -
+                function: AddFirefoxPrefs
+                parameters:
+                  prefName: browser.ai.control.smartWindow
+                  jsonValue: '"blocked"'
+              -
+                function: AddFirefoxPrefs
+                parameters:
+                  prefName: browser.ai.control.generatedWidgets
+                  jsonValue: '"blocked"'
+              -
+                function: AddFirefoxPrefs
+                parameters:
+                  prefName: browser.ai.control.speechRecognition
                   jsonValue: '"blocked"'
               -
                 function: AddFirefoxPrefs
@@ -4942,8 +5210,8 @@ actions:
               There have been concerns about the potential for Google Safe Browsing to be used for censorship
               in the future, although this has not occurred as of yet [3].
 
-              > **Caution:** Turning these protections off removes Firefox's warnings about phishing sites and
-              > malicious downloads. None of these scripts belong to a recommendation preset; select them only
+              > **Caution:** Turning these protections off removes Firefox's warnings about phishing sites,
+              > malware sites and malicious downloads. None of these scripts belong to a recommendation preset; select them only
               > if you understand and accept the trade-off.
 
               [1]: https://web.archive.org/web/20221026164502/https://wiki.mozilla.org/Security/Safe_Browsing "Security/Safe Browsing - MozillaWiki | wiki.mozilla.org"
@@ -4983,6 +5251,7 @@ actions:
                   This script modifies `browser.safebrowsing.malware.enabled` to a disabled state.
                   This preference dictates whether to enable malware checks [1].
                   Disabling it halts the downloading of malware blacklists and ceases checks on downloads [1].
+                  It also turns off the warning page that Firefox shows for websites known to spread malware [3].
                   It is active by default [1].
 
                   Note that disabling this protection disrupts application reputation checks for downloaded files,
@@ -4990,6 +5259,7 @@ actions:
 
                   [1]: https://web.archive.org/web/20221025211950/https://kb.mozillazine.org/Browser.safebrowsing.malware.enabled "Browser.safebrowsing.malware.enabled - MozillaZine Knowledge Base | kb.mozillazine.org"
                   [2]: https://web.archive.org/web/20221025204436/https://wiki.mozilla.org/Security/Download_Protection "Security/Download Protection - MozillaWiki | wiki.mozilla.org"
+                  [3]: https://github.com/mozilla-firefox/firefox/blob/release/netwerk/url-classifier/UrlClassifierFeaturePhishingProtection.cpp "firefox/netwerk/url-classifier/UrlClassifierFeaturePhishingProtection.cpp at release · mozilla-firefox/firefox | github.com"
                 call:
                   function: AddFirefoxPrefs
                   parameters:
@@ -5053,15 +5323,17 @@ actions:
               This script stops Chrome from running in the background after you close its last window.
 
               In background mode, Chrome keeps running after its windows are closed, so that apps and extensions can
-              keep working [1]. Background mode is off at first, but you can turn it on [1]. Setting the
+              keep working [1]. This happens only when an installed app or extension uses background mode [2]. Setting the
               `BackgroundModeEnabled` policy to `false` turns it off and stops it from being turned on [1].
 
               > **Consideration:** Apps and extensions that you expect to keep working after you close Chrome stop until
               > you open it again.
 
-              If you do not run this script, Chrome can keep running in the background once background mode is on.
+              If you do not run this script, Chrome can keep running in the background when an installed app or extension uses
+              background mode [2]. You can turn this off in the settings of Chrome [1].
 
               [1]: https://web.archive.org/web/20261109171856/https://chromium.googlesource.com/chromium/src/+/main/components/policy/resources/templates/policy_definitions/Miscellaneous/BackgroundModeEnabled.yaml "components/policy/resources/templates/policy_definitions/Miscellaneous/BackgroundModeEnabled.yaml - chromium/src - Git at Google | chromium.googlesource.com"
+              [2]: https://github.com/chromium/chromium/blob/159.0.8154.113/chrome/browser/background/extensions/background_mode_manager.cc "chromium/chrome/browser/background/extensions/background_mode_manager.cc at 159.0.8154.113 · chromium/chromium | github.com"
             call:
               function: SetChromePolicy
               parameters:
@@ -5512,11 +5784,16 @@ actions:
               connections instead [1] [2]. Setting the value to `2` enables them and prefers the temporary
               address [2].
 
+              Network connections that are already active keep their old setting. Reconnect to your network or restart
+              your computer to apply the change. Connections managed by systemd-networkd use their own setting,
+              `IPv6PrivacyExtensions`, and by default ignore this one [3].
+
               If you do not run this script, your IPv6 traffic may continue to carry a stable, device-specific
               address.
 
               [1]: https://web.archive.org/web/20240523111426/https://www.rfc-editor.org/rfc/rfc8981.html "RFC 8981: Temporary Address Extensions for Stateless Address Autoconfiguration in IPv6 | www.rfc-editor.org"
               [2]: https://web.archive.org/web/20240523112038/https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html "IP sysctl | The Linux Kernel documentation | www.kernel.org"
+              [3]: https://web.archive.org/web/20261224111806/https://www.freedesktop.org/software/systemd/man/latest/systemd.network.html "systemd.network | freedesktop.org"
             call:
               -
                 function: SetKernelParameter
@@ -5669,14 +5946,16 @@ actions:
               Kernel pointers printed in `/proc` reveal where code and data live in memory. An attacker can use
               them to defeat kernel address space layout randomisation and to build a reliable exploit [1].
 
-              When this setting is `0`, addresses are printed as-is. Setting it to `1` replaces them with zeros
-              for unprivileged users [1]. `2` hides them from every user, including administrators [1]. If the
+              When this setting is `0`, the kernel's default, most addresses are hashed before they are printed [1],
+              but `/proc/kallsyms` can still show real addresses to every user if performance monitoring is not
+              restricted [2]. Setting it to `1` replaces them with zeros for unprivileged users [1]. `2` hides them from every user, including administrators [1]. If the
               running value is already `1` or higher, the script leaves it unchanged, so a system that uses `2`
               keeps it.
 
               If you do not run this script, kernel memory addresses may remain readable by unprivileged users.
 
               [1]: https://web.archive.org/web/20240523112610/https://www.kernel.org/doc/html/latest/admin-guide/sysctl/kernel.html "Documentation for /proc/sys/kernel/ | The Linux Kernel documentation | www.kernel.org"
+              [2]: https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/kernel/ksyms_common.c "ksyms_common.c « kernel - kernel/git/torvalds/linux.git - Linux kernel source tree | git.kernel.org"
             call:
               function: SetKernelParameter
               parameters:
@@ -5820,10 +6099,15 @@ actions:
               This script sets `fs.protected_regular` and `fs.protected_fifos` to `2`. If the running value is already `2`
               or higher, the script leaves it unchanged.
 
+              Ubuntu 24.04 and distributions based on it, such as Linux Mint 22, already set `fs.protected_regular` to `2`.
+              They also set `fs.protected_fifos` back to `1` at every start, from a file that is read after the one this
+              script writes [3]. There, the change to `fs.protected_fifos` lasts only until you restart your computer.
+
               If you do not run this script, shared folders of a group may lack this protection.
 
               [1]: https://web.archive.org/web/20261224121712/https://docs.kernel.org/admin-guide/sysctl/fs.html "Documentation for /proc/sys/fs/ | The Linux Kernel documentation | docs.kernel.org"
               [2]: https://github.com/systemd/systemd/blob/main/sysctl.d/50-default.conf "systemd/sysctl.d/50-default.conf at main · systemd/systemd | github.com"
+              [3]: https://web.archive.org/web/20260921032049/https://man7.org/linux/man-pages/man5/sysctl.d.5.html "sysctl.d(5) - Linux manual page | man7.org"
             call:
               -
                 function: SetKernelParameter
@@ -5910,6 +6194,10 @@ actions:
               with a copy of `/etc/modprobe.d` [5] [6]. The script therefore rebuilds it with `update-initramfs` where that
               command exists, which can take a minute. Reverting deletes the file and rebuilds it again.
 
+              Other distributions, such as Fedora, openSUSE and Arch Linux, can also put FireWire drivers into the initial
+              RAM disk [7] [8]. The script does not rebuild it there, so these drivers may still load during startup until it
+              is rebuilt, for example by the next kernel update.
+
               > **Caution:** FireWire devices, such as audio interfaces, video cameras and external disks, stop working.
               > Drivers that are loaded right now stay loaded until you restart your computer.
 
@@ -5922,6 +6210,8 @@ actions:
               [4]: https://web.archive.org/web/20261109163700/https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/drivers/firewire/Makefile "Makefile « firewire « drivers - kernel/git/torvalds/linux.git - Linux kernel source tree | git.kernel.org"
               [5]: https://salsa.debian.org/kernel-team/initramfs-tools/-/raw/debian/latest/hook-functions "hook-functions | initramfs-tools | salsa.debian.org"
               [6]: https://salsa.debian.org/kernel-team/initramfs-tools/-/raw/debian/latest/mkinitramfs "mkinitramfs | initramfs-tools | salsa.debian.org"
+              [7]: https://github.com/dracut-ng/dracut-ng/blob/main/modules.d/70kernel-modules/module-setup.sh "dracut-ng/modules.d/70kernel-modules/module-setup.sh at main · dracut-ng/dracut-ng | github.com"
+              [8]: https://gitlab.archlinux.org/archlinux/mkinitcpio/mkinitcpio/-/blob/master/install/block "install/block · master · mkinitcpio | gitlab.archlinux.org"
             call:
               function: BlockKernelModules
               parameters:
@@ -6003,8 +6293,9 @@ actions:
         category: Harden the GNOME desktop
         docs: |-
           These scripts change GNOME settings for the user who runs the script, through GSettings [1]. Settings that do
-          not exist on the current system are skipped, so the scripts are safe to run on other desktops. Reverting
-          restores the value that was set before.
+          not exist on the current system are skipped, so the scripts are safe to run on other desktops. Some desktops,
+          such as Cinnamon on Linux Mint, have these GNOME settings installed but use their own instead. There, a script
+          can report success without changing how the desktop behaves. Reverting restores the value that was set before.
 
           [1]: https://web.archive.org/web/20240404013714/https://manpages.ubuntu.com/manpages/jammy/man1/gsettings.1.html "gsettings manual page | manpages.ubuntu.com"
         children:
@@ -6041,15 +6332,15 @@ actions:
             name: Disable automatic mounting of removable media in GNOME
             recommend: strict # Connected drives must be opened by hand before use
             docs: |-
-              This script stops GNOME from mounting drives and removable media automatically, and from opening a window
-              for them.
+              This script stops GNOME from mounting drives and removable media automatically.
 
-              By default, GNOME mounts drives and removable media as soon as they are connected, and opens a folder for
-              media whose type of content it does not recognize [1]. Mounting makes the kernel read the drive's file
-              system, so a drive prepared by an attacker reaches the file system code of the kernel just by being
-              plugged in. This script sets `automount` and `automount-open` to `false` [1].
+              By default, GNOME mounts drives and removable media as soon as they are connected [1]. Mounting makes the
+              kernel read the drive's file system, so a drive prepared by an attacker reaches the file system code of the
+              kernel just by being plugged in. This script sets `automount` to `false` [1]. It also sets `automount-open`
+              to `false`. That setting is meant to open a folder for mounted media [1], but recent versions of GNOME Shell
+              and Files do not appear to read it.
 
-              > **Consideration:** Connected drives are no longer opened for you. Open them in the Files application
+              > **Consideration:** Connected drives are no longer mounted for you. Open them in the Files application
               > to mount them before you use them.
 
               If you do not run this script, every drive you connect is mounted automatically.
@@ -6108,7 +6399,10 @@ actions:
           listens on, as reported by `sshd -T` (its `Port` and `ListenAddress` settings) [3]. This keeps remote sessions
           working, including one that runs this script. On Ubuntu 22.10 and later, the SSH server can wait for
           connections through `ssh.socket` [4], so the script also allows the ports that this socket listens on. If you
-          already have a ufw rule for an SSH port, such as `sudo ufw limit ssh`, the script keeps your rule.
+          already have a ufw rule for an SSH port, such as `sudo ufw limit ssh`, the script keeps your rule. If that rule
+          allows only certain addresses or one network interface, all other SSH connections are blocked, so make sure that
+          it covers the computer you connect from. Rules that name an application profile, such as `OpenSSH`, or several
+          ports are not recognized, and the script then allows the port for all addresses.
 
           Reverting turns ufw off and removes the SSH rule, but only if this script turned it on or added the rule. The
           SSH rule stays while ufw is on, so that a remote session is not cut off. Rules that you added yourself are not
@@ -6121,6 +6415,8 @@ actions:
           > - Local virtual machines and containers that use a network bridge, such as LXD, Multipass or Waydroid, can
           >   lose network access, because ufw also blocks the address (DHCP), name (DNS) and forwarded traffic of their
           >   bridge until you allow it.
+          > - Ports that Docker containers publish stay reachable from other devices, because Docker handles their traffic
+          >   before ufw does [5]. To keep such a port private, publish it on `127.0.0.1` only.
 
           If you do not run this script, ufw stays off and every program that listens on the network can be reached by
           other devices on your network.
@@ -6129,9 +6425,12 @@ actions:
           [2]: https://web.archive.org/web/20261109012501/https://wiki.archlinux.org/title/Uncomplicated_Firewall "Uncomplicated Firewall - ArchWiki | wiki.archlinux.org"
           [3]: https://web.archive.org/web/20261019022030/https://man7.org/linux/man-pages/man8/sshd.8.html "sshd(8) - Linux manual page | man7.org"
           [4]: https://web.archive.org/web/20261024002931/https://discourse.ubuntu.com/t/sshd-now-uses-socket-based-activation-ubuntu-22-10-and-later/30189 "SSHd now uses socket-based activation (Ubuntu 22.10 and later) - Server - Ubuntu Discourse | discourse.ubuntu.com"
+          [5]: https://docs.docker.com/engine/network/packet-filtering-firewalls/ "Packet filtering and firewalls | Docker Docs | docs.docker.com"
         # State is kept in `/var/lib/privacy.sexy/state/ufw`: `enabled-firewall` and `enabled-service` record what this
         # script turned on, and `added-rules` lists the SSH rules it added, one per line.
         # `sshd -T` prints `port 22` up to OpenSSH 10.4 and `Port 22` from 10.5, so the key is compared case-insensitively.
+        # `ufw show added` prints rules with an address or interface in a longer form (`allow from ... to any port 22 proto tcp`).
+        # Only incoming `allow` and `limit` rules count in that form: a `deny` for one address does not let SSH through.
         code: |-
           ufw_state_dir='/var/lib/privacy.sexy/state/ufw'
           if ! command -v ufw > /dev/null 2>&1; then
@@ -6171,10 +6470,15 @@ actions:
               for ssh_port in $ssh_ports; do
                 ssh_rule="$ssh_port/tcp"
                 ssh_existing_rule="$(LC_ALL=C sudo ufw show added \
-                  | grep --extended-regexp --line-regexp "ufw (allow|limit|deny|reject)( in)? $ssh_rule( comment .*)?" \
+                  | grep --extended-regexp --line-regexp \
+                    -e "ufw (allow|limit|deny|reject)( in)? $ssh_rule( comment .*)?" \
+                    -e "ufw (allow|limit)( in on [^ ]+)?( log(-all)?)?( from [^ ]+)? to [^ ]+ port $ssh_port( proto tcp)?( comment .*)?" \
                   | head --lines=1)"
                 if [ -n "$ssh_existing_rule" ]; then
                   echo "Keeping your existing rule for incoming SSH connections on $ssh_rule: \"$ssh_existing_rule\"."
+                  case "$ssh_existing_rule" in
+                    *" port $ssh_port"*) echo 'SSH connections that this rule does not cover will be blocked.' ;;
+                  esac
                 elif sudo ufw allow "$ssh_rule"; then
                   printf '%s\n' "$ssh_rule" | sudo tee -a "$ufw_state_dir/added-rules" > /dev/null
                   echo "Allowed incoming SSH connections on $ssh_rule so that remote sessions keep working."
@@ -6926,8 +7230,7 @@ functions:
     name: PersistSystemEnvironmentVariable
     parameters:
       - name: variable
-      - name: value # Leave it out to set the variable to an empty value (`pam_env` sets `NAME=` as empty)
-        optional: true
+      - name: value # Never empty: `pam_env` skips `NAME=` if it is built with libeconf. Use `" "` if the program trims it.
     # We can change different files:
     #   System-wide:
     #    [/etc/profile]
@@ -7020,6 +7323,11 @@ functions:
       environment_state_file="$environment_state_dir/$variable"
       assignment_start="$variable="
       assignment="$variable=$value"
+      # Earlier versions wrote this variable with an empty value.
+      if [ "$variable" = 'NODE_REPL_HISTORY' ] \
+          && grep --quiet "^$assignment_start$" "$declaration_file" 2> /dev/null; then
+        assignment="$assignment_start"
+      fi
       if [ ! -e "$environment_state_file" ]; then
         echo "Skipping, no original state recorded for \"$variable\" was found."
       elif ! [ -f "$declaration_file" ]; then
