@@ -6,6 +6,7 @@ baseline:
 
 changes:
   - date: 2026-11-09
+    version: v0.15.0
     added:
       - name: Clear zsh session history
       - name: Clear Python history

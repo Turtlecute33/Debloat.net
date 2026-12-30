@@ -41,6 +41,30 @@ describe('restoring a saved script', () => {
       });
     });
   });
+  describe('lists only what is new since the version of a file from the day of a release', () => {
+    const newInV0150 = 'Disable Next.js telemetry';
+    [
+      { version: '0.14.0', isNew: true },
+      { version: '0.16.3', isNew: false },
+    ].forEach(({ version, isNew }) => {
+      application.collections.forEach((collection) => {
+        it(`${OperatingSystem[collection.os]}, v${version}`, async () => {
+          // arrange
+          const changes = await loadCatalogChanges(collection.os);
+          const savedScript = {
+            language: collection.scriptMetadata.language,
+            version,
+            date: new Date('2026-11-09T20:00:00Z'),
+            headings: [{ name: 'Not in the catalog', isReverted: false }],
+          };
+          // act
+          const plan = createRestorePlan(savedScript, collection, changes);
+          // assert
+          expect(plan.addedSince.some(({ name }) => name === newInV0150)).to.equal(isNew);
+        });
+      });
+    });
+  });
   application.collections.forEach((collection) => {
     describe(OperatingSystem[collection.os], () => {
       [0, 1].forEach((revertedRemainder) => {

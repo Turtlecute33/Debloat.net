@@ -148,9 +148,9 @@ describe('CatalogChanges', () => {
       it(description, () => {
         // arrange
         const changes = parseCatalogChanges(new CatalogChangesDataStub().withChanges(
-          { date: dayBefore, version: 'v9.0.0' }, // The day decides, whatever the versions say
+          { date: dayBefore },
           { date: day, version: changeVersion },
-          { date: dayAfter, version: 'v0.0.1' },
+          { date: dayAfter, version: 'v0.0.1' }, // A later day is enough, whatever the versions say
         ));
         // act
         const actual = getChangesSince(
@@ -161,6 +161,17 @@ describe('CatalogChanges', () => {
         // assert
         expect(actual.map((changeSet) => changeSet.day)).to.deep.equal(expectedDays);
       });
+    });
+    it('includes an earlier change that was published with a later version than the file', () => {
+      // arrange
+      const changes = parseCatalogChanges(new CatalogChangesDataStub().withChanges(
+        { date: '2026-01-31' }, // No version: only the day can decide
+        { date: dayBefore, version: 'v1.10.0' },
+      ));
+      // act
+      const actual = getChangesSince(day, new Version('1.9.9'), changes);
+      // assert
+      expect(actual.map((changeSet) => changeSet.day)).to.deep.equal([dayBefore]);
     });
   });
   it('toCalendarDay uses UTC like the date in the file', () => {

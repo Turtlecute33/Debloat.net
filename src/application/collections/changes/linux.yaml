@@ -6,6 +6,7 @@ baseline:
 
 changes:
   - date: 2026-11-09
+    version: v0.15.0
     added:
       - name: Clear Vim history
       - name: Clear less history
@@ -93,6 +94,7 @@ changes:
         reason: It has no effect since Firefox 141, which removed the setting.
 
   - date: 2026-11-18
+    version: v0.18.3
     removed:
       - name: Disable synchronization of Visual Studio Code extensions
         reason: It had no effect. Visual Studio Code does not support the value that it set.

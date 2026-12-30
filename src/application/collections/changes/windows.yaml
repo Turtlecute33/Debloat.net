@@ -6,6 +6,7 @@ baseline:
 
 changes:
   - date: 2026-11-09
+    version: v0.15.0
     added:
       - name: Clear PowerShell command history
       - name: Clear Remote Desktop connection history
@@ -80,6 +81,7 @@ changes:
       - name: Disable unsigned Office macros
 
   - date: 2026-11-10
+    version: v0.18.1
     renamed:
       - from: Clear Quick Access recent files
         to: Clear Quick Access recent files (also unpins Quick Access folders)
@@ -145,6 +147,7 @@ changes:
         reason: Older apps and installers may stop working.
 
   - date: 2026-11-18
+    version: v0.18.3
     renamed:
       - from: Disable hibernation for faster startup and to avoid sensitive data storage
         to: Disable hibernation to avoid sensitive data storage

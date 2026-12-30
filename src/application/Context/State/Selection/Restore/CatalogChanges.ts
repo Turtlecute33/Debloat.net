@@ -63,19 +63,23 @@ export function followRenames(
 }
 
 /**
- * A file that was made on the day of a change can come from before or after it. Only then the
- * versions decide, and without them the changes of that day count as later changes. The day comes
- * first, because changes can also be published without a new version.
+ * A file that was made on the day of a change can come from before or after it. Then the versions
+ * decide, and without them the changes of that day count as later changes. The day comes first,
+ * because changes can also be published without a new version. A file of an older version never has
+ * the change, whatever its day: it can come from an old copy of the site or a wrong clock.
  */
 export function getChangesSince(
   day: CalendarDay,
   version: Version | undefined,
   changes: CatalogChanges,
 ): readonly CatalogChangeSet[] {
-  return changes.changeSets.filter((changeSet) => (
-    changeSet.day > day
-    || (changeSet.day === day && !(changeSet.version && version?.isAtLeast(changeSet.version)))
-  ));
+  return changes.changeSets.filter((changeSet) => {
+    if (changeSet.version && version && !version.isAtLeast(changeSet.version)) {
+      return true;
+    }
+    return changeSet.day > day
+      || (changeSet.day === day && !(changeSet.version && version));
+  });
 }
 
 function parseChangeSet(data: CatalogChangeSetData): CatalogChangeSet {
