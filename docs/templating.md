@@ -52,9 +52,9 @@ Example with nested function calls:
   parameters:
     - name: userName
   call:
-    name: PrintMessageFunction
+    function: PrintMessageFunction
     parameters:
-      argument: 'Hello, {{ $userName }}!'
+      message: 'Hello, {{ $userName }}!'
 ```
 
 Here, if `userName` is `Alice`, invoking `GreetUserFunction` would execute `echo "Hello, Alice!"`.
