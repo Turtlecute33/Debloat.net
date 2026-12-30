@@ -196,7 +196,7 @@ function findSideEffect(script) {
 }
 
 /* 'Remove "Dev Home" app (discontinued)' is about 'Dev Home (discontinued)'. */
-function getAppName(tweakName) {
+export function getAppName(tweakName) {
   return tweakName
     .replace(/^(?:Remove|Disable) (?:insecure )?/, '')
     .replaceAll('"', '')

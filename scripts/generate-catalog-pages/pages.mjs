@@ -70,9 +70,10 @@ const OS_COPY = {
         services.
       </p>
       <div class="note">
-        The <b>Opt-in only</b> tag matters more here than anywhere else. Disabling Gatekeeper or
-        File Quarantine removes the checks that stop unsigned and downloaded code from running,
-        and those entries exist so the option is documented rather than recommended. No preset
+        The <b>Opt-in only</b> tag matters more here than anywhere else. Disabling File Quarantine or
+        weakening Gatekeeper removes warnings and checks on downloaded code, although Gatekeeper
+        cannot be turned off completely since macOS 15. Those entries exist so the option is
+        documented rather than recommended. No preset
         needs System Integrity Protection turned off; the system-wide part of one opt-in Siri
         tweak does.
       </div>`,
@@ -200,12 +201,19 @@ function renderSection({ path, scripts }, group, createId) {
   const heading = path.length === 0 ? '' : `
     <h3 class="sub" id="${createId([group.category.name, ...path].join(' '))}">
       ${path.map((name, index) => (index === path.length - 1
-    ? escapeHtml(name)
-    : `<span class="sub__path">${escapeHtml(name)} &rsaquo; </span>`)).join('')}
+    ? renderName(name)
+    : `<span class="sub__path">${renderName(name)} &rsaquo; </span>`)).join('')}
     </h3>`;
   return `
     ${heading}
     ${renderScriptList(scripts)}`;
+}
+
+/* Names of scripts and categories are markdown. They use only inline code and bold. */
+function renderName(name) {
+  return escapeHtml(name)
+    .replaceAll(/`([^`]+)`/g, '<code>$1</code>')
+    .replaceAll(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 }
 
 export function renderScriptList(scripts) {
@@ -213,7 +221,7 @@ export function renderScriptList(scripts) {
     <ul class="items">
       ${scripts.map((script) => `
         <li>
-          <span class="items__name">${escapeHtml(script.name)}</span>
+          <span class="items__name">${renderName(script.name)}</span>
           ${renderTierTag(script)}
         </li>`).join('')}
     </ul>`;

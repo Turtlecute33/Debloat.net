@@ -9,7 +9,7 @@ import {
   collectScripts, OPERATING_SYSTEMS, readCollection,
 } from '../../../../scripts/generate-catalog-pages/collection-reader.mjs';
 import {
-  findCategory, findScripts, GUIDES, renderBuilderLink,
+  findCategory, findScripts, getAppName, GUIDES, renderBuilderLink,
 } from '../../../../scripts/generate-catalog-pages/guides.mjs';
 import { SITE_ORIGIN } from '../../../../scripts/generate-catalog-pages/layout.mjs';
 import { renderLlmsTxt } from '../../../../scripts/generate-catalog-pages/llms.mjs';
@@ -80,6 +80,11 @@ describe('generate-catalog-pages', () => {
         });
       });
 
+      it('show names without markdown markers', () => {
+        pages.forEach((page) => {
+          expect(page.document.querySelector('main').textContent, page.path).not.to.match(/`|\*\*/);
+        });
+      });
       it('have unique ids', () => {
         pages.forEach((page) => {
           const ids = [...page.document.querySelectorAll('[id]')].map((element) => element.id);
@@ -244,7 +249,13 @@ describe('generate-catalog-pages', () => {
         ...document.querySelectorAll('.names li'),
         ...document.querySelectorAll('.table tbody th'),
       ].map((element) => element.textContent);
+      const text = document.querySelector('main').textContent;
+      const apps = collectScripts(findCategory(windows, ['Remove bloatware', 'Remove Windows apps']))
+        .map((script) => getAppName(script.name).replace(/ \([^)]*\)$/, ''));
+      expect(names).to.have.length.greaterThan(0);
       expect(findDuplicates(names)).to.deep.equal([]);
+      expect(apps).to.have.length.greaterThan(0);
+      expect(apps.filter((app) => !text.includes(app))).to.deep.equal([]);
     });
   });
 
