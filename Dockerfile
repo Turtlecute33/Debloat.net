@@ -8,6 +8,7 @@ WORKDIR /app
 COPY . .
 RUN npm run install-deps -- --ci
 RUN npm run build \
+    && npm run generate:pages \
     && npm run check:verify-build-artifacts -- --web
 RUN mkdir /dist \
     && dist_directory=$(node 'scripts/print-dist-dir.js' --web) \
