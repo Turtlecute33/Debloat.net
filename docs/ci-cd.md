@@ -20,7 +20,8 @@ integration tests pass.
 | [`checks.external-urls`](./../.github/workflows/checks.external-urls.yaml) | Weekly, on demand | Links in the script documentation and Markdown files. Fails only for pages that are gone |
 | [`checks.cross-platform`](./../.github/workflows/checks.cross-platform.yaml) | Weekly, on demand, when Docker files change | Tests and builds on macOS and Windows, the Docker image. A change of the Docker files checks only the image |
 | [`checks.scripts`](./../.github/workflows/checks.scripts.yaml) | When the tooling scripts change, on demand | Developer tooling scripts on every OS (9 jobs). A push skips the 3 macOS jobs |
-| [`checks.windows-scripts`](./../.github/workflows/checks.windows-scripts.yaml) | On demand | Every Windows script, applied and reverted on Windows 11 and Windows Server 2025 (21 jobs, about an hour) |
+| [`checks.windows-scripts`](./../.github/workflows/checks.windows-scripts.yaml) | On demand | Every Windows script and both presets, applied and reverted on Windows 11 and Windows Server 2025 (about an hour) |
+| [`checks.unix-scripts`](./../.github/workflows/checks.unix-scripts.yaml) | On demand | Every macOS and Linux script and both presets, applied and reverted on macOS, Ubuntu and four other distributions |
 | [`maintenance.rerun-unstarted-jobs`](./../.github/workflows/maintenance.rerun-unstarted-jobs.yaml) | After `checks.cross-platform` and `checks.scripts` | Nothing. Starts a job again when GitHub had no machine for it |
 
 What runs on every push is kept fast and deterministic: one OS, and no check that depends on
