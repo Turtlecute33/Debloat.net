@@ -171,6 +171,12 @@ changes:
         to: Clear log files in /private/var/log
       - from: Clear Safari last session (open tabs) history
         to: Clear Safari last session file (keeps open tabs on Safari 15 and later)
+      - from: Clear Firefox backup files
+        to: Clear Firefox bookmark backups
+      - from: Disable Siri services (Siri and assistantd)
+        to: Disable Siri services (may have no effect on current macOS)
+      - from: Disable extended quarantine attribute for downloaded files (disables warning)
+        to: Disable extended quarantine attribute for downloaded files (no known effect since macOS 11)
     removed:
       - name: Clear Firefox HTML5 cookies
         reason: Firefox no longer uses the file that it deleted. Clear Firefox cookies deletes the current site data, but also signs you out of websites.
@@ -215,8 +221,6 @@ changes:
         recommend: strict
       - name: Configure Microsoft Office to show local folders first when opening and saving files
         recommend: strict
-      - name: Enable encrypted DNS lookups in Brave (other policies turn them off)
-        recommend: standard
     leftPresets:
       - name: Remove Siri from status menu
         reason: No source shows that it has an effect on macOS 15 or later.

@@ -108,6 +108,6 @@ describe('privacy cleanup scripts', () => {
     );
 
     expect(category?.scripts.map((script) => script.name))
-      .to.include('Clear user web cache database');
+      .to.include('Clear leftover web cache files (keeps the main database)');
   });
 });

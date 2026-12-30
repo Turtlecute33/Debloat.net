@@ -1501,9 +1501,10 @@ actions:
                             [1]: https://web.archive.org/web/20261220224323/https://learn.microsoft.com/en-us/lifecycle/faq/internet-explorer-microsoft-edge "Lifecycle FAQ - Internet Explorer and Microsoft Edge | Microsoft Learn | learn.microsoft.com"
                         children:
                             -
-                                name: Clear user web cache database
+                                name: Clear leftover web cache files (keeps the main database)
                                 docs: |-
-                                    This script clears the WebCache database, which stores browsing history, cookies and cache metadata for WinINet consumers such as Internet Explorer [1].
+                                    This script clears the files next to the WebCache database that Windows does not hold open. The database stores browsing history,
+                                    cookies and cache metadata for WinINet consumers such as Internet Explorer [1]. The database itself normally stays.
                                     The database is in `%LOCALAPPDATA%\Microsoft\Windows\WebCache` [2].
 
                                     Known limitation: `WebCacheV01.dat` and its transaction logs (`WebCacheV01.jfm`, `V01.log`) are held open for the lifetime of the interactive user
@@ -1650,7 +1651,7 @@ actions:
 
                                     > **Caution:** This script does not delete current Internet Explorer cookies.
                                     > Since Windows 10 version 1709, Windows no longer stores them as single files in these folders [4].
-                                    > They are in the WebCache database. See `Clear user web cache database`, which cannot delete the database
+                                    > They are in the WebCache database. See `Clear leftover web cache files (keeps the main database)`, which cannot delete the database
                                     > while you are signed in.
 
                                     [1]: https://web.archive.org/web/20240314130055/https://learn.microsoft.com/en-us/windows/win32/wininet/managing-cookies "Managing Cookies - Win32 apps | Microsoft Learn | learn.microsoft.com"
@@ -10773,7 +10774,7 @@ actions:
                                 settingName: git.autofetch
                                 powerShellValueExpression: $false
                     -
-                        name: Disable fetching package information from NPM and Bower in Visual Studio Code
+                        name: Disable fetching package information in Visual Studio Code (still contacts npm if it is installed)
                         docs: |-
                             This script sets `npm.fetchOnlinePackageInfo` to `false`. Visual Studio Code looks up package information
                             online for suggestions and hover information in `package.json`.
@@ -14634,54 +14635,10 @@ actions:
                             > **Caution:** When a policy sets one of these options, you can no longer change it in Brave's
                             > settings [3].
 
-                            > **Note:** While any policy is set, Brave stops encrypting DNS lookups. Use *Enable encrypted DNS lookups in
-                            > Brave (other policies turn them off)* together with these scripts.
-
                             [1]: https://web.archive.org/web/20250428052158/https://support.brave.com/hc/en-us/articles/360039248271-Group-Policy "Group Policy | Brave Help Center | support.brave.com"
                             [2]: https://github.com/brave/brave-core/blob/9de62cd696cbc6c16c1d50df38f6581388b32395/chromium_src/chrome/install_static/user_data_dir.cc "brave-core/chromium_src/chrome/install_static/user_data_dir.cc | brave/brave-core | GitHub | github.com"
                             [3]: https://github.com/brave/brave-core/blob/9de62cd696cbc6c16c1d50df38f6581388b32395/components/policy/resources/templates/policy_definitions/BraveSoftware/BraveP3AEnabled.yaml "BraveP3AEnabled.yaml | brave/brave-core | GitHub | github.com"
                         children:
-                            -
-                                name: Enable encrypted DNS lookups in Brave (other policies turn them off)
-                                recommend: standard # Restores the default of Brave on a home computer without policies
-                                docs: |-
-                                    This script lets Brave encrypt DNS lookups while other policies are set.
-
-                                    DNS lookups turn the name of a website into an address. If they are not encrypted, your internet provider
-                                    and others on the network can see which websites you visit.
-
-                                    By default, Brave encrypts these lookups with *DNS over HTTPS* if your DNS provider supports it [1].
-                                    Chromium, on which Brave is built, stops doing this on a managed device [1], and treats every computer with
-                                    a policy as managed [2]. The other Brave scripts set policies, so Brave then stops encrypting lookups, even
-                                    if you chose a provider in its settings.
-
-                                    This script sets the `DnsOverHttpsMode` policy to `automatic`. Brave then tries an encrypted lookup first,
-                                    and uses a normal one if that fails [1]. If you chose a DNS provider in Brave, it is used again. If your DNS
-                                    provider does not support encryption, nothing changes.
-
-                                    You do not need this script if you do not use other Brave scripts. We tested the effect with Chrome, but not
-                                    with Brave.
-
-                                    > **Caution:**
-                                    > - You can no longer change the setting *Use secure DNS* in Brave. Other policies lock it too.
-                                    > - If you set Brave to use only encrypted lookups, it can now fall back to normal ones. To keep your stricter
-                                    >   setting, do not set any Brave policies.
-                                    > - If you turned *Use secure DNS* off yourself, this script turns it on again.
-                                    > - Chromium, on which Brave is built, normally keeps encrypted lookups off if Windows parental controls filter websites, or if the
-                                    >   computer is joined to a work domain. This script overrides that, so do not use it there.
-
-                                    If you revert this script while other Brave policies are set, Brave stops encrypting lookups again.
-
-                                    [1]: https://github.com/chromium/chromium/blob/159.0.8154.113/components/policy/resources/templates/policy_definitions/Miscellaneous/DnsOverHttpsMode.yaml "DnsOverHttpsMode.yaml | chromium/chromium | GitHub | github.com"
-                                    [2]: https://github.com/chromium/chromium/blob/159.0.8154.113/chrome/browser/net/stub_resolver_config_reader.cc "stub_resolver_config_reader.cc | chromium/chromium | GitHub | github.com"
-                                call:
-                                    function: SetRegistryValue
-                                    parameters:
-                                        keyPath: HKLM\SOFTWARE\Policies\BraveSoftware\Brave
-                                        valueName: DnsOverHttpsMode
-                                        dataType: REG_SZ
-                                        data: automatic
-                                        deleteOnRevert: 'true' # Missing by default
                             -
                                 name: Disable Brave product analytics
                                 recommend: standard
@@ -21328,7 +21285,7 @@ actions:
                     to **Defender Antivirus**, and many scripts show an error or a warning (tested on Windows 11 25H2).
                     Scripts that only set a policy value report success even when Tamper Protection ignores that value.
                     Turn it off first in **Windows Security** > **Virus & threat protection** > **Manage settings** [14].
-                    The script "Disable Tamper Protection" cannot do this for you on current Windows 11.
+                    The script "Disable Tamper Protection (Windows 11 refuses this while it is on)" cannot do this for you on current Windows 11.
 
                     > **Caution**:
                     > These scripts **may reduce your security** and **cause issues with software** relying on them.
@@ -21694,7 +21651,8 @@ actions:
                                             In some cases, it may transmit sensitive personal information to Microsoft [1] [2] [3].
 
                                             Cloud protection is enabled by default, and Microsoft recommends keeping it on [10].
-                                            This script turns off an active protection on most computers.
+                                            This script has no effect while *Tamper Protection* is on, which is the default on Windows 11.
+                                            Turn that off first in *Windows Security*. This script then turns off an active protection.
 
                                             Disabling cloud protection:
 
@@ -22673,7 +22631,7 @@ actions:
                                             fileGlob: '%SYSTEMROOT%\System32\drivers\msseccore.sys'
                                             grantPermissions: 'true' # 🔒️ Protected on Windows 10 (≥ 22H2) | 🔒️ Protected on Windows 11 (≥ 22H2)
                             -
-                                name: Disable Tamper Protection
+                                name: Disable Tamper Protection (Windows 11 refuses this while it is on)
                                 docs: |-
                                     This script sets the registry values that turn off **Tamper Protection**.
 
@@ -23903,7 +23861,7 @@ actions:
                                                 data: "1"
                                                 deleteOnRevert: 'true' # Missing by default since Windows 10 Pro (≥ 22H2) and Windows 11 Pro (≥ 23H2)
                                     -
-                                        name: Disable Defender Antivirus real-time protection module
+                                        name: Disable built-in fallback copy of Defender Antivirus real-time protection library
                                         docs: |-
                                             This script renames the fallback copy of `MpRtp.dll`, the core library of the
                                             **Defender Antivirus** Real-time Protection (RTP) module.
@@ -23931,13 +23889,11 @@ actions:
                                             - **Controlled Folder Access** to protect against ransomware
                                             - Using Event Tracing for Windows (ETW) providers for security logging [3] [5]
 
-                                            Without this module, Defender loses capabilities like sample submission and cloud communications.
-                                            It also stops monitoring processes for suspicious activities and logging events related to threat detections.
-                                            It may also improve system performance, as some users have reported high CPU usage linked to this module [4].
-                                            However, this may reduce your system's security by disabling real-time protection against malware and other threats.
+                                            If Defender uses this copy, renaming it stops real-time protection. That is only the case while no platform
+                                            update is installed.
 
                                             > **Caution**:
-                                            > Disabling real-time protection may expose your system to significant security risks.
+                                            > In that case, your system loses its protection against malware.
 
                                             ### Technical Details
 
@@ -24782,7 +24738,7 @@ actions:
                                     [2]: https://web.archive.org/web/20240829205326/https://github.com/privacysexy-forks/nickel-x64/blob/b3f8c9549e49f2a92b401b3809b210d5f78190ba/WinSxS/Manifests/amd64_windows-defender-service_31bf3856ad364e35_10.0.22621.1_none_273bee824a8ac431.manifest "nickel-x64/WinSxS/Manifests/amd64_windows-defender-service_31bf3856ad364e35_10.0.22621.1_none_273bee824a8ac431.manifest at b3f8c9549e49f2a92b401b3809b210d5f78190ba · privacysexy-forks/nickel-x64 | github.com"
                                 children:
                                     -
-                                        name: Disable Defender Antivirus command-line library
+                                        name: Disable built-in fallback copy of Defender Antivirus command-line library
                                         docs: |-
                                             This script renames the copies of `MpClient.dll`, the **Defender Antivirus** command-line library, that ship with Windows.
                                             Defender does not use these copies while a platform update is installed.
@@ -24809,7 +24765,8 @@ actions:
                                             - `MpCmdRun.exe` (**Defender Antivirus** CLI) [6]
                                             - `MpDlpCmd.exe` (**Microsoft Endpoint DLP** CLI) [6].
 
-                                            This script may enhance privacy by disabling telemetry and data submission functions of **Defender Antivirus**.
+                                            The following applies only if Defender uses these copies, because no platform update is installed.
+                                            This script may then enhance privacy by disabling telemetry and data submission functions of **Defender Antivirus**.
                                             It may also enhance system performance by reducing background processes.
                                             However, there are trade-offs:
 
@@ -24865,7 +24822,7 @@ actions:
                                                     # grantPermissions: 'true' # ❌ Does not work on Windows 10 Pro (≥ 22H2) and Windows 11 Pro (≥ 21H2)
                                                     elevateToTrustedInstaller: 'true' # ✅ Works on Windows 10 Pro (≥ 22H2) | ✅ Works on Windows 11 Pro (≥ 21H2)
                                     -
-                                        name: Disable Defender Antivirus command-line utility
+                                        name: Disable opening the Defender Antivirus command-line utility from File Explorer
                                         docs: |-
                                             This script tries to block the `MpCmdRun.exe` process.
 
@@ -24888,15 +24845,8 @@ actions:
                                             **Microsoft Active Protection Service (MAPS)** [4] [5] [6] [7] or **SpyNet** [6] [7].
                                             This service collects data about your computer, files, and software and sends it to Microsoft [5].
 
-                                            Disabling this process can enhance privacy by preventing the automatic collection and transmission of
-                                            diagnostic data to Microsoft.
-                                            It may also improve system performance by reducing background processes.
-
-                                            However, this action may decrease your system's security by stopping **Defender Antivirus** from performing
-                                            scans and other protective tasks.
-
-                                            > **Caution**:
-                                            > Disabling this process may reduce your computer's defenses against malware and other security threats.
+                                            This script only stops you from starting the utility through File Explorer or the Run dialog.
+                                            Services and scheduled tasks can still run it, so Defender keeps scanning and sending data.
 
                                             ### Technical Details
 
@@ -25837,7 +25787,7 @@ actions:
                                                             data: '0'
                                                             deleteOnRevert: 'true' # Missing by default since Windows 10 Pro (≥ 22H2) and Windows 11 Pro (≥ 23H2)
                                             -
-                                                name: Disable Defender Antivirus data storage location
+                                                name: Remove configured Defender Antivirus data storage location (no proven effect)
                                                 docs: |-
                                                     This script removes a configuration value that controls where Defender stores its data.
 
@@ -25890,7 +25840,7 @@ actions:
                                                         dataTypeOnRevert: REG_SZ
                                                         elevateToTrustedInstaller: 'true' # Without TrustedInstaller: ❌ Windows 10 Pro (>= 22H2) | ❌ Windows 11 Pro (>= 21H2)
                                             -
-                                                name: Disable Defender Antivirus service module
+                                                name: Disable built-in fallback copy of Defender Antivirus service library
                                                 docs: |-
                                                     This script renames the copy of `MpSvc.dll` that is shipped with Windows.
                                                     Defender uses that copy only as a fallback [14].
@@ -26060,9 +26010,12 @@ actions:
                                                             # grantPermissions: 'true' # 🔍 Missing on Windows 10 Pro (≥ 22H2) | ❌ Does not work on Windows 11 Pro (≥ 21H2)
                                                             elevateToTrustedInstaller: 'true' # 🔍 Missing on Windows 10 Pro (≥ 22H2) | ✅ Works on Windows 11 Pro (≥ 21H2)
                                             -
-                                                name: Disable Defender Antivirus communication module
+                                                name: Disable built-in fallback copy of Defender Antivirus communication library
                                                 docs: |-
-                                                    This script removes the `MpCommu.dll` library, disabling its functionality.
+                                                    This script renames the copy of `MpCommu.dll` that is shipped with Windows.
+                                                    Defender uses that copy only as a fallback [7].
+                                                    So this script does not turn this library off while a Defender platform update is installed, which is normal on an
+                                                    updated computer. Windows can refuse the rename (tested on Windows 11 25H2).
 
                                                     Microsoft refers to this library as **Communication Module** [1] [2] [3].
                                                     This library is a component of **Defender Antivirus** service [4] [5].
@@ -26077,7 +26030,8 @@ actions:
                                                     - Interacts with other Windows processes using COM (Component Object Model) [5].
                                                     - Manages configurations and settings related to malware protection [5].
 
-                                                    Removing this library enhances privacy by preventing data transmission to Microsoft servers,
+                                                    The following applies only if Defender uses this copy.
+                                                    Renaming it then enhances privacy by preventing data transmission to Microsoft servers,
                                                     including **SpyNet** reporting and other communications.
                                                     This action may also slightly improve system performance by eliminating background communications and update processes
                                                     associated with the module.
@@ -26090,7 +26044,7 @@ actions:
 
                                                     ### Technical Details
 
-                                                    The script removes the `MpCommu.dll` file from its standard location:
+                                                    The script renames the `MpCommu.dll` file in its standard location:
 
                                                     - `%PROGRAMFILES%\Windows Defender\MpCommu.dll` [1] [4]
 
@@ -26260,7 +26214,7 @@ actions:
                                                     fileGlob: '%SYSTEMROOT%\System32\drivers\WdNisDrv.sys'
                                                     grantPermissions: 'true' # 🔒️ Protected on Windows 10 since 22H2 | 🔒️ Protected on Windows 11 since 22H2
                                     -
-                                        name: Disable Defender Antivirus device filter driver
+                                        name: Disable built-in Defender Antivirus device filter driver file (no known effect on home computers)
                                         docs: |-
                                             This script renames the copy of `WdDevFlt.sys` that is shipped with Windows.
 
@@ -26473,7 +26427,7 @@ actions:
                                             -
                                                 function: ShowComputerRestartSuggestion
                             -
-                                name: Disable Defender Antivirus license verification
+                                name: Disable built-in fallback copy of Defender Antivirus license library
                                 docs: |-
                                     This script renames the fallback copies of the **Defender Antivirus** license module library that ship with Windows.
                                     It does not turn this library off while a platform update is installed [6].
@@ -26780,7 +26734,7 @@ actions:
                                     > **Caution**: Disabling these features can make your system more vulnerable to malware, ransomware, and unauthorized file access.
                                 children:
                                     -
-                                        name: Disable Defender Antivirus copy accelerator library
+                                        name: Disable built-in fallback copy of Defender Antivirus copy accelerator library
                                         docs: |-
                                             This script renames the fallback copies of the Defender Antivirus copy accelerator library (`MpDetoursCopyAccelerator`) that ship with Windows.
                                             It does not turn this library off while a platform update is installed [10].
@@ -26918,7 +26872,7 @@ actions:
                                                     # grantPermissions: 'true' # 🔍 Missing on Windows 10 Pro (≥ 22H2) | ❌ Does not work on Windows 11 Pro (≥ 21H2)
                                                     elevateToTrustedInstaller: 'true' # 🔍 Missing on Windows 10 Pro (≥ 22H2) | ✅ Works on Windows 11 Pro (≥ 21H2)
                                     -
-                                        name: Disable Defender Antivirus file activity tracking library
+                                        name: Disable built-in fallback copy of Defender Antivirus file activity tracking library
                                         docs: |-
                                             This script renames the fallback copies of the `MpDetours.dll` library that ship with Windows.
                                             It does not turn this library off while a platform update is installed [7].
@@ -27763,7 +27717,7 @@ actions:
                                             # grantPermissions: 'true' # 🔍 Missing on Windows 10 Pro (≥ 22H2) | ❌ Does not work on Windows 11 Pro (≥ 21H2)
                                             elevateToTrustedInstaller: 'true' # 🔍 Missing on Windows 10 Pro (≥ 22H2) | ✅ Works on Windows 11 Pro (≥ 21H2)
                             -
-                                name: Disable Defender Antivirus Endpoint Data Loss Prevention (DLP) module
+                                name: Disable built-in fallback copy of Defender Antivirus Data Loss Prevention (DLP) library
                                 docs: |-
                                     This script renames the copy of `EndpointDlp.dll`, the endpoint data loss prevention (DLP) library, shipped with Windows.
                                     It does not turn this library off once Defender has installed a platform update, because Defender then uses another copy [8].
@@ -32748,7 +32702,7 @@ actions:
                                             keyPath: HKLM\Software\Classes\CLSID\{DDECE4B2-979F-4CDB-9F58-B036FE5A510C}
                                             elevateToTrustedInstaller: 'true' # 🔒️ Protected on Windows 10 Pro (≥ 22H2) | 🔒️ Protected on Windows 11 Pro (≥ 23H2)
                             -
-                                name: Disable Defender Firewall "Windows Defender Firewall with Advanced Security"
+                                name: Disable Group Policy Editor page of "Windows Defender Firewall with Advanced Security"
                                 docs: |-
                                     This script removes the Group Policy Editor extension of **Windows Defender Firewall with Advanced Security (WFAS)** [3].
                                     The console that opens with `wf.msc` uses a different component (`AuthFWSnapin.dll`).
@@ -33269,6 +33223,7 @@ actions:
 
                                     Microsoft retired the device metadata service in May 2025 and no longer delivers new metadata to Windows [9].
                                     This script may therefore change little on current systems.
+                                    Current Windows versions can already have the local setting turned off. Reverting then turns it on.
 
                                     When you connect a new device to your computer [1] [2], Windows typically downloads:
 
@@ -33634,7 +33589,7 @@ actions:
                                             data: '0'
                                             deleteOnRevert: 'true' # Missing by default since Windows 10 Pro (≥ 22H2) and Windows 11 Pro (≥ 24H2)
                             -
-                                name: Disable Windows Update fallback driver search
+                                name: Disable Windows Update driver search in driver dialogs (may have no effect)
                                 docs: |-
                                     This script sets an older policy meant to turn off searching Windows Update for device drivers.
 
@@ -35882,7 +35837,7 @@ actions:
                                 data: '1'
                                 deleteOnRevert: 'true' # Missing by default since Windows 10 Pro (≥ 22H2) and Windows 11 Pro (≥ 23H2)
                     -
-                        name: Disable "Publish to Web" option for files and folders
+                        name: Disable "Publish to Web" option for files and folders (no known effect on Windows 10 and 11)
                         docs: |-
                             This script sets a policy that removes the "Publish to Web" tasks from the File and Folder Tasks list in Windows folders [1].
                             This task list belongs to the folder view of Windows XP.
@@ -41543,7 +41498,7 @@ actions:
                             [2]: https://web.archive.org/web/20231001221635/https://learn.microsoft.com/en-us/deployedge/edge-default-browser "Set Microsoft Edge as the default browser on Windows and macOS | Microsoft Learn"
                         children:
                             -
-                                name: Remove Edge application selection associations
+                                name: Remove Edge records of default app notifications
                                 docs: |-
                                     This script deletes the values that name Microsoft Edge in the `ApplicationAssociationToasts` registry key.
                                     Microsoft does not document this key. It appears to record notifications about default apps.

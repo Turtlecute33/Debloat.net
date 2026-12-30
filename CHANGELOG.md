@@ -17,7 +17,7 @@ tweaks that were renamed, removed or moved.
 
 If you ran an older version, check these:
 
-- Chrome, Edge and Brave stop encrypting DNS lookups as soon as any policy is set, even if you chose a DNS
+- Chrome and Edge stop encrypting DNS lookups as soon as any policy is set, even if you chose a DNS
   provider in their settings. Most scripts for these browsers set policies, and both presets include some.
   The new "Enable encrypted DNS lookups in ..." scripts (Standard) turn the encryption back on. Run the
   preset again, or only these scripts. Firefox no longer turns encrypted lookups on by itself while a policy
@@ -121,7 +121,7 @@ Windows:
   Administration Tools are now removed in an order that works.
 - Scripts that rename registry keys report when only some could be renamed. Scripts that turn a Windows
   feature off say when a restart is needed.
-- 35 scripts have a new name, because the old one promised something else. For example, "Disable Secure Boot
+- 53 scripts have a new name, because the old one promised something else. For example, "Disable Secure Boot
   driver" never turned off Secure Boot, and "Clear Quick Access pinned items" clears the jump lists of apps.
 - 10 scripts are gone. They set a value that is already the default, or could no longer do anything.
 - About 200 descriptions are corrected. Many now say that a setting does not apply to Windows Home, to an
@@ -140,6 +140,8 @@ macOS:
 - "Disable automatic crash report submission": a revert restores your earlier choice.
 - Scripts say when macOS denied access to a folder. Before, several said nothing or that nothing was found.
 - "Clear Firefox HTML5 cookies" is gone, because "Clear Firefox cookies" covers it.
+- 6 scripts have a new name that no longer promises too much. The one for downloaded files, for example, has
+  had no known effect since macOS 11.
 
 Linux:
 
@@ -153,6 +155,8 @@ Linux:
   session restoration data" and others left copies behind.
 - "Disable connection tests" left the second test of Firefox on.
 - The GNOME scripts for recent files and removable media also cover Cinnamon, the desktop of Linux Mint.
+- Two scripts for Visual Studio Code have a new name. One only hides recommendations, and the other still
+  contacts npm if it is installed.
 
 macOS and Linux:
 

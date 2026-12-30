@@ -41,9 +41,6 @@ const REGISTRY_VALUES: Readonly<Record<string, readonly string[]>> = {
   'Enable encrypted DNS lookups in Edge (other policies turn them off)': [
     `${EDGE}!DnsOverHttpsMode=automatic`,
   ],
-  'Enable encrypted DNS lookups in Brave (other policies turn them off)': [
-    `${BRAVE}!DnsOverHttpsMode=automatic`,
-  ],
   'Disable Edge news feed on the new tab page': [`${EDGE}!NewTabPageContentEnabled=0`],
   'Disable automatic Edge sign-in with your Windows account (sync needs manual sign-in)': [
     `${EDGE}!ImplicitSignInEnabled=0`, `${EDGE}!WebToBrowserSignInEnabled=0`,
@@ -247,14 +244,11 @@ describe('documented settings', () => {
 
   describe('keeps encrypted DNS lookups on in browsers that a preset sets policies for', () => {
     // Chromium turns it off as soon as one machine policy exists, unless a policy sets it.
-    const { Windows, macOS, Linux } = OperatingSystem;
+    const { Windows, Linux } = OperatingSystem;
     it.each([
       { browser: 'Chrome', os: Windows, policies: 'Policies\\Google\\Chrome' },
       { browser: 'Edge', os: Windows, policies: 'Policies\\Microsoft\\Edge' },
-      { browser: 'Brave', os: Windows, policies: 'Policies\\BraveSoftware\\Brave' },
-      { browser: 'Brave', os: macOS, policies: 'com.brave.Browser.plist' },
       { browser: 'Chrome', os: Linux, policies: '/etc/opt/chrome/policies/managed' },
-      { browser: 'Brave', os: Linux, policies: '/etc/brave/policies/managed' },
     ])('$browser ($os)', ({ browser, os, policies }) => {
       const levels = getScripts(os)
         .filter((script) => script.level !== undefined && script.code.execute.includes(policies))

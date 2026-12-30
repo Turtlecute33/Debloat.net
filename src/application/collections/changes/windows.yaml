@@ -670,6 +670,42 @@ changes:
         to: Disable Microsoft Account Sign-in Assistant (breaks Microsoft Store, Microsoft Account sign-in and Windows feature updates)
       - from: Disable Shadow Copy (breaks System Restore and Windows Backup)
         to: Disable Shadow Copy (breaks System Restore, point-in-time restore and Windows Backup)
+      - from: Clear user web cache database
+        to: Clear leftover web cache files (keeps the main database)
+      - from: Disable Tamper Protection
+        to: Disable Tamper Protection (Windows 11 refuses this while it is on)
+      - from: Disable Defender Antivirus license verification
+        to: Disable built-in fallback copy of Defender Antivirus license library
+      - from: Disable Defender Antivirus Endpoint Data Loss Prevention (DLP) module
+        to: Disable built-in fallback copy of Defender Antivirus Data Loss Prevention (DLP) library
+      - from: Disable Defender Antivirus real-time protection module
+        to: Disable built-in fallback copy of Defender Antivirus real-time protection library
+      - from: Disable Defender Antivirus command-line library
+        to: Disable built-in fallback copy of Defender Antivirus command-line library
+      - from: Disable Defender Antivirus copy accelerator library
+        to: Disable built-in fallback copy of Defender Antivirus copy accelerator library
+      - from: Disable Defender Antivirus file activity tracking library
+        to: Disable built-in fallback copy of Defender Antivirus file activity tracking library
+      - from: Disable Defender Antivirus service module
+        to: Disable built-in fallback copy of Defender Antivirus service library
+      - from: Disable Defender Antivirus communication module
+        to: Disable built-in fallback copy of Defender Antivirus communication library
+      - from: Disable Defender Antivirus command-line utility
+        to: Disable opening the Defender Antivirus command-line utility from File Explorer
+      - from: Disable Defender Antivirus device filter driver
+        to: Disable built-in Defender Antivirus device filter driver file (no known effect on home computers)
+      - from: Disable Defender Antivirus data storage location
+        to: Remove configured Defender Antivirus data storage location (no proven effect)
+      - from: Disable Defender Firewall "Windows Defender Firewall with Advanced Security"
+        to: Disable Group Policy Editor page of "Windows Defender Firewall with Advanced Security"
+      - from: Disable "Publish to Web" option for files and folders
+        to: Disable "Publish to Web" option for files and folders (no known effect on Windows 10 and 11)
+      - from: Disable Windows Update fallback driver search
+        to: Disable Windows Update driver search in driver dialogs (may have no effect)
+      - from: Remove Edge application selection associations
+        to: Remove Edge records of default app notifications
+      - from: Disable fetching package information from NPM and Bower in Visual Studio Code
+        to: Disable fetching package information in Visual Studio Code (still contacts npm if it is installed)
     removed:
       - name: Disable processing of Desktop Analytics
         reason: It wrote the default value of a policy that has no effect on current Windows versions.
@@ -810,8 +846,6 @@ changes:
         recommend: standard
       - name: Enable encrypted DNS lookups in Edge (other policies turn them off)
         recommend: standard
-      - name: Enable encrypted DNS lookups in Brave (other policies turn them off)
-        recommend: standard
     leftPresets:
       - name: Disable sending of KMS activation data (volume-licensed PCs)
         reason: It only covers volume-licensed PCs.
@@ -843,7 +877,7 @@ changes:
         reason: NVIDIA does not document these registry values, and their effect is not confirmed.
       - name: Disable "Order Prints" picture task
         reason: It targets a task list from Windows XP, and no effect on Windows 10 or 11 has been shown.
-      - name: Disable "Publish to Web" option for files and folders
+      - name: Disable "Publish to Web" option for files and folders (no known effect on Windows 10 and 11)
         reason: It targets a task list from Windows XP, and no effect on Windows 10 or 11 has been shown.
       - name: Disable indexing of encrypted items
         reason: Windows already does this by default, and changing the setting rebuilds the search index.

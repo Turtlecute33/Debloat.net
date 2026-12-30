@@ -203,6 +203,11 @@ changes:
         reason: Embedded posts and comments on some websites load only after a click.
 
   - date: 2026-12-30
+    renamed:
+      - from: Disable fetching package information from NPM and Bower in Visual Studio Code
+        to: Disable fetching package information in Visual Studio Code (still contacts npm if it is installed)
+      - from: Disable automatic fetching of Microsoft recommendations in Visual Studio Code
+        to: Disable extension recommendation notifications in Visual Studio Code
     added:
       - name: Disable GNOME donation reminders
         recommend: strict
@@ -265,8 +270,6 @@ changes:
       - name: Disable sending the computer name to networks (the computer may no longer be reachable by name)
       - name: Disable unprivileged io_uring access (may break some databases and virtual machines)
       - name: Enable encrypted DNS lookups in Chrome (other policies turn them off)
-        recommend: standard
-      - name: Enable encrypted DNS lookups in Brave (other policies turn them off)
         recommend: standard
     leftPresets:
       - name: Disable GNOME software usage statistics
