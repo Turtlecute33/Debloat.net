@@ -9,8 +9,12 @@
     HTTPS, Windows Update, Microsoft Defender, the firewall, the Microsoft Store, search, the
     sign-in services and Edge. At the end it compares the machine with the state it started in.
 
-    It fails when something that worked before does not work after a step, or when a preset does not
-    run to its end. Differences that stay after the revert are reported, not counted as a failure:
+    Each step can run in its own process with -Step, in the order "before", "standard.apply",
+    "strict.apply", "strict.revert", "report". The workflow does that, because a machine that stops
+    answering takes its log with it, and then the last finished step shows where it happened.
+
+    "report" fails when something that worked before does not work after a step, or when a preset does
+    not run to its end. Differences that stay after the revert are reported, not counted as a failure:
     the machine changes on its own, and some scripts restore the Windows default instead of a value
     that the image had set.
 
@@ -26,6 +30,7 @@ param(
     [Parameter(Mandatory = $true)] [string] $OutputDirectory,
     # Longest a whole preset may take before it is killed.
     [int] $TimeoutSeconds = 3600,
+    [ValidateSet('all', 'before', 'standard.apply', 'strict.apply', 'strict.revert', 'report')] [string] $Step = 'all',
     [switch] $Force
 )
 
@@ -71,8 +76,11 @@ $checks = [ordered] @{
         "platform $($status.AMProductVersion)"
     }
     'Defender: signature update' = {
-        Update-MpSignature -ErrorAction Stop
-        'ok'
+        # The service can still be starting when protection was just turned on.
+        foreach ($attempt in 1..4) {
+            try { Update-MpSignature -ErrorAction Stop; return "ok, attempt $attempt" } catch { $problem = $_; Start-Sleep -Seconds 15 }
+        }
+        throw $problem
     }
     'Defender: detects the EICAR test file' = {
         # The standard harmless test text, split so that this file itself is not detected.
@@ -142,7 +150,7 @@ $checks = [ordered] @{
         $userData = Join-Path $env:TEMP "check-edge-$([Guid]::NewGuid())"
         $page = Join-Path $env:TEMP "check-edge-$([Guid]::NewGuid()).html"
         $arguments = "--headless=new --disable-gpu --no-first-run --user-data-dir=`"$userData`" --dump-dom https://example.com"
-        $process = Start-Process -FilePath $edge -ArgumentList $arguments -RedirectStandardOutput $page -PassThru
+        $process = Start-Process -FilePath $edge -ArgumentList $arguments -RedirectStandardOutput $page -RedirectStandardError "$page.log" -PassThru
         if (-not $process.WaitForExit(90000)) { $process.Kill(); throw 'No answer within 90 seconds' }
         if ((Get-Content -LiteralPath $page -Raw) -notmatch 'Example Domain') { throw 'The page did not load' }
         'ok'
@@ -229,47 +237,84 @@ function Get-PresetState {
     return $state
 }
 
-$record = [ordered] @{ steps = [ordered] @{}; checks = [ordered] @{}; changes = [ordered] @{} }
-$problems = New-Object 'System.Collections.Generic.List[string]'
+$stateFile = Join-Path $OutputDirectory 'initial-state.xml'
 
-Restore-ImageChanges
-$initialState = Get-PresetState
-Write-Host 'Checks before any script:'
-$before = Invoke-Checks
-$record.checks['before'] = $before
-foreach ($name in $before.Keys) { Write-Host "  $name - $($before[$name])" }
+function Read-Record {
+    $names = 'before', 'standard.apply', 'strict.apply', 'strict.revert'
+    return @($names | ForEach-Object { Join-Path $OutputDirectory "$_.json" } | Where-Object { Test-Path -LiteralPath $_ } |
+        ForEach-Object { [IO.File]::ReadAllText($_) | ConvertFrom-Json })
+}
 
-foreach ($step in 'standard.apply', 'strict.apply', 'strict.revert') {
-    Write-Host "`n=== $step"
-    $run = [BatchRunner]::Run((Join-Path $InputDirectory "presets\$step.bat"), $env:TEMP, $TimeoutSeconds * 1000)
-    [IO.File]::WriteAllLines((Join-Path $OutputDirectory "$step.log"), $run.Lines, $utf8)
-    $errorLines = @($run.Lines | Where-Object { $_.StartsWith('E ') -and $_.Trim() -ne 'E' })
-    $finished = @($run.Lines | Where-Object { $_ -match 'Your privacy and security is now hardened' }).Count -gt 0
-    $record.steps[$step] = [ordered] @{ exitCode = $run.ExitCode; timedOut = $run.TimedOut; seconds = $run.Seconds; lines = $run.Lines.Count; errorLines = $errorLines.Count; finished = $finished }
-    Write-Host ($record.steps[$step] | ConvertTo-Json -Compress)
-    if ($run.TimedOut -or -not $finished) { $problems.Add("$step did not run to its end") }
-    $state = Get-PresetState
-    $record.changes[$step] = [string[]] @(Compare-SystemState $initialState $state 2000)
-    $after = Invoke-Checks
-    $record.checks[$step] = $after
-    foreach ($name in $after.Keys) {
-        $broke = $before[$name].StartsWith('ok') -and -not $after[$name].StartsWith('ok')
-        if ($broke) { $problems.Add("$name stopped working after ${step}: $($after[$name])") }
-        Write-Host "  $(if ($broke) { 'BROKE ' } else { '' })$name - $($after[$name])"
+function Write-Record([System.Collections.IDictionary] $record) {
+    [IO.File]::WriteAllText((Join-Path $OutputDirectory "$($record.step).json"), ($record | ConvertTo-Json -Depth 6), $utf8)
+}
+
+function Write-Checks($results) {
+    foreach ($name in $results.Keys) { Write-Host "  $name - $($results[$name])" }
+}
+
+function Invoke-Before {
+    Restore-ImageChanges
+    Get-PresetState | Export-Clixml -LiteralPath $stateFile
+    $results = Invoke-Checks
+    Write-Checks $results
+    Write-Record ([ordered] @{ step = 'before'; checks = $results })
+}
+
+function Invoke-Preset([string] $name) {
+    $file = Join-Path $InputDirectory "presets\$name.bat"
+    $run = [BatchRunner]::Run($file, $env:TEMP, $TimeoutSeconds * 1000)
+    [IO.File]::WriteAllLines((Join-Path $OutputDirectory "$name.log"), $run.Lines, $utf8)
+    # The file prints a heading for each script and ends with `pause`, whose text depends on the language.
+    $expected = @([IO.File]::ReadAllLines($file) | Where-Object { $_ -match '^echo --- ' }).Count
+    $started = @($run.Lines | Where-Object { $_ -match '^O --- ' }).Count
+    $summary = [ordered] @{
+        exitCode = $run.ExitCode; timedOut = $run.TimedOut; seconds = $run.Seconds; scripts = $expected; started = $started
+        errorLines = @($run.Lines | Where-Object { $_.StartsWith('E ') -and $_.Trim() -ne 'E' }).Count
+        finished = (-not $run.TimedOut) -and $run.ExitCode -eq 0 -and $started -eq $expected
     }
+    Write-Host ($summary | ConvertTo-Json -Compress)
+    $changes = [string[]] @(Compare-SystemState (Import-Clixml -LiteralPath $stateFile) (Get-PresetState) 2000)
+    $results = Invoke-Checks
+    Write-Checks $results
+    Write-Record ([ordered] @{ step = $name; run = $summary; checks = $results; changes = $changes })
 }
 
-$residual = $record.changes['strict.revert']
-Write-Host "`n=== Different from the start after the revert: $($residual.Count)"
-$residual | ForEach-Object { Write-Host "  $_" }
-$untested = @($before.Keys | Where-Object { -not $before[$_].StartsWith('ok') })
-[IO.File]::WriteAllText((Join-Path $OutputDirectory 'presets.json'), ($record | ConvertTo-Json -Depth 6), $utf8)
-if ($untested.Count -gt 0) {
-    Write-Host "`n::warning::Not tested, because it did not work before any script ran: $($untested -join '; ')"
+function Write-Report {
+    $records = Read-Record
+    $before = @($records | Where-Object { $_.step -eq 'before' })[0].checks
+    $problems = New-Object 'System.Collections.Generic.List[string]'
+    foreach ($name in 'standard.apply', 'strict.apply', 'strict.revert') {
+        $record = @($records | Where-Object { $_.step -eq $name })
+        if ($record.Count -eq 0) { $problems.Add("$name has no result"); continue }
+        if (-not $record[0].run.finished) { $problems.Add("$name did not run to its end") }
+        foreach ($check in $before.PSObject.Properties) {
+            $after = $record[0].checks.$($check.Name)
+            if ($check.Value.StartsWith('ok') -and -not $after.StartsWith('ok')) { $problems.Add("$($check.Name) stopped working after ${name}: $after") }
+        }
+    }
+    $reverted = @($records | Where-Object { $_.step -eq 'strict.revert' })
+    if ($reverted.Count -gt 0) {
+        # An empty key has no effect. Windows and the scripts leave many of them.
+        $residual = @($reverted[0].changes | Where-Object { $_ -notmatch '=> <key>$' -and $_ -notmatch '^\+ reg:.*\\ = $' })
+        Write-Host "Different from the start after the revert: $($residual.Count), and $($reverted[0].changes.Count - $residual.Count) empty registry keys"
+        $residual | ForEach-Object { Write-Host "  $_" }
+    }
+    $untested = @($before.PSObject.Properties | Where-Object { -not $_.Value.StartsWith('ok') } | ForEach-Object { $_.Name })
+    if ($untested.Count -gt 0) {
+        Write-Host "`n::warning::Not tested, because it did not work before any script ran: $($untested -join '; ')"
+    }
+    if ($problems.Count -gt 0) {
+        $problems | ForEach-Object { Write-Host "::error::$_" }
+        return 1
+    }
+    Write-Host "`nEverything that worked before still works."
+    return 0
 }
-if ($problems.Count -gt 0) {
-    $problems | ForEach-Object { Write-Host "::error::$_" }
-    exit 1
+
+if ($Step -in 'all', 'before') { Invoke-Before }
+foreach ($name in 'standard.apply', 'strict.apply', 'strict.revert') {
+    if ($Step -in 'all', $name) { Write-Host "`n=== $name"; Invoke-Preset $name }
 }
-Write-Host "`nEverything that worked before still works."
+if ($Step -in 'all', 'report') { exit (Write-Report) }
 exit 0

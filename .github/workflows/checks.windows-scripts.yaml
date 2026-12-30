@@ -114,12 +114,63 @@ jobs:
           name: windows-scripts
           path: dist-windows-scripts
       -
-        name: Apply and revert the presets
+        name: Record the start and check Windows
         shell: powershell
         run: >-
           ./tests/checks/windows-scripts/run-presets.ps1
           -InputDirectory dist-windows-scripts
           -OutputDirectory windows-preset-results
+          -Step before
+      -
+        name: Save results so far # A machine that stops answering uploads nothing afterwards
+        uses: ./.github/actions/upload-artifact
+        with:
+          name: presets-${{ matrix.os }}-before
+          path: windows-preset-results
+      -
+        name: Apply the Standard preset
+        shell: powershell
+        run: >-
+          ./tests/checks/windows-scripts/run-presets.ps1
+          -InputDirectory dist-windows-scripts
+          -OutputDirectory windows-preset-results
+          -Step standard.apply
+      -
+        name: Save results so far # A machine that stops answering uploads nothing afterwards
+        uses: ./.github/actions/upload-artifact
+        with:
+          name: presets-${{ matrix.os }}-standard.apply
+          path: windows-preset-results
+      -
+        name: Apply the Strict preset
+        shell: powershell
+        run: >-
+          ./tests/checks/windows-scripts/run-presets.ps1
+          -InputDirectory dist-windows-scripts
+          -OutputDirectory windows-preset-results
+          -Step strict.apply
+      -
+        name: Save results so far # A machine that stops answering uploads nothing afterwards
+        uses: ./.github/actions/upload-artifact
+        with:
+          name: presets-${{ matrix.os }}-strict.apply
+          path: windows-preset-results
+      -
+        name: Revert the presets
+        shell: powershell
+        run: >-
+          ./tests/checks/windows-scripts/run-presets.ps1
+          -InputDirectory dist-windows-scripts
+          -OutputDirectory windows-preset-results
+          -Step strict.revert
+      -
+        name: Compare
+        shell: powershell
+        run: >-
+          ./tests/checks/windows-scripts/run-presets.ps1
+          -InputDirectory dist-windows-scripts
+          -OutputDirectory windows-preset-results
+          -Step report
       -
         name: Upload results
         if: ${{ !cancelled() }}
