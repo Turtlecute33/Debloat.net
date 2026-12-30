@@ -221,9 +221,11 @@ function Restore-ImageChanges {
     try {
         Set-MpPreference -DisableRealtimeMonitoring $false -DisableBehaviorMonitoring $false -DisableIOAVProtection $false `
             -DisableScriptScanning $false -DisableArchiveScanning $false -ErrorAction Stop
-        # The images leave out whole drives, where the test file would not be noticed.
+        # The images leave out whole drives, where the test file would not be noticed. The Windows 11 ARM
+        # machine stops responding after a few minutes without this, before any script ran, so it keeps them.
         $excluded = @((Get-MpPreference).ExclusionPath | Where-Object { $_ })
-        if ($excluded.Count -gt 0) { Remove-MpPreference -ExclusionPath $excluded -ErrorAction Stop }
+        $isServer = (Get-CimInstance Win32_OperatingSystem).ProductType -ne 1
+        if ($isServer -and $excluded.Count -gt 0) { Remove-MpPreference -ExclusionPath $excluded -ErrorAction Stop }
     } catch {
         Write-Host "Defender could not be turned on: $($_.Exception.Message)"
     }
