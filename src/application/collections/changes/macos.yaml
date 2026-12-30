@@ -174,6 +174,47 @@ changes:
     removed:
       - name: Clear Firefox HTML5 cookies
         reason: Firefox no longer uses the file that it deleted. Clear Firefox cookies deletes the current site data, but also signs you out of websites.
+    added:
+      - name: Disable GitHub CLI telemetry
+        recommend: standard
+      - name: Disable Vercel CLI telemetry
+        recommend: standard
+      - name: Disable Cloudflare Wrangler telemetry
+        recommend: standard
+      - name: Disable Expo CLI telemetry
+        recommend: standard
+      - name: Disable Supabase CLI telemetry
+        recommend: standard
+      - name: Disable Claude Code telemetry and error reports (turns off some features)
+      - name: Disable AWS CDK CLI telemetry
+        recommend: standard
+      - name: Disable Cypress telemetry and crash reports
+        recommend: standard
+      - name: Disable Gradio analytics
+        recommend: strict
+      - name: Disable Streamlit usage statistics
+        recommend: standard
+      - name: Disable Anaconda and Miniconda telemetry
+        recommend: standard
+      - name: Disable PlatformIO telemetry
+        recommend: standard
+      - name: Disable fastlane usage metrics
+        recommend: standard
+      - name: Disable Thunderbird telemetry
+        recommend: standard
+      - name: Disable Firefox remote feature changes between updates (delays fixes, may remove features)
+      - name: Disable Firefox page preloading (pages may open slightly slower)
+        recommend: strict
+      - name: Disable Firefox extension and feature recommendations
+        recommend: standard
+      - name: Disable Visual Studio Code telemetry
+        recommend: standard
+      - name: Disable AI features in Visual Studio Code (removes Copilot chat and inline suggestions)
+        recommend: strict
+      - name: Disable Microsoft Office features that analyze your content (breaks Copilot, Dictation, Designer and Translator)
+        recommend: strict
+      - name: Configure Microsoft Office to show local folders first when opening and saving files
+        recommend: strict
     leftPresets:
       - name: Remove Siri from status menu
         reason: No source shows that it has an effect on macOS 15 or later.

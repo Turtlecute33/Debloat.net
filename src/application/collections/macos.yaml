@@ -2336,6 +2336,125 @@ actions:
                                         prefName: privacy.globalprivacycontrol.enabled
                                         jsonValue: 'true'
                     -
+                        name: Disable Firefox remote feature changes between updates (delays fixes, may remove features)
+                        # Not part of a preset: it delays fixes, and features such as the built-in VPN can disappear.
+                        docs: |-
+                            This script stops Mozilla from changing features in your Firefox between updates.
+
+                            Mozilla can change performance, stability and features in an installed Firefox without an update [1].
+                            This is on by default [2].
+
+                            The script sets `nimbus.rollouts.enabled` to `false`, which is the preference behind the option "Allow
+                            Firefox to improve features, performance, and stability between updates" in the settings of Firefox [3]
+                            [5]. Restart Firefox to apply it.
+
+                            Mozilla's policy for this needs Firefox 148 or later, or Firefox ESR 153 or later [1].
+
+                            Normal updates of Firefox continue. This does not stop studies, which Firefox handles separately [3]. It
+                            is not a telemetry switch either.
+
+                            > **Caution**:
+                            > - Fixes that Mozilla sends this way arrive only with the next update of Firefox.
+                            > - Features that Mozilla turned on this way may disappear. The built-in VPN of Firefox can be one of
+                            >   them [4], so check it if you use it.
+
+                            If you do not run this script, Mozilla can change features in your Firefox between updates.
+
+                            [1]: https://firefox-admin-docs.mozilla.org/reference/policies/disableremoteimprovements/ "DisableRemoteImprovements | Firefox administrator reference | firefox-admin-docs.mozilla.org"
+                            [2]: https://github.com/mozilla-firefox/firefox/blob/release/browser/app/profile/firefox.js "firefox/browser/app/profile/firefox.js at release · mozilla-firefox/firefox | github.com"
+                            [3]: https://github.com/mozilla-firefox/firefox/blob/release/toolkit/components/nimbus/ExperimentAPI.sys.mjs "firefox/toolkit/components/nimbus/ExperimentAPI.sys.mjs at release · mozilla-firefox/firefox | github.com"
+                            [4]: https://github.com/mozilla-firefox/firefox/blob/release/toolkit/components/nimbus/FeatureManifest.yaml "firefox/toolkit/components/nimbus/FeatureManifest.yaml at release · mozilla-firefox/firefox | github.com"
+                            [5]: https://github.com/mozilla-firefox/firefox/blob/release/browser/locales/en-US/browser/preferences/preferences.ftl "firefox/browser/locales/en-US/browser/preferences/preferences.ftl at release · mozilla-firefox/firefox | github.com"
+                        call:
+                            function: AddFirefoxPrefs
+                            parameters:
+                                prefName: nimbus.rollouts.enabled
+                                jsonValue: 'false'
+                    -
+                        name: Disable Firefox page preloading (pages may open slightly slower)
+                        recommend: strict
+                        docs: |-
+                            This script reduces how often Firefox contacts websites before you open them.
+
+                            To open pages faster, Firefox can prepare for what you may do next. By default, it looks up the
+                            addresses of websites early [1] [2], opens connections early [3] and downloads pages that a website
+                            marks as likely to come next [4]. Websites that you never open can see your IP address this way.
+
+                            The script sets the preferences below. Restart Firefox to apply them.
+
+                            - `network.dns.disablePrefetch` and `network.dns.disablePrefetchFromHTTPS` to `true`: Firefox stops
+                              early address lookups. Mozilla's own policy for this sets the same two preferences [1].
+                            - `network.http.speculative-parallel-limit` to `0`: Firefox should no longer open most connections early [3].
+                            - `network.prefetch-next` to `false`: Firefox should no longer download pages in advance [4].
+
+                            The effect of the last two is known from the source code of Firefox [3] [4]. This does not stop all
+                            early contact. Some address lookups may still happen, and a website that you open can still ask
+                            Firefox to connect to another website early [5].
+
+                            > **Consideration:** Some pages may open slightly slower.
+
+                            If you do not run this script, Firefox contacts some websites before you open them.
+
+                            [1]: https://firefox-admin-docs.mozilla.org/reference/policies/networkprediction/ "NetworkPrediction | Firefox administrator reference | firefox-admin-docs.mozilla.org"
+                            [2]: https://github.com/mozilla-firefox/firefox/blob/release/modules/libpref/init/StaticPrefList.yaml "firefox/modules/libpref/init/StaticPrefList.yaml at release · mozilla-firefox/firefox | github.com"
+                            [3]: https://github.com/mozilla-firefox/firefox/blob/release/netwerk/protocol/http/nsHttpConnectionMgr.cpp "firefox/netwerk/protocol/http/nsHttpConnectionMgr.cpp at release · mozilla-firefox/firefox | github.com"
+                            [4]: https://github.com/mozilla-firefox/firefox/blob/release/uriloader/prefetch/nsPrefetchService.cpp "firefox/uriloader/prefetch/nsPrefetchService.cpp at release · mozilla-firefox/firefox | github.com"
+                            [5]: https://github.com/mozilla-firefox/firefox/blob/release/netwerk/protocol/http/EarlyHintPreconnect.cpp "firefox/netwerk/protocol/http/EarlyHintPreconnect.cpp at release · mozilla-firefox/firefox | github.com"
+                        call:
+                            -
+                                function: AddFirefoxPrefs
+                                parameters:
+                                    prefName: network.dns.disablePrefetch
+                                    jsonValue: 'true'
+                            -
+                                function: AddFirefoxPrefs
+                                parameters:
+                                    prefName: network.dns.disablePrefetchFromHTTPS
+                                    jsonValue: 'true'
+                            -
+                                function: AddFirefoxPrefs
+                                parameters:
+                                    prefName: network.http.speculative-parallel-limit
+                                    jsonValue: '0'
+                            -
+                                function: AddFirefoxPrefs
+                                parameters:
+                                    prefName: network.prefetch-next
+                                    jsonValue: 'false'
+                    -
+                        name: Disable Firefox extension and feature recommendations
+                        recommend: standard
+                        docs: |-
+                            This script stops Firefox from recommending extensions and features while you browse.
+
+                            Firefox can suggest an extension or one of its own features based on the pages you visit. The
+                            matching runs inside the browser. The preferences for both are on by default [1], and
+                            Mozilla's policy for messages to users changes the same ones [2].
+
+                            This script sets the preferences below to `false`. Restart Firefox to apply them.
+
+                            - `browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons`: extensions [1] [2].
+                            - `browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features`: features [1] [2]. This
+                              should also hide the message in the Firefox menu that asks you to make Firefox your default
+                              browser [3].
+
+                            If you do not run this script, Firefox keeps showing these recommendations.
+
+                            [1]: https://github.com/mozilla-firefox/firefox/blob/release/browser/app/profile/firefox.js "firefox/browser/app/profile/firefox.js at release · mozilla-firefox/firefox | github.com"
+                            [2]: https://web.archive.org/web/20261219063527/https://firefox-admin-docs.mozilla.org/reference/policies/usermessaging/ "UserMessaging | Firefox for Enterprise | firefox-admin-docs.mozilla.org"
+                            [3]: https://github.com/mozilla-firefox/firefox/blob/release/browser/components/asrouter/modules/OnboardingMessageProvider.sys.mjs "firefox/browser/components/asrouter/modules/OnboardingMessageProvider.sys.mjs at release · mozilla-firefox/firefox | github.com"
+                        call:
+                            -
+                                function: AddFirefoxPrefs
+                                parameters:
+                                    prefName: browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons
+                                    jsonValue: 'false'
+                            -
+                                function: AddFirefoxPrefs
+                                parameters:
+                                    prefName: browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features
+                                    jsonValue: 'false'
+                    -
                         name: Disable Firefox sponsored content on the new tab page
                         recommend: standard
                         docs: |-
@@ -2586,6 +2705,64 @@ actions:
                                 prefName: dom.security.https_only_mode
                                 jsonValue: 'true'
             -
+                category: Configure Thunderbird
+                docs: |-
+                    Mozilla Thunderbird is a free and open-source email client.
+
+                    These scripts limit the data that Thunderbird sends to its developers.
+                children:
+                    -
+                        name: Disable Thunderbird telemetry
+                        recommend: standard
+                        docs: |-
+                            This script stops Thunderbird, Mozilla's email client, from sending telemetry to its developers.
+
+                            Thunderbird sends telemetry by default [1]. This script turns on the `DisableTelemetry` policy [2] in
+                            `/Library/Preferences/org.mozilla.thunderbird`, together with `EnterprisePoliciesEnabled`, which
+                            Thunderbird needs before it reads any policy there [4]. According to Thunderbird's documentation, this
+                            prevents the upload of telemetry data and also turns off its storage on your computer [2]. The policy
+                            needs Thunderbird 78 or later [2]. Restart Thunderbird to apply the change.
+
+                            This script does not turn off crash reports, the start page or the notifications that Thunderbird
+                            downloads.
+
+                            > **Caution**:
+                            > - Thunderbird will show in its settings that it is managed by an organization.
+                            > - This locks the option to share data in the settings of Thunderbird, and blocks its `about:telemetry`
+                            >   page [3].
+
+                            If other Thunderbird policies are set in `/Library/Preferences/org.mozilla.thunderbird.plist`, reverting keeps
+                            policy support turned on, because Thunderbird ignores all of them otherwise [4].
+
+                            If you do not run this script, Thunderbird sends telemetry unless you turn it off in its settings.
+
+                            [1]: https://hg-edge.mozilla.org/releases/comm-release/file/tip/mail/app/profile/all-thunderbird.js "mail/app/profile/all-thunderbird.js | comm-release | hg-edge.mozilla.org"
+                            [2]: https://github.com/thunderbird/policy-templates/blob/master/docs/policies/release/README.md#disabletelemetry "policy-templates/docs/policies/release/README.md at master · thunderbird/policy-templates | GitHub | github.com"
+                            [3]: https://hg-edge.mozilla.org/releases/comm-release/file/tip/mail/components/enterprisepolicies/Policies.sys.mjs "mail/components/enterprisepolicies/Policies.sys.mjs | comm-release | hg-edge.mozilla.org"
+                            [4]: https://github.com/mozilla-firefox/firefox/blob/release/toolkit/components/enterprisepolicies/macOSPoliciesParser.sys.mjs "firefox/toolkit/components/enterprisepolicies/macOSPoliciesParser.sys.mjs at release · mozilla-firefox/firefox | github.com"
+                        code: |-
+                            # Enable Thunderbird policies so the telemetry can be configured.
+                            sudo defaults write /Library/Preferences/org.mozilla.thunderbird EnterprisePoliciesEnabled -bool TRUE
+                            # Disable sending usage data
+                            sudo defaults write /Library/Preferences/org.mozilla.thunderbird DisableTelemetry -bool TRUE
+                        revertCode: |-
+                            thunderbird_policies='/Library/Preferences/org.mozilla.thunderbird'
+                            if sudo defaults read "$thunderbird_policies" DisableTelemetry > /dev/null 2>&1; then
+                                sudo defaults delete "$thunderbird_policies" DisableTelemetry
+                            else
+                                echo 'Skipping, the DisableTelemetry policy is not set.'
+                            fi
+                            # Thunderbird ignores every policy in this file without `EnterprisePoliciesEnabled`, so delete it only if no other
+                            # policy remains. `defaults read` prints the top-level keys with an indentation of four spaces.
+                            if ! sudo defaults read "$thunderbird_policies" EnterprisePoliciesEnabled > /dev/null 2>&1; then
+                                echo 'Skipping, Thunderbird policies are not turned on.'
+                            elif sudo defaults read "$thunderbird_policies" 2>/dev/null \
+                                | grep '^    [^ })]' | grep -v '^    EnterprisePoliciesEnabled = ' > /dev/null; then
+                                echo 'Thunderbird policies stay turned on, because other policies are set.'
+                            else
+                                sudo defaults delete "$thunderbird_policies" EnterprisePoliciesEnabled
+                            fi
+            -
                 category: Configure Brave
                 docs: |-
                     Brave is a web browser built on Chromium [1].
@@ -2602,9 +2779,11 @@ actions:
                     If a configuration profile from your organization (MDM) already manages Brave, the scripts change nothing and
                     report it, so that they never interfere with policies set by an administrator.
 
-                    > **Caution:** macOS may delete this file when you restart. Users of a similar tool report this [3], but we
-                    > have not tested it. After a restart, check `brave://policy`. If the policies are gone, run the scripts
-                    > again.
+                    > **Caution:** These settings may last only until you restart your Mac. Users of a similar tool
+                    > report this [3], and another software maker says that macOS clears this folder at every start on
+                    > a Mac that no organization manages [4]. We found no Apple page about this and have not tested
+                    > it. After a restart, check `brave://policy`. If the policies are gone, run the scripts again, or
+                    > turn the features off in Brave's own settings where Brave offers it.
 
                     > **Note:** While any of these policies is set, Brave shows **Managed by your organization** in its menu and
                     > on `brave://management` [1]. This does not share your data with anyone; it only means that a policy is in
@@ -2613,6 +2792,7 @@ actions:
                     [1]: https://web.archive.org/web/20261028190136/https://support.brave.app/hc/en-us/articles/360039248271-Group-Policy "Group Policy | Brave Help Center | support.brave.app"
                     [2]: https://web.archive.org/web/20260831034728/https://github.com/brave/brave-core/blob/master/browser/policy/brave_simple_policy_map.h "brave-core/browser/policy/brave_simple_policy_map.h at master · brave/brave-core | github.com"
                     [3]: https://github.com/ChaoticSi1ence/SlimBrave-Neo/issues/6 "Feature Request / Bug: Changes do not persist after reboot on Apple Silicon (M5 Mac) · Issue #6 · ChaoticSi1ence/SlimBrave-Neo | github.com"
+                    [4]: https://docs.netbird.io/manage/peers/mdm-deployment/macos-mdm-policy "Enforce Netbird Settings on macOS | docs.netbird.io"
                 children:
                     -
                         name: Disable Brave product analytics
@@ -2728,16 +2908,202 @@ actions:
                                 policyName: BraveAIChatEnabled
                                 value: 'false'
             -
-                name: Disable Microsoft Office telemetry
-                recommend: standard
-                call:
-                    function: SetUserPreference
-                    parameters:
-                        domain: com.microsoft.office
-                        key: DiagnosticDataTypePreference
-                        valueType: string
-                        value: ZeroDiagnosticData
-                        deleteOnRevert: 'true'
+                category: Configure Microsoft Office
+                docs: |-
+                    These scripts change settings that Microsoft documents for Office for Mac. They turn off diagnostic data
+                    and the online features that analyze your documents, and show the folders on this Mac first when you open
+                    or save a file.
+                children:
+                    -
+                        name: Disable Microsoft Office telemetry
+                        recommend: standard
+                        docs: |-
+                            This script stops Office for Mac from sending diagnostic data about how you use its apps.
+
+                            It sets `DiagnosticDataTypePreference` to `ZeroDiagnosticData`, which turns off both required
+                            and optional diagnostic data [1]. It works with Office 16.28 and later [1]. Restart the Office
+                            apps to apply it.
+
+                            If you do not run this script, Office sends required diagnostic data. For home users, it sends
+                            optional data only if they agree to it in the privacy settings. With a work or school account
+                            that has a Microsoft 365 subscription, or with Office LTSC Standard for Mac 2024, it sends
+                            both kinds, and you cannot change this inside Office [1].
+
+                            > **Consideration:** Office still contacts Microsoft for services that it needs, such as the
+                            > check of your license, and for its online features, which have separate settings [1].
+
+                            [1]: https://learn.microsoft.com/en-us/microsoft-365-apps/privacy/mac-privacy-preferences "Use preferences to manage privacy controls for Office for Mac | Microsoft Learn | learn.microsoft.com"
+                        call:
+                            function: SetUserPreference
+                            parameters:
+                                domain: com.microsoft.office
+                                key: DiagnosticDataTypePreference
+                                valueType: string
+                                value: ZeroDiagnosticData
+                                deleteOnRevert: 'true'
+                    -
+                        name: Disable Microsoft Office features that analyze your content (breaks Copilot, Dictation, Designer and Translator)
+                        recommend: strict
+                        docs: |-
+                            This script turns off the Office features that send the content of your documents to Microsoft
+                            for analysis.
+
+                            These *connected experiences that analyze your content* give design ideas, editing suggestions
+                            and similar help [1]. PowerPoint Designer and Translator are examples [2].
+
+                            The script sets `OfficeExperiencesAnalyzingContentPreference` to `FALSE` [1]. According to
+                            Microsoft, this also makes Copilot unavailable in Excel, OneNote, Outlook, PowerPoint and Word
+                            [3]. Saving to OneDrive and working on a document with others are not part of these features
+                            [2].
+
+                            It works with Office for Mac 16.28 and later [1]. Restart the Office apps to apply it.
+
+                            If you do not run this script, these features are available. Home users can also turn them off
+                            in *Preferences* > *Privacy*. Office does not offer this choice with a work or school account
+                            that has a Microsoft 365 subscription, or in Office LTSC Standard for Mac 2024 [1].
+
+                            > **Caution:**
+                            > - Copilot [3], PowerPoint Designer and Translator stop working [2].
+                            > - Dictation, Transcribe and live captions in PowerPoint stop working [2].
+                            > - Excel data types and Python in Excel stop working [2].
+                            > - Editor keeps only its basic checks [2].
+
+                            > **Consideration:** Office copies the privacy choices of your account to your other devices
+                            > [4]. Microsoft does not say whether this includes a choice made by this script.
+
+                            [1]: https://learn.microsoft.com/en-us/microsoft-365-apps/privacy/mac-privacy-preferences "Use preferences to manage privacy controls for Office for Mac | Microsoft Learn | learn.microsoft.com"
+                            [2]: https://web.archive.org/web/20261223110017/https://learn.microsoft.com/en-us/microsoft-365-apps/privacy/connected-experiences "Connected experiences in Office | Microsoft Learn | learn.microsoft.com"
+                            [3]: https://learn.microsoft.com/en-us/copilot/plan/microsoft-365-copilot-privacy "Data, Privacy, and Security for Microsoft Copilot | Microsoft Learn | learn.microsoft.com"
+                            [4]: https://support.microsoft.com/en-us/office/account-privacy-settings-3e7bc183-bf52-4fd0-8e6b-78978f7f121b "Access your Account Privacy Settings | Microsoft Support | support.microsoft.com"
+                        call:
+                            function: SetUserPreference
+                            parameters:
+                                domain: com.microsoft.office
+                                key: OfficeExperiencesAnalyzingContentPreference
+                                valueType: bool
+                                value: 'false'
+                    -
+                        name: Configure Microsoft Office to show local folders first when opening and saving files
+                        recommend: strict
+                        docs: |-
+                            This script makes Word, Excel and PowerPoint show the folders on this Mac first in the *Open*
+                            and *Save* dialogs, instead of online locations. This makes it less likely that you save a
+                            file to OneDrive by accident.
+
+                            It sets `DefaultsToLocalOpenSave` to `true` [1]. Microsoft documents this setting for Word,
+                            Excel and PowerPoint 16.16 and later [1]. Restart these apps to apply it.
+
+                            If you do not run this script, the setting is `false` [1], and the dialogs may start with
+                            online locations.
+
+                            > **Consideration:**
+                            > - OneDrive and SharePoint should stay available in the dialogs. This script does not turn
+                            >   them off, and it does not move files that are already online.
+                            > - Files that you save only on this Mac are not backed up to OneDrive and are not available
+                            >   on your other devices. AutoSave works only for files in OneDrive or SharePoint [2], so save
+                            >   the other files yourself.
+
+                            [1]: https://learn.microsoft.com/en-us/microsoft-365-apps/mac/preferences-office "Set suite-wide preferences for Office for Mac | Microsoft Learn | learn.microsoft.com"
+                            [2]: https://support.microsoft.com/en-us/office/collab-files/what-is-autosave "What is AutoSave? | Microsoft Support | support.microsoft.com"
+                        call:
+                            function: SetUserPreference
+                            parameters:
+                                domain: com.microsoft.office
+                                key: DefaultsToLocalOpenSave
+                                valueType: bool
+                                value: 'true'
+            -
+                category: Disable Visual Studio Code data collection
+                docs: |-
+                    Visual Studio Code is a source-code editor made by Microsoft. It sends usage data, error reports and
+                    crash reports to Microsoft by default [1].
+
+                    These scripts change the settings file of your user account,
+                    `~/Library/Application Support/Code/User/settings.json` [2].
+
+                    [1]: https://web.archive.org/web/20261220180440/https://code.visualstudio.com/docs/configure/telemetry "Telemetry | Visual Studio Code | code.visualstudio.com"
+                    [2]: https://code.visualstudio.com/docs/configure/settings "User and workspace settings | Visual Studio Code | code.visualstudio.com"
+                children:
+                    -
+                        name: Disable Visual Studio Code telemetry
+                        recommend: standard
+                        docs: |-
+                            This script stops Visual Studio Code from sending usage data, error reports and crash reports
+                            to Microsoft.
+
+                            It changes these settings:
+
+                            - `telemetry.telemetryLevel` is set to `off`, which turns off all three types of data [1].
+                            - `telemetry.enableTelemetry` and `telemetry.enableCrashReporter` are set to `false`. These
+                              are the older settings. Visual Studio Code still sends no telemetry when either of them is
+                              `false` [2].
+
+                            This also turns off the experiments that Microsoft runs in Visual Studio Code, so some new
+                            features may reach you later [1]. Restart Visual Studio Code to apply the change to
+                            crash reports [3].
+
+                            If you do not run this script, Visual Studio Code sends all three types of data unless you
+                            turned them off yourself.
+
+                            > **Consideration:**
+                            > - Extensions can send their own data, which these settings do not control [1].
+                            > - If `settings.json` has comments, this script removes them. A copy with the comments is
+                            >   kept in the same folder.
+
+                            [1]: https://web.archive.org/web/20261220180440/https://code.visualstudio.com/docs/configure/telemetry "Telemetry | Visual Studio Code | code.visualstudio.com"
+                            [2]: https://github.com/microsoft/vscode/blob/f5b2b95fc58245ca7c5f0b3f99eca15ae33e18fe/src/vs/platform/telemetry/common/telemetryUtils.ts#L138-L146 "vscode/src/vs/platform/telemetry/common/telemetryUtils.ts | microsoft/vscode | GitHub | github.com"
+                            [3]: https://github.com/microsoft/vscode/blob/main/src/vs/platform/telemetry/common/telemetryService.ts "vscode/src/vs/platform/telemetry/common/telemetryService.ts at main | microsoft/vscode | GitHub | github.com"
+                        call:
+                            -
+                                function: SetVsCodeSetting
+                                parameters:
+                                    setting: telemetry.telemetryLevel
+                                    jsonValue: '"off"'
+                            -
+                                function: SetVsCodeSetting
+                                parameters:
+                                    setting: telemetry.enableTelemetry
+                                    jsonValue: 'false'
+                            -
+                                function: SetVsCodeSetting
+                                parameters:
+                                    setting: telemetry.enableCrashReporter
+                                    jsonValue: 'false'
+                    -
+                        name: Disable AI features in Visual Studio Code (removes Copilot chat and inline suggestions)
+                        recommend: strict
+                        docs: |-
+                            This script turns off and hides the AI features that are built into Visual Studio Code, by
+                            setting `chat.disableAIFeatures` to `true` [1].
+
+                            According to Microsoft, this covers the features of GitHub Copilot, such as chat, code
+                            completions and next edit suggestions, and it also turns off the Copilot extensions if they
+                            are installed [2]. AI extensions from other companies are not mentioned, so they may keep
+                            working.
+
+                            The setting exists since Visual Studio Code 1.104 [2]. Older versions ignore it.
+
+                            If you do not run this script, Visual Studio Code shows its AI features. The setting is off by
+                            default [1] [3].
+
+                            > **Caution:**
+                            > - Copilot chat, agents and inline suggestions disappear, also if you pay for Copilot.
+                            > - If you use Settings Sync, the setting also reaches your other computers [2].
+                            > - If `settings.json` has comments, this script removes them. A copy with the comments is
+                            >   kept in the same folder.
+
+                            Other profiles in Visual Studio Code have their own settings file [4], which this script does
+                            not change.
+
+                            [1]: https://code.visualstudio.com/docs/agents/reference/ai-settings "AI settings reference | Visual Studio Code | code.visualstudio.com"
+                            [2]: https://code.visualstudio.com/updates/v1_104 "August 2025 (version 1.104) | Visual Studio Code | code.visualstudio.com"
+                            [3]: https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/chat/browser/chat.shared.contribution.ts "vscode/chat.shared.contribution.ts at main · microsoft/vscode · GitHub | github.com"
+                            [4]: https://code.visualstudio.com/docs/configure/settings "User and workspace settings | Visual Studio Code | code.visualstudio.com"
+                        call:
+                            function: SetVsCodeSetting
+                            parameters:
+                                setting: chat.disableAIFeatures
+                                jsonValue: 'true'
             -
                 name: Remove Google Software Update service
                 docs: |-
@@ -2817,9 +3183,9 @@ actions:
                     Many development tools and frameworks send usage data (telemetry) to their makers when you run them, such as
                     the commands you use, your operating system, and details about your projects.
 
-                    Each script here adds one documented opt-out environment variable to your shell login files (`~/.zprofile`,
+                    Each script here adds one or two opt-out environment variables to your shell login files (`~/.zprofile`,
                     and `~/.bash_profile` or the bash login file you already use), so the setting applies to every terminal you
-                    open afterwards. Reverting removes only the line the script added.
+                    open afterwards. Reverting removes only the lines the script added.
 
                     Programs started outside a terminal, for example by an editor launched from the Dock, do not read these files
                     and may still send data.
@@ -2891,6 +3257,40 @@ actions:
                             parameters:
                                 configuration: export STORYBOOK_DISABLE_TELEMETRY=1
                     -
+                        name: Disable Cypress telemetry and crash reports
+                        recommend: standard
+                        docs: |-
+                            This script opts out of the usage events and error reports that Cypress sends to its maker.
+
+                            Cypress is a tool for testing web applications. By default, it sends its maker details about
+                            its own errors [1] and anonymous usage events [2].
+
+                            The script sets two variables:
+
+                            - `CYPRESS_DISABLE_GUEST_TELEMETRY` turns off what Cypress reports when you are not signed in, including
+                              anonymous usage events [2]. Cypress added it in version 15.21.0 [2].
+                              Older versions ignore it and can keep sending usage events.
+                            - `CYPRESS_CRASH_REPORTS`, set to `0`, opts out of sending error data [1]. This also works in
+                              older versions.
+
+                            Cypress says to set the second variable before you install Cypress [1]. In its current source code, both
+                            variables are read while Cypress runs [3], so they should also apply to a copy that is already installed.
+
+                            Data that you send to Cypress Cloud when you sign in or record test runs is not affected.
+
+                            [1]: https://docs.cypress.io/app/references/advanced-installation "Advanced Installation | Cypress Documentation | docs.cypress.io"
+                            [2]: https://docs.cypress.io/app/references/changelog "Changelog | Cypress Documentation | docs.cypress.io"
+                            [3]: https://github.com/cypress-io/cypress/blob/develop/packages/server/lib/cloud/reporting_disabled.ts "cypress/packages/server/lib/cloud/reporting_disabled.ts at develop · cypress-io/cypress | github.com"
+                        call:
+                            -
+                                function: PersistUserEnvironmentConfiguration
+                                parameters:
+                                    configuration: export CYPRESS_DISABLE_GUEST_TELEMETRY=1
+                            -
+                                function: PersistUserEnvironmentConfiguration
+                                parameters:
+                                    configuration: export CYPRESS_CRASH_REPORTS=0
+                    -
                         name: Disable Turborepo telemetry
                         recommend: standard
                         docs: |-
@@ -2901,6 +3301,25 @@ actions:
                             function: PersistUserEnvironmentConfiguration
                             parameters:
                                 configuration: export TURBO_TELEMETRY_DISABLED=1
+                    -
+                        name: Disable fastlane usage metrics
+                        recommend: standard
+                        docs: |-
+                            This script opts out of the usage metrics that fastlane sends to Google Analytics.
+
+                            fastlane is a tool that builds and releases iOS and Android apps. By default, it sends usage metrics to
+                            Google Analytics [1] [2]. They include a salted hash of the app identifier, how fastlane was installed and
+                            run, and the versions of fastlane, Ruby, Xcode and the operating system [1].
+
+                            The script sets `FASTLANE_OPT_OUT_USAGE` to `1`. fastlane documents this variable as an opt-out [1]. It is
+                            an alternative to adding `opt_out_usage` to the `Fastfile` of each project [1].
+
+                            [1]: https://docs.fastlane.tools/#metrics "Metrics | fastlane docs | docs.fastlane.tools"
+                            [2]: https://github.com/fastlane/fastlane/blob/master/fastlane_core/lib/fastlane_core/analytics/analytics_ingester_client.rb "fastlane/fastlane_core/lib/fastlane_core/analytics/analytics_ingester_client.rb at master · fastlane/fastlane | github.com"
+                        call:
+                            function: PersistUserEnvironmentConfiguration
+                            parameters:
+                                configuration: export FASTLANE_OPT_OUT_USAGE=1
                     -
                         name: Disable HashiCorp Checkpoint data collection
                         recommend: strict # Also stops upgrade and security bulletin notices
@@ -2919,6 +3338,28 @@ actions:
                             function: PersistUserEnvironmentConfiguration
                             parameters:
                                 configuration: export CHECKPOINT_DISABLE=1
+                    -
+                        name: Disable AWS CDK CLI telemetry
+                        recommend: standard
+                        docs: |-
+                            This script opts out of the usage data that the AWS CDK command-line tool sends to Amazon.
+
+                            The AWS CDK command-line tool (`cdk`) defines and deploys Amazon Web Services resources from code. Version
+                            2.1100.0 and later send usage data to Amazon by default, such as the commands you run, parts of your
+                            configuration, the AWS region and a random ID of your computer [1].
+
+                            The script sets `CDK_DISABLE_CLI_TELEMETRY` to `true`, which AWS documents as an opt-out [1]. It takes
+                            precedence over the `cli-telemetry` setting of a project [1]. The tool accepts only `true` and `1` [2].
+
+                            This does not turn off the separate usage data that CDK applications report. For that, AWS documents the
+                            `--no-version-reporting` option [1]. Amazon still sees the deployments you make.
+
+                            [1]: https://docs.aws.amazon.com/cdk/v2/guide/cli-telemetry.html "Configure AWS CDK CLI telemetry | AWS CDK v2 Developer Guide | docs.aws.amazon.com"
+                            [2]: https://github.com/aws/aws-cdk-cli/blob/main/packages/aws-cdk/lib/cli/telemetry/collect-telemetry.ts "aws-cdk-cli/packages/aws-cdk/lib/cli/telemetry/collect-telemetry.ts at main · aws/aws-cdk-cli | github.com"
+                        call:
+                            function: PersistUserEnvironmentConfiguration
+                            parameters:
+                                configuration: export CDK_DISABLE_CLI_TELEMETRY=true
                     -
                         name: Disable Azure CLI telemetry
                         recommend: standard
@@ -2963,6 +3404,121 @@ actions:
                             parameters:
                                 configuration: export HF_HUB_DISABLE_TELEMETRY=1
                     -
+                        name: Disable Gradio analytics
+                        recommend: strict # Also stops notices about new Gradio versions
+                        docs: |-
+                            This script opts out of the usage data that the Gradio library sends to its maker.
+
+                            Gradio is a Python library that provides the web page of many local AI tools. By default, it sends its maker
+                            data such as the Gradio version, the components and features an app uses, and your IP address [1]. According
+                            to Gradio, nothing is collected from the people who use the app [1].
+
+                            The script sets `GRADIO_ANALYTICS_ENABLED` to `False`, which Gradio documents for turning analytics off in
+                            all Gradio apps on the computer [1] [2].
+
+                            Gradio does not check `HF_HUB_DISABLE_TELEMETRY` before it sends this data [3], so
+                            `Disable Hugging Face Hub telemetry` does not cover it.
+
+                            > **Caution:** Gradio no longer tells you that a newer version is available [4], so check for updates
+                            > yourself.
+
+                            An app that turns analytics on in its own code can still check for a new version [4], but Gradio should
+                            not send the usage data [3].
+
+                            [1]: https://www.gradio.app/guides/sharing-your-app#analytics "Sharing Your App | Gradio | gradio.app"
+                            [2]: https://www.gradio.app/guides/environment-variables "Environment Variables | Gradio | gradio.app"
+                            [3]: https://github.com/gradio-app/gradio/blob/main/gradio/analytics.py "gradio/gradio/analytics.py at main · gradio-app/gradio | github.com"
+                            [4]: https://github.com/gradio-app/gradio/blob/main/gradio/blocks.py "gradio/gradio/blocks.py at main · gradio-app/gradio | github.com"
+                        call:
+                            function: PersistUserEnvironmentConfiguration
+                            parameters:
+                                configuration: export GRADIO_ANALYTICS_ENABLED=False
+                    -
+                        name: Disable Streamlit usage statistics
+                        recommend: standard
+                        docs: |-
+                            This script opts out of the usage statistics that the Streamlit framework sends to its maker.
+
+                            Streamlit is a Python framework for data and AI web apps. By default, it sends usage statistics to its
+                            maker [1].
+
+                            Streamlit reads each configuration option from an environment variable that starts with `STREAMLIT_`,
+                            followed by the section and the name of the option [2]. The script sets
+                            `STREAMLIT_BROWSER_GATHER_USAGE_STATS` to `false`, which is the `browser.gatherUsageStats`
+                            option [1] [2] [3].
+
+                            The variable takes precedence over `config.toml` files, and a command-line option takes precedence over the
+                            variable [2]. It applies to Streamlit apps that run on this computer, not to apps that you open on other
+                            servers.
+
+                            [1]: https://docs.streamlit.io/develop/api-reference/configuration/config.toml "config.toml | Streamlit Docs | docs.streamlit.io"
+                            [2]: https://docs.streamlit.io/develop/concepts/configuration/options "Working with configuration options | Streamlit Docs | docs.streamlit.io"
+                            [3]: https://github.com/streamlit/streamlit/blob/develop/lib/streamlit/config_option.py "streamlit/lib/streamlit/config_option.py at develop · streamlit/streamlit | github.com"
+                        call:
+                            function: PersistUserEnvironmentConfiguration
+                            parameters:
+                                configuration: export STREAMLIT_BROWSER_GATHER_USAGE_STATS=false
+                    -
+                        name: Disable Anaconda and Miniconda telemetry
+                        recommend: standard
+                        docs: |-
+                            This script opts out of the usage data that Anaconda Distribution and Miniconda send to Anaconda.
+
+                            Anaconda Distribution and Miniconda install Python and its packages with the `conda` tool. They come with
+                            two add-ons that send usage data to Anaconda by default. One adds random identifiers to the requests that
+                            `conda` makes [1]. The other reports how you use the `create`, `install` and `search` commands, the packages
+                            in your environment and your channel addresses [2].
+
+                            The script sets two variables:
+
+                            - `CONDA_ANACONDA_ANON_USAGE`, set to `no`, turns off the identifiers, as Anaconda documents [1].
+                            - `CONDA_PLUGINS_ANACONDA_TELEMETRY`, set to `false`, turns off the reports. Anaconda documents this setting
+                              only for the `.condarc` file [2]. The variable follows the rule of `conda` for add-on settings [3] [4].
+
+                            The variables take precedence over `.condarc` files [5]. Installing and updating packages should work as
+                            before.
+
+                            Miniforge does not come with these add-ons. This script does not cover other Anaconda programs or signing in
+                            to an Anaconda account.
+
+                            [1]: https://www.anaconda.com/docs/reference/data-collection/anaconda-anon-usage "anaconda-anon-usage | Anaconda | anaconda.com"
+                            [2]: https://www.anaconda.com/docs/reference/data-collection/conda-anaconda-telemetry "conda-anaconda-telemetry | Anaconda | anaconda.com"
+                            [3]: https://docs.conda.io/projects/conda/en/stable/dev-guide/plugins/settings.html "Settings | conda documentation | docs.conda.io"
+                            [4]: https://github.com/conda/conda/blob/main/tests/plugins/test_settings.py "conda/tests/plugins/test_settings.py at main · conda/conda | github.com"
+                            [5]: https://docs.conda.io/projects/conda/en/stable/user-guide/configuration/use-condarc.html "Using the .condarc conda configuration file | conda documentation | docs.conda.io"
+                        call:
+                            -
+                                function: PersistUserEnvironmentConfiguration
+                                parameters:
+                                    configuration: export CONDA_ANACONDA_ANON_USAGE=no
+                            -
+                                function: PersistUserEnvironmentConfiguration
+                                parameters:
+                                    configuration: export CONDA_PLUGINS_ANACONDA_TELEMETRY=false
+                    -
+                        name: Disable PlatformIO telemetry
+                        recommend: standard
+                        docs: |-
+                            This script opts out of the usage and diagnostic data that PlatformIO sends to its maker.
+
+                            PlatformIO is a tool for programming boards such as Arduino and ESP32. By default, it sends usage and
+                            diagnostic data, such as the commands you run, the board you use, errors in PlatformIO itself and an ID made
+                            from the network hardware address of your computer [1].
+
+                            The script sets `PLATFORMIO_SETTING_ENABLE_TELEMETRY` to `no`, which PlatformIO documents for turning this
+                            off [2]. It takes precedence over a choice you made with `pio settings set enable_telemetry` [2].
+
+                            > **Caution:** PlatformIO in an editor that you open from the Dock does not see the variable and can keep
+                            > sending data.
+                            > To cover this as well, run `pio settings set enable_telemetry no` in a terminal.
+
+                            [1]: https://docs.piolabs.com/reference/cli/pio-settings "pio settings | PlatformIO Docs | docs.piolabs.com"
+                            [2]: https://docs.piolabs.com/reference/environment-variables "Environment variables | PlatformIO Docs | docs.piolabs.com"
+                        call:
+                            function: PersistUserEnvironmentConfiguration
+                            parameters:
+                                configuration: export PLATFORMIO_SETTING_ENABLE_TELEMETRY=no
+                    -
                         name: Disable vcpkg telemetry
                         recommend: standard
                         docs: |-
@@ -2974,6 +3530,165 @@ actions:
                             function: PersistUserEnvironmentConfiguration
                             parameters:
                                 configuration: export VCPKG_DISABLE_METRICS=1
+                    -
+                        name: Disable GitHub CLI telemetry
+                        recommend: standard
+                        docs: |-
+                            This script stops the GitHub command-line tool (`gh`) from sending usage data to GitHub.
+
+                            By default, version 2.91.0 and later send pseudonymous telemetry, such as the command you run, the names of
+                            its options and an ID for your device [1] [2]. Older versions ignore this setting. GitHub collects no
+                            telemetry when you use the tool with GitHub Enterprise Server [1].
+
+                            The script sets the `GH_TELEMETRY` environment variable to `false`, which GitHub documents as a way to opt
+                            out [1]. The variable takes precedence over `DO_NOT_TRACK` and over the `telemetry` option of `gh config`
+                            [3].
+
+                            Extensions for `gh` and GitHub Copilot CLI collect data separately, and this script does not cover them [1].
+
+                            If you do not run this script, the GitHub CLI sends usage data unless you opted out another way.
+
+                            [1]: https://docs.github.com/en/github-cli/github-cli/github-cli-telemetry "GitHub CLI telemetry | GitHub Docs | docs.github.com"
+                            [2]: https://github.com/cli/cli/releases/tag/v2.91.0 "Release GitHub CLI 2.91.0 | cli/cli | GitHub | github.com"
+                            [3]: https://github.com/cli/cli/blob/trunk/internal/telemetry/telemetry.go "cli/internal/telemetry/telemetry.go | cli/cli | GitHub | github.com"
+                        call:
+                            function: PersistUserEnvironmentConfiguration
+                            parameters:
+                                configuration: export GH_TELEMETRY=false
+                    -
+                        name: Disable Vercel CLI telemetry
+                        recommend: standard
+                        docs: |-
+                            This script stops the Vercel command-line tool (`vercel`) from sending usage data to Vercel.
+
+                            The Vercel CLI sends the commands you run, details about your computer, and identifiers of your device,
+                            user, team and project [1]. If it crashes, the report can also include your name, username, email address
+                            and file paths [1]. Taking part is optional [1].
+
+                            The script sets the `VERCEL_TELEMETRY_DISABLED` environment variable to `1`, which Vercel documents as a way
+                            to opt out [1]. It does not change the saved setting, so `vercel telemetry status` can still show telemetry
+                            as enabled [1].
+
+                            This script covers only the Vercel CLI. Next.js and Turborepo have their own scripts in this category.
+
+                            If you do not run this script, the Vercel CLI sends usage data unless you opted out another way.
+
+                            [1]: https://vercel.com/docs/cli/about-telemetry "Telemetry | Vercel CLI | Vercel Docs | vercel.com"
+                        call:
+                            function: PersistUserEnvironmentConfiguration
+                            parameters:
+                                configuration: export VERCEL_TELEMETRY_DISABLED=1
+                    -
+                        name: Disable Cloudflare Wrangler telemetry
+                        recommend: standard
+                        docs: |-
+                            This script stops Wrangler, the command-line tool for Cloudflare Workers, from sending usage data to
+                            Cloudflare.
+
+                            By default, Wrangler sends the commands you run with some arguments hidden, details about your project and
+                            computer, and whether an AI coding agent ran the command [1] [2]. Cloudflare also receives your IP address
+                            with this data [1].
+
+                            The script sets the `WRANGLER_SEND_METRICS` environment variable to `false`, which Cloudflare documents as a
+                            way to disable telemetry [1]. The variable takes precedence over `send_metrics` in a project and over
+                            `wrangler telemetry enable` [2].
+
+                            Cloudflare still receives the requests that Wrangler needs to do its work, such as deployments.
+
+                            If you do not run this script, Wrangler sends usage data unless you opted out another way.
+
+                            [1]: https://github.com/cloudflare/workers-sdk/blob/main/packages/wrangler/telemetry.md "Wrangler CLI Telemetry | cloudflare/workers-sdk | GitHub | github.com"
+                            [2]: https://github.com/cloudflare/workers-sdk/blob/main/packages/wrangler/src/metrics/metrics-config.ts "workers-sdk/packages/wrangler/src/metrics/metrics-config.ts | cloudflare/workers-sdk | GitHub | github.com"
+                        call:
+                            function: PersistUserEnvironmentConfiguration
+                            parameters:
+                                configuration: export WRANGLER_SEND_METRICS=false
+                    -
+                        name: Disable Expo CLI telemetry
+                        recommend: standard
+                        docs: |-
+                            This script stops the Expo command-line tool (`npx expo`) from sending usage data to Expo.
+
+                            Expo is a toolkit for building apps with React Native. Its tools collect anonymous data about general usage,
+                            and taking part is optional [1]. If you are signed in, the source code shows that this data includes a hash of
+                            your user ID [2].
+
+                            The script sets the `EXPO_NO_TELEMETRY` environment variable to `1`, which Expo documents as a way to opt out
+                            [1]. The Expo CLI does not load its telemetry client when this variable is on [3].
+
+                            This script is not documented to cover the separate EAS command-line tool or the apps that you build with
+                            Expo.
+
+                            If you do not run this script, the Expo CLI sends usage data unless you opted out another way.
+
+                            [1]: https://docs.expo.dev/more/expo-cli/#telemetry "Expo CLI | Expo Documentation | docs.expo.dev"
+                            [2]: https://github.com/expo/expo/blob/main/packages/@expo/cli/src/utils/telemetry/Telemetry.ts "expo/packages/@expo/cli/src/utils/telemetry/Telemetry.ts | expo/expo | GitHub | github.com"
+                            [3]: https://github.com/expo/expo/blob/main/packages/@expo/cli/src/utils/telemetry/index.ts "expo/packages/@expo/cli/src/utils/telemetry/index.ts | expo/expo | GitHub | github.com"
+                        call:
+                            function: PersistUserEnvironmentConfiguration
+                            parameters:
+                                configuration: export EXPO_NO_TELEMETRY=1
+                    -
+                        name: Disable Supabase CLI telemetry
+                        recommend: standard
+                        docs: |-
+                            This script stops the Supabase command-line tool (`supabase`) from sending usage data to Supabase.
+
+                            The Supabase CLI collects usage data, such as the commands you run [1]. It links this data to a device ID
+                            and, after you sign in, to your Supabase account [1]. Taking part is optional [1].
+
+                            The script sets the `SUPABASE_TELEMETRY_DISABLED` environment variable to `1`, which Supabase documents as a
+                            way to opt out [1]. The variable takes precedence over the setting saved with `supabase telemetry` [2].
+
+                            The tool still checks GitHub for new versions, because that check is separate from telemetry [1]. This
+                            script does not affect projects hosted on Supabase.
+
+                            If you do not run this script, the Supabase CLI sends usage data unless you opted out another way.
+
+                            [1]: https://supabase.com/docs/guides/local-development/cli/getting-started#telemetry "Supabase CLI | Supabase Docs | supabase.com"
+                            [2]: https://github.com/supabase/cli/blob/HEAD/apps/cli/src/shared/telemetry/consent.ts "cli/apps/cli/src/shared/telemetry/consent.ts | supabase/cli | GitHub | github.com"
+                        call:
+                            function: PersistUserEnvironmentConfiguration
+                            parameters:
+                                configuration: export SUPABASE_TELEMETRY_DISABLED=1
+                    -
+                        name: Disable Claude Code telemetry and error reports (turns off some features)
+                        docs: |-
+                            This script stops the Claude Code AI coding tool from sending usage metrics and error reports.
+
+                            Claude Code sends usage metrics by default when you connect directly to Anthropic [1]. Since version
+                            2.1.198, it also sends error reports if you sign in with a Pro, Max or Ultra subscription [1]. According to
+                            Anthropic, the metrics never include your code, prompts or file paths [1].
+
+                            The script sets the `DISABLE_TELEMETRY` and `DISABLE_ERROR_REPORTING` environment variables to `1`, which
+                            Anthropic documents as the ways to opt out [1]. Any other non-empty value, even `0` or `false`, opts out
+                            too, so only removing the variables turns the data collection back on [2].
+
+                            > **Caution:** Claude Code also stops fetching the feature flags that turn some features on. Features such as
+                            > `/import`, `/ship`, ultrareview, channels and the keyboard shortcuts for the effort level stop working [2].
+                            > Remote Control no longer connects automatically by default, needs version 2.1.283 or later (2.1.304 in the
+                            > Claude Desktop app), and is unavailable if your organization requires Trusted Devices [3]. Revert this
+                            > script to get these features back.
+
+                            The names of these variables are generic, so other programs may read them too.
+
+                            Your prompts and code are still sent to the AI provider, because Claude Code needs them to answer.
+
+                            If you do not run this script, Claude Code sends usage metrics, and error reports for the subscriptions
+                            above, unless you opted out another way.
+
+                            [1]: https://code.claude.com/docs/en/data-usage "Data usage | Claude Code Docs | code.claude.com"
+                            [2]: https://code.claude.com/docs/en/env-vars "Environment variables | Claude Code Docs | code.claude.com"
+                            [3]: https://code.claude.com/docs/en/remote-control "Remote Control | Claude Code Docs | code.claude.com"
+                        call:
+                            -
+                                function: PersistUserEnvironmentConfiguration
+                                parameters:
+                                    configuration: export DISABLE_TELEMETRY=1
+                            -
+                                function: PersistUserEnvironmentConfiguration
+                                parameters:
+                                    configuration: export DISABLE_ERROR_REPORTING=1
             -
                 category: Disable command-line tool history
                 docs: |-
@@ -6537,6 +7252,215 @@ functions:
                         fi
                     done
     -
+        name: SetVsCodeSetting
+        # 💡 Purpose:
+        #   macOS version of the Linux function of the same name: sets one property in the `settings.json` of Visual Studio
+        #   Code, and on revert restores the recorded value, or removes the property if there was none.
+        # ❗ JavaScript through `osascript`, which is part of macOS, rather than Python as on Linux: `/usr/bin/python3` is
+        #   only a stub that asks to install the Command Line Tools on Macs that do not have them.
+        # ❗ The JavaScript only reads the file and prints the result. The shell checks that output before it writes, so a
+        #   failure cannot empty the file. `tee` keeps the owner, the permissions and a symbolic link.
+        # ❗ VS Code allows comments and trailing commas, but `JSON.parse` rejects both. The two expressions match string
+        #   literals first and put them back unchanged, so `//` or `,}` inside a value is left alone. Rewriting the file
+        #   cannot keep the comments, so the original is copied first, each time to a new name (`settings.json.bak`,
+        #   `settings.json.2.bak`), because an older copy lacks later comments.
+        # ❗ Characters outside ASCII are written as `\u` escapes, as on Linux, so no text encoding can damage them.
+        # ❗ The heredoc delimiter is quoted, so the shell does not expand anything in the JavaScript.
+        # References:
+        #   - https://code.visualstudio.com/docs/configure/settings
+        parameters:
+            - name: setting
+            - name: jsonValue # Compact JSON literal, such as `true`, `false` or `"off"`.
+        call:
+            function: RunAsTargetUser
+            parameters:
+                code: |-
+                    vscode_setting='{{ $setting }}'
+                    vscode_value='{{ $jsonValue }}'
+                    vscode_user_dir="$target_home/Library/Application Support/Code/User"
+                    vscode_settings_file="$vscode_user_dir/settings.json"
+                    vscode_state_dir="$target_home/.local/state/privacy.sexy/vscode"
+                    vscode_state_file="$vscode_state_dir/$(printf '%s\0%s' "$vscode_settings_file" "$vscode_setting" | shasum -a 256 | awk '{ print $1 }')"
+                    # Arguments: settings file (empty if missing), setting, new value (`absent` removes the setting).
+                    # Prints `plain` or `comments`, then the current value or `absent`, then the changed file. It writes nothing.
+                    change_vscode_setting() {
+                        run_as_target_user osascript -l JavaScript - "$@" <<'EOF'
+                    ObjC.import('Foundation');
+                    function run(argv) {
+                        const [settingsFile, settingName, newValue] = argv;
+                        let source = '{}';
+                        if (settingsFile) {
+                            source = ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(settingsFile, $.NSUTF8StringEncoding, null));
+                            if (typeof source !== 'string') {
+                                throw new Error('The file cannot be read as UTF-8 text.');
+                            }
+                            source = source.trim() ? source : '{}';
+                        }
+                        let settings;
+                        let format = 'plain';
+                        try {
+                            settings = JSON.parse(source);
+                        } catch (error) {
+                            const strictSource = source
+                                .replace(/("(?:[^"\\]|\\[\s\S])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (match, text) => text || ' ')
+                                .replace(/("(?:[^"\\]|\\[\s\S])*")|,(?=\s*[}\]])/g, (match, text) => text || '');
+                            settings = JSON.parse(strictSource);
+                            format = 'comments';
+                        }
+                        if (settings === null || typeof settings !== 'object' || Array.isArray(settings)) {
+                            throw new Error('The file does not contain a JSON object.');
+                        }
+                        const exists = Object.prototype.hasOwnProperty.call(settings, settingName);
+                        const currentValue = exists ? JSON.stringify(settings[settingName]) : 'absent';
+                        if (newValue === 'absent') {
+                            delete settings[settingName];
+                        } else {
+                            settings[settingName] = JSON.parse(newValue);
+                        }
+                        return [format, currentValue, JSON.stringify(settings, null, 2)].join('\n')
+                            .replace(/[\u007f-\uffff]/g, (character) => '\\u' + character.charCodeAt(0).toString(16).padStart(4, '0'));
+                    }
+                    EOF
+                    }
+                    write_vscode_settings() {
+                        if [ "$(printf '%s\n' "$1" | sed -n 1p)" = 'comments' ]; then
+                            vscode_backup_file="$vscode_settings_file.bak"
+                            vscode_backup_number=1
+                            while [ -e "$vscode_backup_file" ] || [ -L "$vscode_backup_file" ]; do
+                                vscode_backup_number=$((vscode_backup_number + 1))
+                                vscode_backup_file="$vscode_settings_file.$vscode_backup_number.bak"
+                            done
+                            run_as_target_user cp -p "$vscode_settings_file" "$vscode_backup_file" || return 1
+                            echo "The file has comments or trailing commas, which are lost when it is rewritten. A copy that has them is at \"$vscode_backup_file\"."
+                        fi
+                        printf '%s\n' "$1" | sed 1,2d | run_as_target_user tee "$vscode_settings_file" > /dev/null
+                    }
+                    if [ -d "${vscode_user_dir%/*}" ] && ! ls "${vscode_user_dir%/*}" > /dev/null 2>&1; then
+                        >&2 echo "Failed to read \"${vscode_user_dir%/*}\". If macOS denied access, your terminal app needs access to it"
+                        >&2 echo '(System Settings > Privacy & Security > Files & Folders or Full Disk Access).'
+                    elif [ ! -d "$vscode_user_dir" ]; then
+                        echo 'Skipping, no Visual Studio Code settings folder was found for this user.'
+                    elif [ ! -f "$vscode_settings_file" ] && { [ -e "$vscode_settings_file" ] || [ -L "$vscode_settings_file" ]; }; then
+                        echo "Skipping, \"$vscode_settings_file\" is not a file."
+                    else
+                        # Visual Studio Code creates the file only when a setting is first changed.
+                        vscode_source_file=''
+                        if [ -f "$vscode_settings_file" ]; then
+                            vscode_source_file="$vscode_settings_file"
+                        fi
+                        vscode_result="$(change_vscode_setting "$vscode_source_file" "$vscode_setting" "$vscode_value")"
+                        vscode_current_value="$(printf '%s\n' "$vscode_result" | sed -n 2p)"
+                        if [[ ! "$vscode_result" =~ ^(plain|comments) ]]; then
+                            >&2 echo "Failed to read \"$vscode_settings_file\" as JSON. It was not changed."
+                        elif [ "$vscode_current_value" = "$vscode_value" ]; then
+                            echo "Skipping, \"$vscode_setting\" is already set to $vscode_value."
+                        else
+                            vscode_state_created='false'
+                            vscode_state_ready='true'
+                            if [ ! -e "$vscode_state_file" ]; then
+                                vscode_state_created='true'
+                                if ! run_as_target_user install -d -m 700 "$vscode_state_dir" \
+                                    || ! printf '%s\n' "$vscode_current_value" | run_as_target_user tee "$vscode_state_file" > /dev/null; then
+                                    vscode_state_ready='false'
+                                fi
+                            fi
+                            if [ "$vscode_state_ready" = 'false' ]; then
+                                >&2 echo "Skipping \"$vscode_setting\", could not record its original value."
+                            elif write_vscode_settings "$vscode_result"; then
+                                echo "Set \"$vscode_setting\" to $vscode_value in \"$vscode_settings_file\"."
+                            else
+                                # The record of an earlier run still holds the original value.
+                                if [ "$vscode_state_created" = 'true' ]; then
+                                    run_as_target_user rm -f "$vscode_state_file"
+                                fi
+                                >&2 echo "Failed to set \"$vscode_setting\" in \"$vscode_settings_file\"."
+                            fi
+                        fi
+                    fi
+                revertCode: |-
+                    vscode_setting='{{ $setting }}'
+                    vscode_value='{{ $jsonValue }}'
+                    vscode_user_dir="$target_home/Library/Application Support/Code/User"
+                    vscode_settings_file="$vscode_user_dir/settings.json"
+                    vscode_state_dir="$target_home/.local/state/privacy.sexy/vscode"
+                    vscode_state_file="$vscode_state_dir/$(printf '%s\0%s' "$vscode_settings_file" "$vscode_setting" | shasum -a 256 | awk '{ print $1 }')"
+                    # Arguments: settings file (empty if missing), setting, new value (`absent` removes the setting).
+                    # Prints `plain` or `comments`, then the current value or `absent`, then the changed file. It writes nothing.
+                    change_vscode_setting() {
+                        run_as_target_user osascript -l JavaScript - "$@" <<'EOF'
+                    ObjC.import('Foundation');
+                    function run(argv) {
+                        const [settingsFile, settingName, newValue] = argv;
+                        let source = '{}';
+                        if (settingsFile) {
+                            source = ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(settingsFile, $.NSUTF8StringEncoding, null));
+                            if (typeof source !== 'string') {
+                                throw new Error('The file cannot be read as UTF-8 text.');
+                            }
+                            source = source.trim() ? source : '{}';
+                        }
+                        let settings;
+                        let format = 'plain';
+                        try {
+                            settings = JSON.parse(source);
+                        } catch (error) {
+                            const strictSource = source
+                                .replace(/("(?:[^"\\]|\\[\s\S])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (match, text) => text || ' ')
+                                .replace(/("(?:[^"\\]|\\[\s\S])*")|,(?=\s*[}\]])/g, (match, text) => text || '');
+                            settings = JSON.parse(strictSource);
+                            format = 'comments';
+                        }
+                        if (settings === null || typeof settings !== 'object' || Array.isArray(settings)) {
+                            throw new Error('The file does not contain a JSON object.');
+                        }
+                        const exists = Object.prototype.hasOwnProperty.call(settings, settingName);
+                        const currentValue = exists ? JSON.stringify(settings[settingName]) : 'absent';
+                        if (newValue === 'absent') {
+                            delete settings[settingName];
+                        } else {
+                            settings[settingName] = JSON.parse(newValue);
+                        }
+                        return [format, currentValue, JSON.stringify(settings, null, 2)].join('\n')
+                            .replace(/[\u007f-\uffff]/g, (character) => '\\u' + character.charCodeAt(0).toString(16).padStart(4, '0'));
+                    }
+                    EOF
+                    }
+                    write_vscode_settings() {
+                        if [ "$(printf '%s\n' "$1" | sed -n 1p)" = 'comments' ]; then
+                            vscode_backup_file="$vscode_settings_file.bak"
+                            vscode_backup_number=1
+                            while [ -e "$vscode_backup_file" ] || [ -L "$vscode_backup_file" ]; do
+                                vscode_backup_number=$((vscode_backup_number + 1))
+                                vscode_backup_file="$vscode_settings_file.$vscode_backup_number.bak"
+                            done
+                            run_as_target_user cp -p "$vscode_settings_file" "$vscode_backup_file" || return 1
+                            echo "The file has comments or trailing commas, which are lost when it is rewritten. A copy that has them is at \"$vscode_backup_file\"."
+                        fi
+                        printf '%s\n' "$1" | sed 1,2d | run_as_target_user tee "$vscode_settings_file" > /dev/null
+                    }
+                    if [ -d "${vscode_user_dir%/*}" ] && ! ls "${vscode_user_dir%/*}" > /dev/null 2>&1; then
+                        >&2 echo "Failed to read \"${vscode_user_dir%/*}\". If macOS denied access, your terminal app needs access to it"
+                        >&2 echo '(System Settings > Privacy & Security > Files & Folders or Full Disk Access).'
+                    elif [ ! -f "$vscode_settings_file" ]; then
+                        echo "Skipping, \"$vscode_settings_file\" does not exist."
+                    elif [ ! -s "$vscode_state_file" ]; then
+                        echo "Skipping, no original value of \"$vscode_setting\" was recorded."
+                    else
+                        vscode_original_value="$(run_as_target_user cat "$vscode_state_file")"
+                        vscode_result="$(change_vscode_setting "$vscode_settings_file" "$vscode_setting" "$vscode_original_value")"
+                        vscode_current_value="$(printf '%s\n' "$vscode_result" | sed -n 2p)"
+                        if [[ ! "$vscode_result" =~ ^(plain|comments) ]]; then
+                            >&2 echo "Failed to read \"$vscode_settings_file\" as JSON. It was not changed."
+                        elif [ "$vscode_current_value" != "$vscode_value" ]; then
+                            echo "Skipping, \"$vscode_setting\" changed after privacy.sexy set it."
+                        elif write_vscode_settings "$vscode_result"; then
+                            run_as_target_user rm -f "$vscode_state_file"
+                            echo "Restored the original state of \"$vscode_setting\" in \"$vscode_settings_file\"."
+                        else
+                            >&2 echo "Failed to restore \"$vscode_setting\" in \"$vscode_settings_file\"."
+                        fi
+                    fi
+    -
         name: SetBravePolicy
         # 💡 Purpose:
         #   Sets one Brave browser policy in `/Library/Managed Preferences/com.brave.Browser.plist`, with the commands
@@ -6545,6 +7469,9 @@ functions:
         # ❗ It never edits a policy file that privacy.sexy did not create. When the file exists without the marker
         #   below, a configuration profile (MDM) or an administrator manages Brave, and changing the file could
         #   override their policies or be overwritten by them. A per-user managed file means the same.
+        # ❗ `defaults write com.brave.Browser` is not a replacement: Brave turns off Wallet, Rewards and Leo only for a
+        #   managed preference, and its source says that a value written that way does not count as managed on macOS.
+        #   - https://github.com/brave/brave-core/blob/v1.101.68/components/brave_vpn/common/brave_vpn_utils.cc
         # ❗ The marker and the per-policy state live in `/var/db`, like the other system-wide state, because
         #   `/Library/Managed Preferences` belongs to the system rather than to the invoking user.
         # References:
