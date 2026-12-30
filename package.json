@@ -71,7 +71,6 @@
     "tslib": "^2.9.1",
     "typescript": "~5.9.3",
     "vite": "^6.4.6",
-    "vite-plugin-minify": "^2.1.0",
     "vitest": "^4.1.12",
     "vue-tsc": "^3.4.4",
     "yaml-lint": "^1.7.0"
@@ -90,12 +89,25 @@
       "js-yaml": "$js-yaml"
     },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "^9.0.9"
+      "minimatch": "^11.0.25"
+    },
+    "js-beautify": {
+      "glob": "^14.0.6",
+      "minimatch": "^11.0.25"
+    },
+    "micromark-extension-math": {
+      "katex": "^0.18.2"
+    },
+    "unified-engine": {
+      "glob@^10.0.0": "^14.0.6"
     }
   },
   "//overrides": {
     "@modyfi/vite-plugin-yaml": "Pins `js-yaml` to 4.1.0, which has known vulnerabilities. `$js-yaml` uses the version from `devDependencies`",
-    "@typescript-eslint/typescript-estree": "v6 pins `minimatch` to 9.0.3, which has known vulnerabilities"
+    "@typescript-eslint/typescript-estree": "v6 pins `minimatch` to 9.0.3, which has known vulnerabilities",
+    "js-beautify": "Used by `@vue/test-utils`. Allows only versions of `glob` and `minimatch` with known vulnerabilities",
+    "micromark-extension-math": "Used by `markdownlint-cli`. Allows only versions of `katex` with known vulnerabilities",
+    "unified-engine": "Used by `remark-cli`. v11 allows only versions of `glob` with known vulnerabilities"
   },
   "allowScripts": {
     "cypress": true,

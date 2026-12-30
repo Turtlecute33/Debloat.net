@@ -3,7 +3,6 @@ import { resolve } from 'node:path';
 import { defineConfig, type Plugin, type UserConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import ViteYaml from '@modyfi/vite-plugin-yaml';
-import { ViteMinifyPlugin } from 'vite-plugin-minify';
 import distDirs from './dist-dirs.json' with { type: 'json' };
 import packageJson from './package.json' with { type: 'json' };
 import { getAliases, getClientEnvironmentVariables, getSelfDirectoryAbsolutePath } from './vite-config-helper';
@@ -45,7 +44,6 @@ export function createVueConfig(): UserConfig {
       vue(),
       ViteYaml(),
       injectPackageVersion(),
-      ViteMinifyPlugin(getStaticHtmlMinificationOptions()), // Minifies index.html
     ],
     esbuild: {
       supported: {
@@ -111,18 +109,4 @@ function getCollectionChunkName(id: string): string | undefined {
 /* Matches the emitted file names of the chunks `manualChunks` above names `collection-<os>`. */
 function isCollectionChunk(fileName: string): boolean {
   return /(?:^|\/)collection-(?:windows|macos|linux)-[^/]*\.js$/.test(fileName);
-}
-
-function getStaticHtmlMinificationOptions(): Parameters<typeof ViteMinifyPlugin>[0] {
-  return {
-    /* Options: https://www.npmjs.com/package/html-minifier-terser */
-    minifyCSS: true,
-    minifyJS: true,
-    removeComments: true,
-    noNewlinesBeforeTagClose: true,
-    removeScriptTypeAttributes: true,
-    removeStyleLinkTypeAttributes: true,
-    customAttrCollapse: /.*/, // Strip newlines from all attributes
-    collapseWhitespace: true,
-  };
 }
