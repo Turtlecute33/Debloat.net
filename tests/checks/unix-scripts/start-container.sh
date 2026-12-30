@@ -20,13 +20,13 @@ docker run --name "$container-setup" "$image" sh -c '
       dconf-cli gsettings-desktop-schemas libglib2.0-bin network-manager avahi-daemon popularity-contest
   elif command -v dnf; then
     dnf install --assumeyes systemd dbus-daemon sudo curl python3 kmod procps-ng dconf gsettings-desktop-schemas glib2 \
-      NetworkManager avahi abrt findutils which hostname
+      NetworkManager avahi abrt findutils which hostname libatomic
   elif command -v pacman; then
-    pacman -Syu --noconfirm --needed systemd dbus sudo curl python kmod procps-ng dconf gsettings-desktop-schemas glib2 \
+    pacman -Syu --noconfirm --needed systemd dbus dbus-broker-units sudo curl python kmod procps-ng dconf gsettings-desktop-schemas glib2 \
       networkmanager avahi pkgstats which
   else
     zypper --non-interactive install systemd dbus-1 sudo curl python3 kmod procps dconf gsettings-desktop-schemas glib2-tools \
-      NetworkManager avahi findutils which gawk
+      NetworkManager avahi findutils which gawk libatomic1
   fi
   useradd --create-home --shell /bin/bash tester
   mkdir -p /etc/sudoers.d
@@ -39,11 +39,15 @@ docker run --detach --privileged --cgroupns=host --name "$container" \
   --volume /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /run --tmpfs /tmp:exec \
   --volume "$node_directory:/opt/node:ro" --volume "$PWD:/work" \
   "$container-image" /sbin/init >/dev/null
-for _ in $(seq 30); do
-  docker exec "$container" systemctl list-units >/dev/null 2>&1 && break
+# `systemctl` answers before the message bus that `loginctl` needs
+for _ in $(seq 60); do
+  docker exec "$container" loginctl enable-linger tester >/dev/null 2>&1 && break
   sleep 1
 done
-docker exec "$container" loginctl enable-linger tester
+docker exec "$container" loginctl enable-linger tester || {
+  docker exec "$container" systemctl status dbus.socket dbus.service systemd-logind.service --no-pager || true
+  exit 1
+}
 sleep 3
 user_id="$(docker exec "$container" id -u tester)"
 chmod -R a+rwX "$PWD"

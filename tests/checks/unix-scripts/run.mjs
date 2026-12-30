@@ -21,7 +21,8 @@
  *   --force               Run outside GitHub Actions.
  *
  * Reading the result:
- *   A script that timed out or did not run to its end fails the run. Everything else in the summary
+ *   A script fails the run if it timed out, did not run to its end, or found no browser profile although
+ *   samples exist. Everything else in the summary
  *   is a lead to follow: what a script changes on a runner depends on what the image contains.
  */
 
@@ -34,6 +35,8 @@ import { basename, dirname, join, resolve } from 'node:path';
 
 const SCRIPT_TIMEOUT_IN_MS = 5 * 60 * 1000;
 const PRESET_TIMEOUT_IN_MS = 30 * 60 * 1000;
+// Longest a basic function may be interrupted, for example while macOS starts its firewall.
+const LONGEST_INTERRUPTION_IN_MS = 60 * 1000;
 const END_MARKER = 'Your privacy and security is now hardened';
 
 const options = process.argv.slice(2);
@@ -69,6 +72,7 @@ function runScripts() {
     'did not run to its end': [],
     'wrote to the error stream when applied': [],
     'wrote to the error stream when reverted': [],
+    'found no profile although samples exist': [],
     'changed nothing that is watched': [],
     'changed something again on the second apply': [],
     'changed something again on the second revert': [],
@@ -100,8 +104,9 @@ function runScripts() {
     console.log(`\n=== ${name}: ${lines.length}`);
     lines.forEach((line) => console.log(line));
   }
-  sections['did not run to its end'].forEach((line) => console.log(`::error::${line}`));
-  return sections['did not run to its end'].length > 0 ? 1 : 0;
+  const failures = [...sections['did not run to its end'], ...sections['found no profile although samples exist']];
+  failures.forEach((line) => console.log(`::error::${line}`));
+  return failures.length > 0 ? 1 : 0;
 }
 
 function addToSections(sections, record) {
@@ -118,6 +123,9 @@ function addToSections(sections, record) {
   add('changed something again on the second apply', record.changes.apply2);
   add('changed something again on the second revert', record.changes.revert2);
   add('still different after revert', record.changes.residual);
+  add('found no profile although samples exist', Object.values(record.runs)
+    .flatMap((run) => [...run.output, ...run.errors])
+    .filter((line) => /no (firefox|thunderbird) profile/i.test(line)));
   if (record.changes.apply1.length === 0) {
     sections['changed nothing that is watched'].push(`${title}: ${excerpt(record.runs.apply1.output.slice(-3), 3)}`);
   }
@@ -142,7 +150,13 @@ function runPresets() {
     const checks = runChecks();
     for (const [name, result] of Object.entries(checks)) {
       if (before[name] === 'ok' && result !== 'ok') {
-        problems.push(`${name} stopped working after ${step}: ${result}`);
+        const seconds = waitUntilItWorks(name);
+        if (seconds === undefined) {
+          problems.push(`${name} stopped working after ${step}: ${result}`);
+        } else {
+          checks[name] = `interrupted, works again after ${seconds}s: ${result}`;
+          console.log(`::warning::${name} was interrupted after ${step} and works again after ${seconds}s`);
+        }
       }
     }
     record.checks[step] = checks;
@@ -161,8 +175,19 @@ function runPresets() {
   return problems.length > 0 ? 1 : 0;
 }
 
+function waitUntilItWorks(checkName) {
+  const start = Date.now();
+  while (Date.now() - start < LONGEST_INTERRUPTION_IN_MS) {
+    shell('sleep 3');
+    if (runChecks([checkName])[checkName] === 'ok') {
+      return Math.round((Date.now() - start) / 1000);
+    }
+  }
+  return undefined;
+}
+
 /* What no preset may break. */
-function runChecks() {
+function runChecks(onlyNames) {
   const commonChecks = {
     DNS: isMacOs ? 'dscacheutil -q host -a name github.com | grep -q address' : 'getent hosts github.com',
     HTTPS: 'curl --fail --silent --show-error --max-time 60 --output /dev/null https://github.com',
@@ -183,7 +208,7 @@ function runChecks() {
     Firefox: 'cd "$(mktemp -d)" && timeout 90 firefox --headless --profile "$PWD" --screenshot "$PWD/page.png" https://example.com && test -s page.png',
   };
   return Object.fromEntries(
-    Object.entries({ ...commonChecks, ...(isMacOs ? macOsChecks : linuxChecks) }).map(([name, command]) => {
+    Object.entries({ ...commonChecks, ...(isMacOs ? macOsChecks : linuxChecks) }).filter(([name]) => !onlyNames || onlyNames.includes(name)).map(([name, command]) => {
       const result = shell(command, 3 * 60 * 1000);
       return [name, result.status === 0 ? 'ok' : `failed: ${result.stderr.trim().split('\n').at(-1).slice(0, 200)}`];
     }),
@@ -387,9 +412,10 @@ function isMacOsBackgroundWork(name, code) {
 /* Something to find for the scripts that clean up or that change the settings of a program. */
 function createSampleFiles() {
   const browserProfile = isMacOs ? 'Library/Application Support' : '.config';
+  // Eight characters before the dot, like the names that Firefox creates. The scripts skip other folders.
   const firefoxRoots = isMacOs
-    ? ['Library/Application Support/Firefox/Profiles/check.default-release']
-    : ['.mozilla/firefox/check.default-release', '.config/mozilla/firefox/check.default-release', '.var/app/org.mozilla.firefox/.mozilla/firefox/check.default-release'];
+    ? ['Library/Application Support/Firefox/Profiles/abcd1234.default-release']
+    : ['.mozilla/firefox/abcd1234.default-release', '.config/mozilla/firefox/abcd1234.default-release', '.var/app/org.mozilla.firefox/.mozilla/firefox/abcd1234.default-release', '.var/app/org.mozilla.firefox/config/mozilla/firefox/abcd1234.default-release'];
   const chromiumNames = isMacOs
     ? ['Google/Chrome', 'BraveSoftware/Brave-Browser', 'Microsoft Edge']
     : ['google-chrome', 'chromium', 'BraveSoftware/Brave-Browser'];
@@ -397,6 +423,7 @@ function createSampleFiles() {
   const samples = {
     ...Object.fromEntries(firefoxRoots.flatMap((root) => [
       [`${root}/user.js`, 'user_pref("browser.startup.page", 3);\n'],
+      [`${root}/prefs.js`, 'user_pref("browser.startup.page", 3);\n'],
       [`${root}/places.sqlite`, 'sample'],
       [`${root}/cookies.sqlite`, 'sample'],
       [`${root}/logins.json`, '{}'],
@@ -418,7 +445,12 @@ function createSampleFiles() {
     '.psql_history': 'select 1;\n',
     '.sqlite_history': 'select 1;\n',
     '.wget-hsts': '# HSTS\n',
-    '.thunderbird/check.default/places.sqlite': 'sample',
+    ...Object.fromEntries(['.thunderbird', '.var/app/org.mozilla.Thunderbird/.thunderbird', 'snap/thunderbird/common/.thunderbird', 'snap/thunderbird/current/.config/thunderbird']
+      .filter((root) => root === '.thunderbird' || !isMacOs)
+      .flatMap((root) => [
+        [`${root}/abcd1234.default-release/prefs.js`, 'user_pref("mail.check", 1);\n'],
+        [`${root}/abcd1234.default-release/places.sqlite`, 'sample'],
+      ])),
     ...(isMacOs ? {
       'Library/Caches/com.apple.Safari/sample': 'sample',
       '.Trash/sample file.txt': 'sample',
