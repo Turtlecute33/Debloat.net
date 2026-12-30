@@ -1,4 +1,4 @@
-# Temporary: finds out why the Windows 11 machine stops answering. Removed before the pull request.
+# Temporary: finds out why the whole preset is slow on Windows 11. Removed before the pull request.
 name: tmp-probe
 
 on:
@@ -11,9 +11,9 @@ permissions:
   actions: read
 
 jobs:
-  idle-plain:
+  whole:
     runs-on: windows-11-arm
-    timeout-minutes: 90
+    timeout-minutes: 30
     steps:
       -
         uses: actions/checkout@v7
@@ -25,124 +25,61 @@ jobs:
           run-id: 52658708682
           github-token: ${{ github.token }}
       -
-        name: Diagnose
-        timeout-minutes: 4
+        name: Before
+        timeout-minutes: 8
         continue-on-error: true
         shell: powershell
         run: |
           $ErrorActionPreference = 'Continue'
-          Get-Date; (Get-TimeZone).Id
-          powercfg.exe /a
-          powercfg.exe /q SCHEME_CURRENT SUB_SLEEP | Select-String 'GUID Alias|Current AC'
-          Get-CimInstance Win32_Service | Where-Object Name -in 'wuauserv','UsoSvc','WaaSMedicSvc','BITS','DoSvc','TrustedInstaller' | Format-Table Name, StartMode, State | Out-String
-          foreach ($k in 'HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings', 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU') { $k; Get-ItemProperty $k -ErrorAction SilentlyContinue | Out-String }
-          "reboot required: $(Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') pending: $(Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending')"
-          Get-ScheduledTask -TaskPath '\Microsoft\Windows\UpdateOrchestrator\' | ForEach-Object { "$($_.TaskName) $($_.State) next $((Get-ScheduledTaskInfo $_).NextRunTime)" }
-          Get-WinEvent -LogName System -MaxEvents 40 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' ').Substring(0, [Math]::Min(150, ("$($_.Message)" -replace '\s+', ' ').Length)))" }
+          function Measure-Start([string] $label) { 1..3 | ForEach-Object { $t = [Diagnostics.Stopwatch]::StartNew(); powershell.exe -NoProfile -NonInteractive -Command "$_" | Out-Null; "$label start $_ : $([math]::Round($t.Elapsed.TotalSeconds, 1)) s" } }
+          function Show-Pending([int] $seconds) {
+            $seen = @{}
+            $end = (Get-Date).AddSeconds($seconds)
+            while ((Get-Date) -lt $end) {
+              Get-NetTCPConnection -State SynSent -ErrorAction SilentlyContinue | ForEach-Object { $k = "$((Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).Name)/$($_.OwningProcess) -> $($_.RemoteAddress):$($_.RemotePort)"; $seen[$k] = 1 + $seen[$k] }
+              Start-Sleep -Milliseconds 500
+            }
+            $seen.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 25 | ForEach-Object { "pending $($_.Value)x $($_.Key)" }
+            'dns:'; Get-DnsClientCache | Select-Object -Property Entry, Data -Last 60 | ForEach-Object { "$($_.Entry) $($_.Data)" } | Sort-Object -Unique
+          }
+          function Show-Defender { Get-WinEvent -LogName 'Microsoft-Windows-Windows Defender/Operational' -MaxEvents 25 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $(($_.Message -replace '\s+', ' ').Substring(0, [math]::Min(260, $_.Message.Length / 1.5)))" }; $s = Get-MpComputerStatus; "platform $($s.AMProductVersion) engine $($s.AMEngineVersion) rtp $($s.RealTimeProtectionEnabled) behavior $($s.BehaviorMonitorEnabled)"; $p = Get-MpPreference; "MAPS $($p.MAPSReporting) block $($p.CloudBlockLevel) timeout $($p.CloudExtendedTimeout) samples $($p.SubmitSamplesConsent)" }
+          
+          Measure-Start 'before'
+          Show-Defender
           exit 0
       -
-        name: Idle 1
-        timeout-minutes: 4
+        name: Run
+        timeout-minutes: 12
         continue-on-error: true
         shell: powershell
         run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          $ErrorActionPreference = 'Continue'
+          function Measure-Start([string] $label) { 1..3 | ForEach-Object { $t = [Diagnostics.Stopwatch]::StartNew(); powershell.exe -NoProfile -NonInteractive -Command "$_" | Out-Null; "$label start $_ : $([math]::Round($t.Elapsed.TotalSeconds, 1)) s" } }
+          function Show-Pending([int] $seconds) {
+            $seen = @{}
+            $end = (Get-Date).AddSeconds($seconds)
+            while ((Get-Date) -lt $end) {
+              Get-NetTCPConnection -State SynSent -ErrorAction SilentlyContinue | ForEach-Object { $k = "$((Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).Name)/$($_.OwningProcess) -> $($_.RemoteAddress):$($_.RemotePort)"; $seen[$k] = 1 + $seen[$k] }
+              Start-Sleep -Milliseconds 500
+            }
+            $seen.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 25 | ForEach-Object { "pending $($_.Value)x $($_.Key)" }
+            'dns:'; Get-DnsClientCache | Select-Object -Property Entry, Data -Last 60 | ForEach-Object { "$($_.Entry) $($_.Data)" } | Sort-Object -Unique
+          }
+          function Show-Defender { Get-WinEvent -LogName 'Microsoft-Windows-Windows Defender/Operational' -MaxEvents 25 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $(($_.Message -replace '\s+', ' ').Substring(0, [math]::Min(260, $_.Message.Length / 1.5)))" }; $s = Get-MpComputerStatus; "platform $($s.AMProductVersion) engine $($s.AMEngineVersion) rtp $($s.RealTimeProtectionEnabled) behavior $($s.BehaviorMonitorEnabled)"; $p = Get-MpPreference; "MAPS $($p.MAPSReporting) block $($p.CloudBlockLevel) timeout $($p.CloudExtendedTimeout) samples $($p.SubmitSamplesConsent)" }
+          
+          $bat = "$PWD\dist-windows-scripts\presets\standard.apply.bat"
+          $process = Start-Process cmd.exe -ArgumentList "/d /c `"`"$bat`" < NUL > `"$PWD\out.log`" 2>&1`"" -PassThru -WindowStyle Hidden
+          Show-Pending 100
+          Measure-Start 'while running'
+          "headings after ~2 min: $(@(Select-String -Path out.log -Pattern '^--- ').Count), running: $(-not $process.HasExited)"
+          taskkill.exe /T /F /PID $process.Id | Out-Null
+          Measure-Start 'after stop'
+          Show-Defender
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 6 Name, Id, CPU | Format-Table | Out-String
           exit 0
-      -
-        name: Idle 2
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 3
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 4
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 5
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 6
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 7
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 8
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 9
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 10
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-  idle-no-sleep:
+  whole-no-realtime:
     runs-on: windows-11-arm
-    timeout-minutes: 90
+    timeout-minutes: 30
     steps:
       -
         uses: actions/checkout@v7
@@ -154,135 +91,69 @@ jobs:
           run-id: 52658708682
           github-token: ${{ github.token }}
       -
-        name: Diagnose
-        timeout-minutes: 4
+        name: Before
+        timeout-minutes: 8
         continue-on-error: true
         shell: powershell
         run: |
           $ErrorActionPreference = 'Continue'
-          Get-Date; (Get-TimeZone).Id
-          powercfg.exe /a
-          powercfg.exe /q SCHEME_CURRENT SUB_SLEEP | Select-String 'GUID Alias|Current AC'
-          Get-CimInstance Win32_Service | Where-Object Name -in 'wuauserv','UsoSvc','WaaSMedicSvc','BITS','DoSvc','TrustedInstaller' | Format-Table Name, StartMode, State | Out-String
-          foreach ($k in 'HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings', 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU') { $k; Get-ItemProperty $k -ErrorAction SilentlyContinue | Out-String }
-          "reboot required: $(Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') pending: $(Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending')"
-          Get-ScheduledTask -TaskPath '\Microsoft\Windows\UpdateOrchestrator\' | ForEach-Object { "$($_.TaskName) $($_.State) next $((Get-ScheduledTaskInfo $_).NextRunTime)" }
-          Get-WinEvent -LogName System -MaxEvents 40 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' ').Substring(0, [Math]::Min(150, ("$($_.Message)" -replace '\s+', ' ').Length)))" }
+          function Measure-Start([string] $label) { 1..3 | ForEach-Object { $t = [Diagnostics.Stopwatch]::StartNew(); powershell.exe -NoProfile -NonInteractive -Command "$_" | Out-Null; "$label start $_ : $([math]::Round($t.Elapsed.TotalSeconds, 1)) s" } }
+          function Show-Pending([int] $seconds) {
+            $seen = @{}
+            $end = (Get-Date).AddSeconds($seconds)
+            while ((Get-Date) -lt $end) {
+              Get-NetTCPConnection -State SynSent -ErrorAction SilentlyContinue | ForEach-Object { $k = "$((Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).Name)/$($_.OwningProcess) -> $($_.RemoteAddress):$($_.RemotePort)"; $seen[$k] = 1 + $seen[$k] }
+              Start-Sleep -Milliseconds 500
+            }
+            $seen.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 25 | ForEach-Object { "pending $($_.Value)x $($_.Key)" }
+            'dns:'; Get-DnsClientCache | Select-Object -Property Entry, Data -Last 60 | ForEach-Object { "$($_.Entry) $($_.Data)" } | Sort-Object -Unique
+          }
+          function Show-Defender { Get-WinEvent -LogName 'Microsoft-Windows-Windows Defender/Operational' -MaxEvents 25 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $(($_.Message -replace '\s+', ' ').Substring(0, [math]::Min(260, $_.Message.Length / 1.5)))" }; $s = Get-MpComputerStatus; "platform $($s.AMProductVersion) engine $($s.AMEngineVersion) rtp $($s.RealTimeProtectionEnabled) behavior $($s.BehaviorMonitorEnabled)"; $p = Get-MpPreference; "MAPS $($p.MAPSReporting) block $($p.CloudBlockLevel) timeout $($p.CloudExtendedTimeout) samples $($p.SubmitSamplesConsent)" }
+          
+          Measure-Start 'before'
+          Show-Defender
           exit 0
       -
-        name: No sleep
-        timeout-minutes: 2
-        continue-on-error: true
-        shell: powershell
-        run: |
-          powercfg.exe /change standby-timeout-ac 0
-          powercfg.exe /change standby-timeout-dc 0
-          powercfg.exe /change hibernate-timeout-ac 0
-          powercfg.exe /change monitor-timeout-ac 0
-          exit 0
-      -
-        name: Idle 1
+        name: Real-time protection off
         timeout-minutes: 4
         continue-on-error: true
         shell: powershell
         run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          Set-MpPreference -DisableRealtimeMonitoring $true; Start-Sleep 5; (Get-MpComputerStatus).RealTimeProtectionEnabled
           exit 0
       -
-        name: Idle 2
-        timeout-minutes: 4
+        name: Run
+        timeout-minutes: 12
         continue-on-error: true
         shell: powershell
         run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          $ErrorActionPreference = 'Continue'
+          function Measure-Start([string] $label) { 1..3 | ForEach-Object { $t = [Diagnostics.Stopwatch]::StartNew(); powershell.exe -NoProfile -NonInteractive -Command "$_" | Out-Null; "$label start $_ : $([math]::Round($t.Elapsed.TotalSeconds, 1)) s" } }
+          function Show-Pending([int] $seconds) {
+            $seen = @{}
+            $end = (Get-Date).AddSeconds($seconds)
+            while ((Get-Date) -lt $end) {
+              Get-NetTCPConnection -State SynSent -ErrorAction SilentlyContinue | ForEach-Object { $k = "$((Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).Name)/$($_.OwningProcess) -> $($_.RemoteAddress):$($_.RemotePort)"; $seen[$k] = 1 + $seen[$k] }
+              Start-Sleep -Milliseconds 500
+            }
+            $seen.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 25 | ForEach-Object { "pending $($_.Value)x $($_.Key)" }
+            'dns:'; Get-DnsClientCache | Select-Object -Property Entry, Data -Last 60 | ForEach-Object { "$($_.Entry) $($_.Data)" } | Sort-Object -Unique
+          }
+          function Show-Defender { Get-WinEvent -LogName 'Microsoft-Windows-Windows Defender/Operational' -MaxEvents 25 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $(($_.Message -replace '\s+', ' ').Substring(0, [math]::Min(260, $_.Message.Length / 1.5)))" }; $s = Get-MpComputerStatus; "platform $($s.AMProductVersion) engine $($s.AMEngineVersion) rtp $($s.RealTimeProtectionEnabled) behavior $($s.BehaviorMonitorEnabled)"; $p = Get-MpPreference; "MAPS $($p.MAPSReporting) block $($p.CloudBlockLevel) timeout $($p.CloudExtendedTimeout) samples $($p.SubmitSamplesConsent)" }
+          
+          $bat = "$PWD\dist-windows-scripts\presets\standard.apply.bat"
+          $process = Start-Process cmd.exe -ArgumentList "/d /c `"`"$bat`" < NUL > `"$PWD\out.log`" 2>&1`"" -PassThru -WindowStyle Hidden
+          Show-Pending 100
+          Measure-Start 'while running'
+          "headings after ~2 min: $(@(Select-String -Path out.log -Pattern '^--- ').Count), running: $(-not $process.HasExited)"
+          taskkill.exe /T /F /PID $process.Id | Out-Null
+          Measure-Start 'after stop'
+          Show-Defender
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 6 Name, Id, CPU | Format-Table | Out-String
           exit 0
-      -
-        name: Idle 3
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 4
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 5
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 6
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 7
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 8
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 9
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 10
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-  idle-no-update:
+  first-scripts-only:
     runs-on: windows-11-arm
-    timeout-minutes: 90
+    timeout-minutes: 30
     steps:
       -
         uses: actions/checkout@v7
@@ -294,133 +165,73 @@ jobs:
           run-id: 52658708682
           github-token: ${{ github.token }}
       -
-        name: Diagnose
-        timeout-minutes: 4
+        name: Before
+        timeout-minutes: 8
         continue-on-error: true
         shell: powershell
         run: |
           $ErrorActionPreference = 'Continue'
-          Get-Date; (Get-TimeZone).Id
-          powercfg.exe /a
-          powercfg.exe /q SCHEME_CURRENT SUB_SLEEP | Select-String 'GUID Alias|Current AC'
-          Get-CimInstance Win32_Service | Where-Object Name -in 'wuauserv','UsoSvc','WaaSMedicSvc','BITS','DoSvc','TrustedInstaller' | Format-Table Name, StartMode, State | Out-String
-          foreach ($k in 'HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings', 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU') { $k; Get-ItemProperty $k -ErrorAction SilentlyContinue | Out-String }
-          "reboot required: $(Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') pending: $(Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending')"
-          Get-ScheduledTask -TaskPath '\Microsoft\Windows\UpdateOrchestrator\' | ForEach-Object { "$($_.TaskName) $($_.State) next $((Get-ScheduledTaskInfo $_).NextRunTime)" }
-          Get-WinEvent -LogName System -MaxEvents 40 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' ').Substring(0, [Math]::Min(150, ("$($_.Message)" -replace '\s+', ' ').Length)))" }
+          function Measure-Start([string] $label) { 1..3 | ForEach-Object { $t = [Diagnostics.Stopwatch]::StartNew(); powershell.exe -NoProfile -NonInteractive -Command "$_" | Out-Null; "$label start $_ : $([math]::Round($t.Elapsed.TotalSeconds, 1)) s" } }
+          function Show-Pending([int] $seconds) {
+            $seen = @{}
+            $end = (Get-Date).AddSeconds($seconds)
+            while ((Get-Date) -lt $end) {
+              Get-NetTCPConnection -State SynSent -ErrorAction SilentlyContinue | ForEach-Object { $k = "$((Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).Name)/$($_.OwningProcess) -> $($_.RemoteAddress):$($_.RemotePort)"; $seen[$k] = 1 + $seen[$k] }
+              Start-Sleep -Milliseconds 500
+            }
+            $seen.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 25 | ForEach-Object { "pending $($_.Value)x $($_.Key)" }
+            'dns:'; Get-DnsClientCache | Select-Object -Property Entry, Data -Last 60 | ForEach-Object { "$($_.Entry) $($_.Data)" } | Sort-Object -Unique
+          }
+          function Show-Defender { Get-WinEvent -LogName 'Microsoft-Windows-Windows Defender/Operational' -MaxEvents 25 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $(($_.Message -replace '\s+', ' ').Substring(0, [math]::Min(260, $_.Message.Length / 1.5)))" }; $s = Get-MpComputerStatus; "platform $($s.AMProductVersion) engine $($s.AMEngineVersion) rtp $($s.RealTimeProtectionEnabled) behavior $($s.BehaviorMonitorEnabled)"; $p = Get-MpPreference; "MAPS $($p.MAPSReporting) block $($p.CloudBlockLevel) timeout $($p.CloudExtendedTimeout) samples $($p.SubmitSamplesConsent)" }
+          
+          Measure-Start 'before'
+          Show-Defender
           exit 0
       -
-        name: No update
-        timeout-minutes: 2
-        continue-on-error: true
-        shell: powershell
-        run: |
-          foreach ($n in 'UsoSvc', 'wuauserv', 'WaaSMedicSvc') { sc.exe stop $n; reg.exe add "HKLM\SYSTEM\CurrentControlSet\Services\$n" /v Start /t REG_DWORD /d 4 /f }
-          reg.exe add HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU /v NoAutoUpdate /t REG_DWORD /d 1 /f
-          exit 0
-      -
-        name: Idle 1
+        name: Prepare
         timeout-minutes: 4
         continue-on-error: true
         shell: powershell
         run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          $lines = [IO.File]::ReadAllLines("$PWD\dist-windows-scripts\presets\standard.apply.bat")
+          $starts = @(0..($lines.Count - 1) | Where-Object { $lines[$_] -match '^echo --- ' } | ForEach-Object { $_ - 3 })
+          $out = @($lines[0..($starts[40] - 1)]) + 'exit /b 0'
+          [IO.File]::WriteAllLines("$PWD\part.bat", $out, (New-Object Text.UTF8Encoding $false))
+          "$((Get-Item part.bat).Length) bytes"
           exit 0
       -
-        name: Idle 2
-        timeout-minutes: 4
+        name: Run
+        timeout-minutes: 12
         continue-on-error: true
         shell: powershell
         run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          $ErrorActionPreference = 'Continue'
+          function Measure-Start([string] $label) { 1..3 | ForEach-Object { $t = [Diagnostics.Stopwatch]::StartNew(); powershell.exe -NoProfile -NonInteractive -Command "$_" | Out-Null; "$label start $_ : $([math]::Round($t.Elapsed.TotalSeconds, 1)) s" } }
+          function Show-Pending([int] $seconds) {
+            $seen = @{}
+            $end = (Get-Date).AddSeconds($seconds)
+            while ((Get-Date) -lt $end) {
+              Get-NetTCPConnection -State SynSent -ErrorAction SilentlyContinue | ForEach-Object { $k = "$((Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).Name)/$($_.OwningProcess) -> $($_.RemoteAddress):$($_.RemotePort)"; $seen[$k] = 1 + $seen[$k] }
+              Start-Sleep -Milliseconds 500
+            }
+            $seen.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 25 | ForEach-Object { "pending $($_.Value)x $($_.Key)" }
+            'dns:'; Get-DnsClientCache | Select-Object -Property Entry, Data -Last 60 | ForEach-Object { "$($_.Entry) $($_.Data)" } | Sort-Object -Unique
+          }
+          function Show-Defender { Get-WinEvent -LogName 'Microsoft-Windows-Windows Defender/Operational' -MaxEvents 25 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $(($_.Message -replace '\s+', ' ').Substring(0, [math]::Min(260, $_.Message.Length / 1.5)))" }; $s = Get-MpComputerStatus; "platform $($s.AMProductVersion) engine $($s.AMEngineVersion) rtp $($s.RealTimeProtectionEnabled) behavior $($s.BehaviorMonitorEnabled)"; $p = Get-MpPreference; "MAPS $($p.MAPSReporting) block $($p.CloudBlockLevel) timeout $($p.CloudExtendedTimeout) samples $($p.SubmitSamplesConsent)" }
+          
+          $bat = "$PWD\part.bat"
+          $process = Start-Process cmd.exe -ArgumentList "/d /c `"`"$bat`" < NUL > `"$PWD\out.log`" 2>&1`"" -PassThru -WindowStyle Hidden
+          Show-Pending 100
+          Measure-Start 'while running'
+          "headings after ~2 min: $(@(Select-String -Path out.log -Pattern '^--- ').Count), running: $(-not $process.HasExited)"
+          taskkill.exe /T /F /PID $process.Id | Out-Null
+          Measure-Start 'after stop'
+          Show-Defender
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 6 Name, Id, CPU | Format-Table | Out-String
           exit 0
-      -
-        name: Idle 3
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 4
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 5
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 6
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 7
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 8
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 9
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 10
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-  preset-no-sleep:
+  first-scripts-padded:
     runs-on: windows-11-arm
-    timeout-minutes: 90
+    timeout-minutes: 30
     steps:
       -
         uses: actions/checkout@v7
@@ -432,96 +243,73 @@ jobs:
           run-id: 52658708682
           github-token: ${{ github.token }}
       -
-        name: Diagnose
-        timeout-minutes: 4
+        name: Before
+        timeout-minutes: 8
         continue-on-error: true
         shell: powershell
         run: |
           $ErrorActionPreference = 'Continue'
-          Get-Date; (Get-TimeZone).Id
-          powercfg.exe /a
-          powercfg.exe /q SCHEME_CURRENT SUB_SLEEP | Select-String 'GUID Alias|Current AC'
-          Get-CimInstance Win32_Service | Where-Object Name -in 'wuauserv','UsoSvc','WaaSMedicSvc','BITS','DoSvc','TrustedInstaller' | Format-Table Name, StartMode, State | Out-String
-          foreach ($k in 'HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings', 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU') { $k; Get-ItemProperty $k -ErrorAction SilentlyContinue | Out-String }
-          "reboot required: $(Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') pending: $(Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending')"
-          Get-ScheduledTask -TaskPath '\Microsoft\Windows\UpdateOrchestrator\' | ForEach-Object { "$($_.TaskName) $($_.State) next $((Get-ScheduledTaskInfo $_).NextRunTime)" }
-          Get-WinEvent -LogName System -MaxEvents 40 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' ').Substring(0, [Math]::Min(150, ("$($_.Message)" -replace '\s+', ' ').Length)))" }
+          function Measure-Start([string] $label) { 1..3 | ForEach-Object { $t = [Diagnostics.Stopwatch]::StartNew(); powershell.exe -NoProfile -NonInteractive -Command "$_" | Out-Null; "$label start $_ : $([math]::Round($t.Elapsed.TotalSeconds, 1)) s" } }
+          function Show-Pending([int] $seconds) {
+            $seen = @{}
+            $end = (Get-Date).AddSeconds($seconds)
+            while ((Get-Date) -lt $end) {
+              Get-NetTCPConnection -State SynSent -ErrorAction SilentlyContinue | ForEach-Object { $k = "$((Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).Name)/$($_.OwningProcess) -> $($_.RemoteAddress):$($_.RemotePort)"; $seen[$k] = 1 + $seen[$k] }
+              Start-Sleep -Milliseconds 500
+            }
+            $seen.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 25 | ForEach-Object { "pending $($_.Value)x $($_.Key)" }
+            'dns:'; Get-DnsClientCache | Select-Object -Property Entry, Data -Last 60 | ForEach-Object { "$($_.Entry) $($_.Data)" } | Sort-Object -Unique
+          }
+          function Show-Defender { Get-WinEvent -LogName 'Microsoft-Windows-Windows Defender/Operational' -MaxEvents 25 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $(($_.Message -replace '\s+', ' ').Substring(0, [math]::Min(260, $_.Message.Length / 1.5)))" }; $s = Get-MpComputerStatus; "platform $($s.AMProductVersion) engine $($s.AMEngineVersion) rtp $($s.RealTimeProtectionEnabled) behavior $($s.BehaviorMonitorEnabled)"; $p = Get-MpPreference; "MAPS $($p.MAPSReporting) block $($p.CloudBlockLevel) timeout $($p.CloudExtendedTimeout) samples $($p.SubmitSamplesConsent)" }
+          
+          Measure-Start 'before'
+          Show-Defender
           exit 0
       -
-        name: No sleep
-        timeout-minutes: 2
-        continue-on-error: true
-        shell: powershell
-        run: |
-          powercfg.exe /change standby-timeout-ac 0
-          powercfg.exe /change standby-timeout-dc 0
-          powercfg.exe /change hibernate-timeout-ac 0
-          powercfg.exe /change monitor-timeout-ac 0
-          exit 0
-      -
-        name: Whole Standard preset
-        timeout-minutes: 20
-        continue-on-error: true
-        shell: powershell
-        run: |
-          cmd.exe /d /c "$PWD\dist-windows-scripts\presets\standard.apply.bat < NUL"
-          "exit code $LASTEXITCODE"
-          exit 0
-      -
-        name: Network after preset
+        name: Prepare
         timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $lines = [IO.File]::ReadAllLines("$PWD\dist-windows-scripts\presets\standard.apply.bat")
+          $starts = @(0..($lines.Count - 1) | Where-Object { $lines[$_] -match '^echo --- ' } | ForEach-Object { $_ - 3 })
+          $out = @($lines[0..($starts[40] - 1)]) + 'exit /b 0' + @(1..4000 | ForEach-Object { ":: padding line $_ that does nothing at all, only to make this file as large as the whole preset" })
+          [IO.File]::WriteAllLines("$PWD\part.bat", $out, (New-Object Text.UTF8Encoding $false))
+          "$((Get-Item part.bat).Length) bytes"
+          exit 0
+      -
+        name: Run
+        timeout-minutes: 12
         continue-on-error: true
         shell: powershell
         run: |
           $ErrorActionPreference = 'Continue'
-          foreach ($h in 'github.com', 'api.github.com', 'results-receiver.actions.githubusercontent.com') { try { "$h " + (Resolve-DnsName $h -Type A -DnsOnly -ErrorAction Stop | Select-Object -Last 1).IPAddress } catch { "$h FAILED $_" } }
-          $os = Get-CimInstance Win32_OperatingSystem; "boot $($os.LastBootUpTime) free MB $([int]($os.FreePhysicalMemory/1024)) disk GB $([int]((Get-PSDrive C).Free/1GB))"
-          Get-Process | Sort-Object CPU -Descending | Select-Object -First 8 Name, Id, CPU, @{n='MB';e={[int]($_.WorkingSet64/1MB)}} | Format-Table | Out-String
-          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32'} -MaxEvents 8 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          function Measure-Start([string] $label) { 1..3 | ForEach-Object { $t = [Diagnostics.Stopwatch]::StartNew(); powershell.exe -NoProfile -NonInteractive -Command "$_" | Out-Null; "$label start $_ : $([math]::Round($t.Elapsed.TotalSeconds, 1)) s" } }
+          function Show-Pending([int] $seconds) {
+            $seen = @{}
+            $end = (Get-Date).AddSeconds($seconds)
+            while ((Get-Date) -lt $end) {
+              Get-NetTCPConnection -State SynSent -ErrorAction SilentlyContinue | ForEach-Object { $k = "$((Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).Name)/$($_.OwningProcess) -> $($_.RemoteAddress):$($_.RemotePort)"; $seen[$k] = 1 + $seen[$k] }
+              Start-Sleep -Milliseconds 500
+            }
+            $seen.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 25 | ForEach-Object { "pending $($_.Value)x $($_.Key)" }
+            'dns:'; Get-DnsClientCache | Select-Object -Property Entry, Data -Last 60 | ForEach-Object { "$($_.Entry) $($_.Data)" } | Sort-Object -Unique
+          }
+          function Show-Defender { Get-WinEvent -LogName 'Microsoft-Windows-Windows Defender/Operational' -MaxEvents 25 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $(($_.Message -replace '\s+', ' ').Substring(0, [math]::Min(260, $_.Message.Length / 1.5)))" }; $s = Get-MpComputerStatus; "platform $($s.AMProductVersion) engine $($s.AMEngineVersion) rtp $($s.RealTimeProtectionEnabled) behavior $($s.BehaviorMonitorEnabled)"; $p = Get-MpPreference; "MAPS $($p.MAPSReporting) block $($p.CloudBlockLevel) timeout $($p.CloudExtendedTimeout) samples $($p.SubmitSamplesConsent)" }
+          
+          $bat = "$PWD\part.bat"
+          $process = Start-Process cmd.exe -ArgumentList "/d /c `"`"$bat`" < NUL > `"$PWD\out.log`" 2>&1`"" -PassThru -WindowStyle Hidden
+          Show-Pending 100
+          Measure-Start 'while running'
+          "headings after ~2 min: $(@(Select-String -Path out.log -Pattern '^--- ').Count), running: $(-not $process.HasExited)"
+          taskkill.exe /T /F /PID $process.Id | Out-Null
+          Measure-Start 'after stop'
+          Show-Defender
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 6 Name, Id, CPU | Format-Table | Out-String
           exit 0
-      -
-        name: Idle 1
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 2
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 3
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 4
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-  preset-no-update:
+  half:
     runs-on: windows-11-arm
-    timeout-minutes: 90
+    timeout-minutes: 30
     steps:
       -
         uses: actions/checkout@v7
@@ -533,88 +321,127 @@ jobs:
           run-id: 52658708682
           github-token: ${{ github.token }}
       -
-        name: Diagnose
-        timeout-minutes: 4
+        name: Before
+        timeout-minutes: 8
         continue-on-error: true
         shell: powershell
         run: |
           $ErrorActionPreference = 'Continue'
-          Get-Date; (Get-TimeZone).Id
-          powercfg.exe /a
-          powercfg.exe /q SCHEME_CURRENT SUB_SLEEP | Select-String 'GUID Alias|Current AC'
-          Get-CimInstance Win32_Service | Where-Object Name -in 'wuauserv','UsoSvc','WaaSMedicSvc','BITS','DoSvc','TrustedInstaller' | Format-Table Name, StartMode, State | Out-String
-          foreach ($k in 'HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings', 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU') { $k; Get-ItemProperty $k -ErrorAction SilentlyContinue | Out-String }
-          "reboot required: $(Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') pending: $(Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending')"
-          Get-ScheduledTask -TaskPath '\Microsoft\Windows\UpdateOrchestrator\' | ForEach-Object { "$($_.TaskName) $($_.State) next $((Get-ScheduledTaskInfo $_).NextRunTime)" }
-          Get-WinEvent -LogName System -MaxEvents 40 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' ').Substring(0, [Math]::Min(150, ("$($_.Message)" -replace '\s+', ' ').Length)))" }
+          function Measure-Start([string] $label) { 1..3 | ForEach-Object { $t = [Diagnostics.Stopwatch]::StartNew(); powershell.exe -NoProfile -NonInteractive -Command "$_" | Out-Null; "$label start $_ : $([math]::Round($t.Elapsed.TotalSeconds, 1)) s" } }
+          function Show-Pending([int] $seconds) {
+            $seen = @{}
+            $end = (Get-Date).AddSeconds($seconds)
+            while ((Get-Date) -lt $end) {
+              Get-NetTCPConnection -State SynSent -ErrorAction SilentlyContinue | ForEach-Object { $k = "$((Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).Name)/$($_.OwningProcess) -> $($_.RemoteAddress):$($_.RemotePort)"; $seen[$k] = 1 + $seen[$k] }
+              Start-Sleep -Milliseconds 500
+            }
+            $seen.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 25 | ForEach-Object { "pending $($_.Value)x $($_.Key)" }
+            'dns:'; Get-DnsClientCache | Select-Object -Property Entry, Data -Last 60 | ForEach-Object { "$($_.Entry) $($_.Data)" } | Sort-Object -Unique
+          }
+          function Show-Defender { Get-WinEvent -LogName 'Microsoft-Windows-Windows Defender/Operational' -MaxEvents 25 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $(($_.Message -replace '\s+', ' ').Substring(0, [math]::Min(260, $_.Message.Length / 1.5)))" }; $s = Get-MpComputerStatus; "platform $($s.AMProductVersion) engine $($s.AMEngineVersion) rtp $($s.RealTimeProtectionEnabled) behavior $($s.BehaviorMonitorEnabled)"; $p = Get-MpPreference; "MAPS $($p.MAPSReporting) block $($p.CloudBlockLevel) timeout $($p.CloudExtendedTimeout) samples $($p.SubmitSamplesConsent)" }
+          
+          Measure-Start 'before'
+          Show-Defender
           exit 0
       -
-        name: No update
-        timeout-minutes: 2
-        continue-on-error: true
-        shell: powershell
-        run: |
-          foreach ($n in 'UsoSvc', 'wuauserv', 'WaaSMedicSvc') { sc.exe stop $n; reg.exe add "HKLM\SYSTEM\CurrentControlSet\Services\$n" /v Start /t REG_DWORD /d 4 /f }
-          reg.exe add HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU /v NoAutoUpdate /t REG_DWORD /d 1 /f
-          exit 0
-      -
-        name: Whole Standard preset
-        timeout-minutes: 20
-        continue-on-error: true
-        shell: powershell
-        run: |
-          cmd.exe /d /c "$PWD\dist-windows-scripts\presets\standard.apply.bat < NUL"
-          "exit code $LASTEXITCODE"
-          exit 0
-      -
-        name: Network after preset
+        name: Prepare
         timeout-minutes: 4
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $lines = [IO.File]::ReadAllLines("$PWD\dist-windows-scripts\presets\standard.apply.bat")
+          $starts = @(0..($lines.Count - 1) | Where-Object { $lines[$_] -match '^echo --- ' } | ForEach-Object { $_ - 3 })
+          $out = @($lines[0..($starts[84] - 1)]) + 'exit /b 0'
+          [IO.File]::WriteAllLines("$PWD\part.bat", $out, (New-Object Text.UTF8Encoding $false))
+          "$((Get-Item part.bat).Length) bytes"
+          exit 0
+      -
+        name: Run
+        timeout-minutes: 12
         continue-on-error: true
         shell: powershell
         run: |
           $ErrorActionPreference = 'Continue'
-          foreach ($h in 'github.com', 'api.github.com', 'results-receiver.actions.githubusercontent.com') { try { "$h " + (Resolve-DnsName $h -Type A -DnsOnly -ErrorAction Stop | Select-Object -Last 1).IPAddress } catch { "$h FAILED $_" } }
-          $os = Get-CimInstance Win32_OperatingSystem; "boot $($os.LastBootUpTime) free MB $([int]($os.FreePhysicalMemory/1024)) disk GB $([int]((Get-PSDrive C).Free/1GB))"
-          Get-Process | Sort-Object CPU -Descending | Select-Object -First 8 Name, Id, CPU, @{n='MB';e={[int]($_.WorkingSet64/1MB)}} | Format-Table | Out-String
-          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WindowsUpdateClient','User32'} -MaxEvents 8 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $($_.Message -replace '\s+', ' ')" }
+          function Measure-Start([string] $label) { 1..3 | ForEach-Object { $t = [Diagnostics.Stopwatch]::StartNew(); powershell.exe -NoProfile -NonInteractive -Command "$_" | Out-Null; "$label start $_ : $([math]::Round($t.Elapsed.TotalSeconds, 1)) s" } }
+          function Show-Pending([int] $seconds) {
+            $seen = @{}
+            $end = (Get-Date).AddSeconds($seconds)
+            while ((Get-Date) -lt $end) {
+              Get-NetTCPConnection -State SynSent -ErrorAction SilentlyContinue | ForEach-Object { $k = "$((Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).Name)/$($_.OwningProcess) -> $($_.RemoteAddress):$($_.RemotePort)"; $seen[$k] = 1 + $seen[$k] }
+              Start-Sleep -Milliseconds 500
+            }
+            $seen.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 25 | ForEach-Object { "pending $($_.Value)x $($_.Key)" }
+            'dns:'; Get-DnsClientCache | Select-Object -Property Entry, Data -Last 60 | ForEach-Object { "$($_.Entry) $($_.Data)" } | Sort-Object -Unique
+          }
+          function Show-Defender { Get-WinEvent -LogName 'Microsoft-Windows-Windows Defender/Operational' -MaxEvents 25 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $(($_.Message -replace '\s+', ' ').Substring(0, [math]::Min(260, $_.Message.Length / 1.5)))" }; $s = Get-MpComputerStatus; "platform $($s.AMProductVersion) engine $($s.AMEngineVersion) rtp $($s.RealTimeProtectionEnabled) behavior $($s.BehaviorMonitorEnabled)"; $p = Get-MpPreference; "MAPS $($p.MAPSReporting) block $($p.CloudBlockLevel) timeout $($p.CloudExtendedTimeout) samples $($p.SubmitSamplesConsent)" }
+          
+          $bat = "$PWD\part.bat"
+          $process = Start-Process cmd.exe -ArgumentList "/d /c `"`"$bat`" < NUL > `"$PWD\out.log`" 2>&1`"" -PassThru -WindowStyle Hidden
+          Show-Pending 100
+          Measure-Start 'while running'
+          "headings after ~2 min: $(@(Select-String -Path out.log -Pattern '^--- ').Count), running: $(-not $process.HasExited)"
+          taskkill.exe /T /F /PID $process.Id | Out-Null
+          Measure-Start 'after stop'
+          Show-Defender
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 6 Name, Id, CPU | Format-Table | Out-String
           exit 0
+  nothing:
+    runs-on: windows-11-arm
+    timeout-minutes: 30
+    steps:
       -
-        name: Idle 1
-        timeout-minutes: 4
+        uses: actions/checkout@v7
+      -
+        uses: actions/download-artifact@v8
+        with:
+          name: windows-scripts
+          path: dist-windows-scripts
+          run-id: 52658708682
+          github-token: ${{ github.token }}
+      -
+        name: Before
+        timeout-minutes: 8
         continue-on-error: true
         shell: powershell
         run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          $ErrorActionPreference = 'Continue'
+          function Measure-Start([string] $label) { 1..3 | ForEach-Object { $t = [Diagnostics.Stopwatch]::StartNew(); powershell.exe -NoProfile -NonInteractive -Command "$_" | Out-Null; "$label start $_ : $([math]::Round($t.Elapsed.TotalSeconds, 1)) s" } }
+          function Show-Pending([int] $seconds) {
+            $seen = @{}
+            $end = (Get-Date).AddSeconds($seconds)
+            while ((Get-Date) -lt $end) {
+              Get-NetTCPConnection -State SynSent -ErrorAction SilentlyContinue | ForEach-Object { $k = "$((Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).Name)/$($_.OwningProcess) -> $($_.RemoteAddress):$($_.RemotePort)"; $seen[$k] = 1 + $seen[$k] }
+              Start-Sleep -Milliseconds 500
+            }
+            $seen.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 25 | ForEach-Object { "pending $($_.Value)x $($_.Key)" }
+            'dns:'; Get-DnsClientCache | Select-Object -Property Entry, Data -Last 60 | ForEach-Object { "$($_.Entry) $($_.Data)" } | Sort-Object -Unique
+          }
+          function Show-Defender { Get-WinEvent -LogName 'Microsoft-Windows-Windows Defender/Operational' -MaxEvents 25 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $(($_.Message -replace '\s+', ' ').Substring(0, [math]::Min(260, $_.Message.Length / 1.5)))" }; $s = Get-MpComputerStatus; "platform $($s.AMProductVersion) engine $($s.AMEngineVersion) rtp $($s.RealTimeProtectionEnabled) behavior $($s.BehaviorMonitorEnabled)"; $p = Get-MpPreference; "MAPS $($p.MAPSReporting) block $($p.CloudBlockLevel) timeout $($p.CloudExtendedTimeout) samples $($p.SubmitSamplesConsent)" }
+          
+          Measure-Start 'before'
+          Show-Defender
           exit 0
       -
-        name: Idle 2
-        timeout-minutes: 4
+        name: Run
+        timeout-minutes: 12
         continue-on-error: true
         shell: powershell
         run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 3
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
-          exit 0
-      -
-        name: Idle 4
-        timeout-minutes: 4
-        continue-on-error: true
-        shell: powershell
-        run: |
-          Start-Sleep -Seconds 90
-          Get-Date
-          Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Id) $(("$($_.Message)" -replace '\s+', ' '))".Substring(0, 160) }
+          $ErrorActionPreference = 'Continue'
+          function Measure-Start([string] $label) { 1..3 | ForEach-Object { $t = [Diagnostics.Stopwatch]::StartNew(); powershell.exe -NoProfile -NonInteractive -Command "$_" | Out-Null; "$label start $_ : $([math]::Round($t.Elapsed.TotalSeconds, 1)) s" } }
+          function Show-Pending([int] $seconds) {
+            $seen = @{}
+            $end = (Get-Date).AddSeconds($seconds)
+            while ((Get-Date) -lt $end) {
+              Get-NetTCPConnection -State SynSent -ErrorAction SilentlyContinue | ForEach-Object { $k = "$((Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).Name)/$($_.OwningProcess) -> $($_.RemoteAddress):$($_.RemotePort)"; $seen[$k] = 1 + $seen[$k] }
+              Start-Sleep -Milliseconds 500
+            }
+            $seen.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 25 | ForEach-Object { "pending $($_.Value)x $($_.Key)" }
+            'dns:'; Get-DnsClientCache | Select-Object -Property Entry, Data -Last 60 | ForEach-Object { "$($_.Entry) $($_.Data)" } | Sort-Object -Unique
+          }
+          function Show-Defender { Get-WinEvent -LogName 'Microsoft-Windows-Windows Defender/Operational' -MaxEvents 25 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated) $($_.Id) $(($_.Message -replace '\s+', ' ').Substring(0, [math]::Min(260, $_.Message.Length / 1.5)))" }; $s = Get-MpComputerStatus; "platform $($s.AMProductVersion) engine $($s.AMEngineVersion) rtp $($s.RealTimeProtectionEnabled) behavior $($s.BehaviorMonitorEnabled)"; $p = Get-MpPreference; "MAPS $($p.MAPSReporting) block $($p.CloudBlockLevel) timeout $($p.CloudExtendedTimeout) samples $($p.SubmitSamplesConsent)" }
+          
+          Show-Pending 100
+          Measure-Start 'later'
+          Show-Defender
           exit 0
