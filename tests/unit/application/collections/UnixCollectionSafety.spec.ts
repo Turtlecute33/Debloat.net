@@ -379,6 +379,21 @@ describe('compiled Unix collection safety', () => {
       });
     });
 
+    it('removes `/etc/environment` with the last variable if privacy.sexy created it', () => {
+      /*
+        Only the script that created the file recorded this. With two variables, reverting the first
+        one kept the file for the second one, and reverting the second one left an empty file.
+      */
+      const { execute } = getScript(
+        OperatingSystem.Linux,
+        'Disable Anaconda and Miniconda telemetry',
+      ).code;
+
+      expect(execute).to.include(
+        '! sudo grep --recursive --quiet --line-regexp \'file-absent\' "$environment_state_dir"; then',
+      );
+    });
+
     it('masks the pkgstats timer that `systemctl disable` cannot turn off', () => {
       /*
         pkgstats enables its timer through a vendor link in

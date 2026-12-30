@@ -1823,18 +1823,22 @@ actions:
                   parameters:
                     command: snap
                     code: |-
-                      # `snap` translates "disabled". It reads the language from LC_MESSAGES and LANG, and ignores LC_ALL.
-                      # Every revision of a snap that the user turned off is "disabled". Removing the last one uninstalls the snap.
-                      enabled_snaps=" $(LC_MESSAGES=C LANG=C snap list --all | awk 'NR > 1 && $NF !~ /disabled/ { print $1 }' | tr '\n' ' ') "
-                      LC_MESSAGES=C LANG=C snap list --all | while read name version rev tracking publisher notes; do
-                        if [[ $notes = *disabled* ]]; then
-                          if [[ $enabled_snaps = *" $name "* ]]; then
-                            sudo snap remove "$name" --revision="$rev";
-                          else
-                            echo "Skipping \"$name\" (revision $rev), because this snap is turned off."
+                      if [ -z "$(snap list 2>/dev/null)" ]; then # It succeeds and prints nothing if there are none
+                        echo 'Skipping, no Snap packages were found.'
+                      else
+                        # `snap` translates "disabled". It reads the language from LC_MESSAGES and LANG, and ignores LC_ALL.
+                        # Every revision of a snap that the user turned off is "disabled". Removing the last one uninstalls the snap.
+                        enabled_snaps=" $(LC_MESSAGES=C LANG=C snap list --all | awk 'NR > 1 && $NF !~ /disabled/ { print $1 }' | tr '\n' ' ') "
+                        LC_MESSAGES=C LANG=C snap list --all | while read name version rev tracking publisher notes; do
+                          if [[ $notes = *disabled* ]]; then
+                            if [[ $enabled_snaps = *" $name "* ]]; then
+                              sudo snap remove "$name" --revision="$rev";
+                            else
+                              echo "Skipping \"$name\" (revision $rev), because this snap is turned off."
+                            fi
                           fi
-                        fi
-                      done
+                        done
+                      fi
           -
             category: Clear Flatpak data
             docs: |-
@@ -8730,7 +8734,9 @@ functions:
       if ! grep --quiet "^$assignment_start" "${declaration_file}"; then
         sudo install --directory --mode=700 "$environment_state_dir"
         if [ ! -e "$environment_state_file" ]; then
-          if [ "$declaration_existed" = 'true' ]; then
+          # If another script created the file, whichever script is reverted last removes it.
+          if [ "$declaration_existed" = 'true' ] \
+              && ! sudo grep --recursive --quiet --line-regexp 'file-absent' "$environment_state_dir"; then
             printf 'absent\n' | sudo tee "$environment_state_file" > /dev/null
           else
             printf 'file-absent\n' | sudo tee "$environment_state_file" > /dev/null
